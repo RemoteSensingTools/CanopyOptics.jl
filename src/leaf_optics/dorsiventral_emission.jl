@@ -484,3 +484,30 @@ end
 function dorsiventral_plate_optics(k1::_EmissionScalar,k2::_EmissionScalar,nr::_EmissionScalar; kwargs...)
     dorsiventral_plate_optics(_emission_promote(dorsiventral_plate_optics,k1,k2,nr)...;kwargs...)
 end
+
+"""
+    fractional_plate(k, nr, N)
+
+Symmetric internal-source approximation for one to two diffuse PROSPECT
+plates. k is total material depth before division by N. The passive stack
+is exact. Factor out the exterior Fresnel surfaces and half a traversal
+at each end. The remaining N-1 identical cells each comprise a half
+traversal, an air gap and a half traversal. Collapse the symmetric cell
+stack into two equal absorbing paths and a lossless central interface.
+
+Use homogeneous pigment partition in each half. The interior source
+distribution is a closure assumption for fractional N. At N=1 it splits
+one homogeneous path, at N=2 it resolves one gap between equal plates.
+"""
+function fractional_plate(k::T, nr::T, N::T) where {T<:_EmissionScalar}
+    one(T) <= prospect_primal(N) <= T(2) || throw(DomainError(N))
+    p = diffuse_plate_optics(k/N, nr)
+    a = p.traversal_transmission
+    gap = p.interface_exit_transmission / (T(2) - p.interface_entry_transmission)
+    s = prospect_plate_stack(a*(one(T)-gap), a*gap, p.traversal_absorptance, N-one(T))
+    survival = s.transmission + s.reflectance
+    b = (p.effective_depth - log(survival))/T(2)
+    t = p.interface_exit_transmission
+    escape = DorsiventralPlateEscape(b, b, t, t, s.transmission/survival)
+    (; escape, depth=b, entry=p.interface_entry_transmission)
+end
