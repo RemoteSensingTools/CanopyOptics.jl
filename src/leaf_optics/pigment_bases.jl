@@ -404,8 +404,10 @@ end
 ) where {FT}
     fractions = partition.fractions
     haskey(fractions, :chlorophyll_a) && haskey(fractions, :chlorophyll_b) || return FT(NaN)
-    f_b = FT(selection.chlb_transfer)
-    f_car = FT(selection.carotenoid_transfer)
+    f_b = selection.chlb_transfer
+    f_car = selection.carotenoid_transfer
+    _leaf_base_float(typeof(f_b)) === _leaf_base_float(FT) ||
+        throw(ArgumentError("Antenna selection and absorption must share base precision"))
     has_car = haskey(fractions, :carotenoids)
     prospect_primal(f_car) > zero(prospect_primal(f_car)) && !has_car && return FT(NaN)
     partition.status == AbsorptionNoMaterial && return zero(FT)

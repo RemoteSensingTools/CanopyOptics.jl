@@ -1,3 +1,12 @@
+# Preserve existing AbstractFloat support; add CPU ForwardDiff scalar inputs.
+const _EmissionScalar = Union{AbstractFloat,ForwardDiff.Dual}
+
+function _emission_promote(f, args...)
+    base = typeof(prospect_primal(first(args)))
+    all(x -> typeof(prospect_primal(x)) === base, args) || throw(MethodError(f,args))
+    return promote(args...)
+end
+
 """
     AbstractLeafBirthProfile
 
@@ -23,14 +32,16 @@ These amplitudes weight excitation-depth contributions, not emission directions.
 The host constructor conditions finite nonnegative relative amplitudes on their
 positive sum, using scaling to avoid overflow and retaining both proportions
 when representable (extreme amplitude ratios can underflow).
-Depth must be finite and nonnegative; all three arguments share the same `FT`.
+Depth must be finite and nonnegative; all three arguments share one base precision.
+Mixed primal/ForwardDiff inputs promote to a common scalar type without changing
+that precision. Float32/Float64 CPU first derivatives are supported.
 
 For a homogeneous, front-illuminated regular plate, the relative amplitudes are
 ``(1,\, r_{\mathrm{exc}}\exp(-a))``. The effective depth follows total material attenuation;
 depth-independent pigment allocation and physiological yield cancel on conditioning.
 This effective exponential closure is not an exact angular solution inside a leaf.
 """
-struct ExponentialBirthProfile{FT<:AbstractFloat} <: AbstractLeafBirthProfile
+struct ExponentialBirthProfile{FT<:_EmissionScalar} <: AbstractLeafBirthProfile
     excitation_depth::FT
     forward_fraction::FT
     backward_fraction::FT
@@ -38,20 +49,20 @@ struct ExponentialBirthProfile{FT<:AbstractFloat} <: AbstractLeafBirthProfile
         a::FT,
         forward::FT,
         backward::FT,
-    ) where {FT<:AbstractFloat}
-        isfinite(a) && a >= zero(FT) ||
+    ) where {FT<:_EmissionScalar}
+        isfinite(prospect_primal(a)) && prospect_primal(a) >= 0 ||
             throw(ArgumentError("excitation depth must be finite and nonnegative"))
-        isfinite(forward) && isfinite(backward) && min(forward, backward) >= zero(FT) ||
+        isfinite(prospect_primal(forward)) && isfinite(prospect_primal(backward)) && min(prospect_primal(forward), prospect_primal(backward)) >= 0 ||
             throw(ArgumentError("birth amplitudes must be finite and nonnegative"))
         scale = max(forward, backward)
-        scale > zero(FT) ||
+        prospect_primal(scale) > 0 ||
             throw(ArgumentError("at least one birth amplitude must be positive"))
         f, b = forward / scale, backward / scale
         total = f + b
         new{FT}(a, f / total, b / total)
     end
 end
-ExponentialBirthProfile(a::FT, f::FT, b::FT) where {FT<:AbstractFloat} =
+ExponentialBirthProfile(a::FT, f::FT, b::FT) where {FT<:_EmissionScalar} =
     ExponentialBirthProfile{FT}(a, f, b)
 
 """
@@ -65,34 +76,52 @@ face. Reflection paths end at the front face, back face or material reabsorption
 Perfectly trapping interfaces (`t=0`) are excluded from this three-fate contract.
 
 Preparation/validation occurs on the host. The scalar application is allocation
-free and supports Float32/Float64 CPU/CUDA; no optical database, intrinsic emission
+free and supports Float32/Float64 CPU/CUDA and CPU first derivatives; no optical database, intrinsic emission
 spectrum, physiological yield, grid or device is owned by this object.
 """
-struct RegularPlateEscape{FT<:AbstractFloat}
+struct RegularPlateEscape{FT<:_EmissionScalar}
     emission_depth::FT
     interface_transmission::FT
-    function RegularPlateEscape{FT}(b::FT, t::FT) where {FT<:AbstractFloat}
-        isfinite(b) && b >= zero(FT) ||
+    function RegularPlateEscape{FT}(b::FT, t::FT) where {FT<:_EmissionScalar}
+        isfinite(prospect_primal(b)) && prospect_primal(b) >= 0 ||
             throw(ArgumentError("emission depth must be finite and nonnegative"))
-        isfinite(t) && zero(FT) < t <= one(FT) ||
+        isfinite(prospect_primal(t)) && 0 < prospect_primal(t) <= 1 ||
             throw(ArgumentError("interface transmission must be finite and in (0,1]"))
         new{FT}(b, t)
     end
 end
-RegularPlateEscape(b::FT, t::FT) where {FT<:AbstractFloat} = RegularPlateEscape{FT}(b, t)
+RegularPlateEscape(b::FT, t::FT) where {FT<:_EmissionScalar} = RegularPlateEscape{FT}(b, t)
 
 # Integral of exp(-x*z) on the unit interval, including the removable singularity.
-@inline emission_depth_integral(x) = iszero(x) ? one(x) : -expm1(-x) / x
+@inline function emission_depth_integral(x)
+    # Retain L′(0)=-1/2; the constant limit alone loses active depth tangents.
+    if abs(prospect_primal(x)) <= sqrt(sqrt(eps(_leaf_base_float(typeof(x)))))
+        return one(x) + x*(-one(x)/2 + x*(one(x)/6 + x*(-one(x)/24 +
+            x*(one(x)/120 + x*(-one(x)/720 + x/5040)))))
+    end
+    return -expm1(-x)/x
+end
 
 # Normalized overlap integrals S(a,b)/L(a), D(a,b)/L(a). Scale sums before
 # division, and combine exponentially small factors before taking exp. This
 # also handles finite a,b whose sum overflows or whose separate L's underflow.
 @inline function emission_overlaps(a::FT, b::FT) where {FT}
+    # An exactly inactive zero excitation depth is uniform: both overlaps are
+    # identical. iszero(Dual) also checks its tangents, so an active a=0 still
+    # takes the general continuation and retains the independent a derivative.
+    if iszero(a)
+        overlap=emission_depth_integral(b)
+        return overlap,overlap
+    end
+    if prospect_primal(a) <= 1 && prospect_primal(b) <= 1
+        normalization = emission_depth_integral(a)
+        return emission_depth_integral(a+b)/normalization,
+            exp(-b)*emission_depth_integral(a-b)/normalization
+    end
     scale = max(a, b)
-    iszero(scale) && return (one(FT), one(FT))
     scaled_sum = a / scale + b / scale
     sum_loss = -expm1(-(scale * scaled_sum))
-    if a > one(FT)
+    if prospect_primal(a) > 1
         a_loss = -expm1(-a)
         same = (a / scale) / scaled_sum * (sum_loss / a_loss)
         difference = abs(a - b)
@@ -100,7 +129,7 @@ RegularPlateEscape(b::FT, t::FT) where {FT<:AbstractFloat} = RegularPlateEscape{
         opposite = if difference > one(FT)
             exp(log(a / difference) - near) * (-expm1(-difference) / a_loss)
         else
-            exp(log(a) - near) * (emission_depth_integral(difference) / a_loss)
+            exp(log(a) - b) * (emission_depth_integral(a-b) / a_loss)
         end
     else
         norm = emission_depth_integral(a)
@@ -133,7 +162,7 @@ end
             term[4] * a / FT(j + 5),
         )
         total = total .+ term
-        maximum(term) <= eps(FT) * minimum(total) && break
+        maximum(term) <= eps(_leaf_base_float(FT)) * minimum(total) && break
     end
     return total .* boundary
 end
@@ -142,7 +171,7 @@ end
 # forward/back mixture. Its weak-b series retains tiny true absorption instead
 # of subtracting nearly unit escape probabilities. Constants are Taylor terms.
 @inline function emission_first_loss(a::FT, b::FT, survival::FT) where {FT}
-    if b < sqrt(sqrt(eps(FT)))
+    if b < sqrt(sqrt(eps(_leaf_base_float(FT))))
         m1, m2, m3, m4 = emission_birth_moments(a)
         s2 = one(FT) - FT(2) * m1 + FT(2) * m2
         s3 = one(FT) - FT(3) * m1 + FT(3) * m2
@@ -161,8 +190,11 @@ no secondary emission, wavelength redistribution, absorptance or yield is applie
 Photon conservation holds to floating-point roundoff without clipping or rescaling.
 Hemispheric face totals do not specify directional canopy radiance.
 
-Built-in methods require the escape and exponential birth profile to share FT;
-`UniformBirthProfile()` has no numeric parameters. Additional escape or birth
+Built-in methods require the escape and exponential birth profile to share base
+precision; mixed primal/ForwardDiff inputs promote. `UniformBirthProfile()` has
+no numeric parameters. Zero-depth derivatives are feasible one-sided limits;
+no finite derivative is promised for arbitrarily small trapping probabilities.
+Additional escape or birth
 models can define methods without altering a LeafModel or host grid.
 """
 function leaf_emission_fates end
@@ -175,7 +207,9 @@ function leaf_emission_fates end
 ) where {FT}
     b, transmission = escape.emission_depth, escape.interface_transmission
     half = inv(FT(2))
-    iszero(b) && return (front = half, back = half, reabsorbed = zero(FT))
+    # Preserve the exact primal lossless contract. Active zero depth must take
+    # the smooth formula below so its absorption/escape slopes survive.
+    b isa AbstractFloat && iszero(b) && return (front=half,back=half,reabsorbed=zero(FT))
     same, opposite = emission_overlaps(a, b)
     first_front = (f * same + g * opposite) * half
     first_back = (g * same + f * opposite) * half
@@ -211,3 +245,15 @@ end
     birth.forward_fraction,
     birth.backward_fraction,
 )
+
+# Promote primal and active inputs only within one base precision. The same-type
+# methods above remain the allocation-free path used by prepared CPU/CUDA batches.
+RegularPlateEscape(b::_EmissionScalar,t::_EmissionScalar) =
+    RegularPlateEscape(_emission_promote(RegularPlateEscape,b,t)...)
+ExponentialBirthProfile(a::_EmissionScalar,f::_EmissionScalar,g::_EmissionScalar) =
+    ExponentialBirthProfile(_emission_promote(ExponentialBirthProfile,a,f,g)...)
+function leaf_emission_fates(escape::RegularPlateEscape, birth::ExponentialBirthProfile)
+    b,t,a,f,g = _emission_promote(leaf_emission_fates,escape.emission_depth,
+        escape.interface_transmission,birth.excitation_depth,birth.forward_fraction,birth.backward_fraction)
+    regular_plate_fates(RegularPlateEscape(b,t),a,f,g)
+end

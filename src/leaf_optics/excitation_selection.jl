@@ -20,15 +20,15 @@ enters the antenna pool. Requires `:chlorophyll` and `:carotenoids` contribution
 The finite fraction in [0,1] is a photon-transfer probability, not an energy
 efficiency, PSII allocation or physiological nonphotochemical-quenching rate.
 """
-struct CarotenoidAntenna{FT<:AbstractFloat} <: AbstractAntennaSelection
+struct CarotenoidAntenna{FT<:Union{AbstractFloat,ForwardDiff.Dual}} <: AbstractAntennaSelection
     transfer_fraction::FT
-    function CarotenoidAntenna{FT}(fraction::FT) where {FT<:AbstractFloat}
-        isfinite(fraction) && zero(FT) <= fraction <= one(FT) ||
+    function CarotenoidAntenna{FT}(fraction::FT) where {FT<:Union{AbstractFloat,ForwardDiff.Dual}}
+        isfinite(prospect_primal(fraction)) && 0 <= prospect_primal(fraction) <= 1 ||
             throw(ArgumentError("carotenoid transfer fraction must be finite and in [0,1]"))
         new{FT}(fraction)
     end
 end
-CarotenoidAntenna(fraction::FT) where {FT<:AbstractFloat} = CarotenoidAntenna{FT}(fraction)
+CarotenoidAntenna(fraction::FT) where {FT<:Union{AbstractFloat,ForwardDiff.Dual}} = CarotenoidAntenna{FT}(fraction)
 
 """
     antenna_excitation(selection, partition)
@@ -48,7 +48,7 @@ nor a wavelength database is imposed on custom selections.
 )
     absorption_valid(partition) || return oftype(partition.total_absorbed, NaN)
     selected = select_absorbed_photons(selection, partition)
-    isfinite(selected) && zero(selected) <= selected <= partition.total_absorbed ||
+    isfinite(prospect_primal(selected)) && 0 <= prospect_primal(selected) <= prospect_primal(partition.total_absorbed) ||
         return oftype(partition.total_absorbed, NaN)
     return selected
 end
@@ -88,13 +88,15 @@ end
 end
 
 @inline function select_absorbed_photons(
-    selection::CarotenoidAntenna{FT},
+    selection::CarotenoidAntenna,
     partition::AbsorptionPartitionResult{FT},
 ) where {FT}
     fractions = partition.fractions
     haskey(fractions, :chlorophyll) && haskey(fractions, :carotenoids) || return FT(NaN)
     partition.status == AbsorptionNoMaterial && return zero(FT)
     fraction = selection.transfer_fraction
+    _leaf_base_float(typeof(fraction)) === _leaf_base_float(FT) ||
+        throw(ArgumentError("Antenna selection and absorption must share base precision"))
     selected = fractions.chlorophyll + fraction * fractions.carotenoids
     unselected = sum(
         map(keys(fractions), values(fractions)) do name, value
@@ -105,6 +107,13 @@ end
     return complementary_excitation(partition, selected, unselected)
 end
 
+function photosystem_excitation(antenna::Union{AbstractFloat,ForwardDiff.Dual},
+        fraction::Union{AbstractFloat,ForwardDiff.Dual})
+    _leaf_base_float(typeof(antenna)) === _leaf_base_float(typeof(fraction)) ||
+        throw(ArgumentError("Antenna photons and allocation must share base precision"))
+    photosystem_excitation(promote(antenna,fraction)...)
+end
+
 """
     photosystem_excitation(antenna_photons, allocation_fraction)
 
@@ -113,11 +122,13 @@ fraction in [0,1]. Values refer to the same wavelength bin and photon/area units
 the caller chooses and integrates the spectral domain. A PSII allocation is applied
 once here, not again in a leaf model receiving the resulting PSII excitation.
 Invalid numerical inputs return typed NaN; no empirical fraction is supplied.
+Mixed primal/Dual inputs promote within one base floating-point precision; mixed
+Float32/Float64 inputs are rejected. Valid zero amplitudes retain their derivatives.
 """
-@inline function photosystem_excitation(antenna::FT, fraction::FT) where {FT<:AbstractFloat}
-    isfinite(antenna) &&
-    antenna >= zero(FT) &&
-    isfinite(fraction) &&
-    zero(FT) <= fraction <= one(FT) || return FT(NaN)
+@inline function photosystem_excitation(antenna::FT, fraction::FT) where {FT<:Union{AbstractFloat,ForwardDiff.Dual}}
+    isfinite(prospect_primal(antenna)) &&
+    prospect_primal(antenna) >= 0 &&
+    isfinite(prospect_primal(fraction)) &&
+    0 <= prospect_primal(fraction) <= 1 || return FT(NaN)
     return fraction * antenna
 end

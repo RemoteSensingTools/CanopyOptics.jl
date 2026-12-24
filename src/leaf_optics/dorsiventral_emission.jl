@@ -16,10 +16,13 @@ directional radiance assumption. Photon conservation `front + back + reabsorbed 
 holds to floating-point roundoff without clipping or post-hoc rescaling across normal
 and subnormal interface transmissions.
 
-This `isbits` scalar object owns five floating-point values, allocates zero memory
-on evaluation, and runs identically on CPU and CUDA (`Float32`/`Float64`).
+This `isbits` scalar object owns five numeric values, allocates zero memory
+on primal evaluation, and runs identically on CPU and CUDA (`Float32`/`Float64`).
+CPU first derivatives accept same-base ForwardDiff values. Mixed primal/active
+parameters promote; mixed base precisions are rejected. Feasible one-sided
+zero-depth/unit-transmission limits retain their tangents. No GPU AD is claimed.
 """
-struct DorsiventralPlateEscape{FT<:AbstractFloat}
+struct DorsiventralPlateEscape{FT<:_EmissionScalar}
     adaxial_depth::FT
     abaxial_depth::FT
     adaxial_transmission::FT
@@ -31,15 +34,15 @@ struct DorsiventralPlateEscape{FT<:AbstractFloat}
         t_ad::FT,
         t_ab::FT,
         t_int::FT = one(FT),
-    ) where {FT<:AbstractFloat}
-        isfinite(b_ad) && b_ad >= zero(FT) && isfinite(b_ab) && b_ab >= zero(FT) ||
+    ) where {FT<:_EmissionScalar}
+        isfinite(prospect_primal(b_ad)) && prospect_primal(b_ad) >= 0 && isfinite(prospect_primal(b_ab)) && prospect_primal(b_ab) >= 0 ||
             throw(ArgumentError("zone emission depths must be finite and nonnegative"))
-        isfinite(t_ad) &&
-        zero(FT) < t_ad <= one(FT) &&
-        isfinite(t_ab) &&
-        zero(FT) < t_ab <= one(FT) ||
+        isfinite(prospect_primal(t_ad)) &&
+        0 < prospect_primal(t_ad) <= 1 &&
+        isfinite(prospect_primal(t_ab)) &&
+        0 < prospect_primal(t_ab) <= 1 ||
             throw(ArgumentError("outer interface transmissions must be finite and in (0, 1]"))
-        isfinite(t_int) && zero(FT) < t_int <= one(FT) ||
+        isfinite(prospect_primal(t_int)) && 0 < prospect_primal(t_int) <= 1 ||
             throw(ArgumentError("internal interface transmission must be finite and in (0, 1]"))
         new{FT}(b_ad, b_ab, t_ad, t_ab, t_int)
     end
@@ -51,18 +54,20 @@ DorsiventralPlateEscape(
     t_ad::FT,
     t_ab::FT,
     t_int::FT = one(FT),
-) where {FT<:AbstractFloat} = DorsiventralPlateEscape{FT}(b_ad, b_ab, t_ad, t_ab, t_int)
+) where {FT<:_EmissionScalar} = DorsiventralPlateEscape{FT}(b_ad, b_ab, t_ad, t_ab, t_int)
 
 @inline function _normalize_zone_birth_amplitudes(
     forward::FT,
     backward::FT,
     zone_weight::FT,
-) where {FT<:AbstractFloat}
-    isfinite(forward) && isfinite(backward) && min(forward, backward) >= zero(FT) ||
+) where {FT<:_EmissionScalar}
+    isfinite(prospect_primal(forward)) && isfinite(prospect_primal(backward)) && min(prospect_primal(forward), prospect_primal(backward)) >= 0 ||
         throw(ArgumentError("zone birth amplitudes must be finite and nonnegative"))
     scale = max(forward, backward)
-    if iszero(scale)
-        iszero(zone_weight) && return (one(FT), zero(FT))
+    if iszero(prospect_primal(scale))
+        # A truly inactive zone is harmless. Activating a zero-weight zone with
+        # no defined profile has no unique tangent; do not invent one.
+        iszero(zone_weight) && iszero(forward) && iszero(backward) && return (one(FT), zero(FT))
         throw(ArgumentError("active zone with positive weight must have a positive birth amplitude"))
     end
     f, b = forward / scale, backward / scale
@@ -97,8 +102,10 @@ The two-argument `DorsiventralBirthProfile(adaxial_weight, abaxial_weight)` cons
 creates a piecewise-uniform birth profile (``a_1 = a_2 = 0``) with normalized zone weights.
 Passing [`UniformBirthProfile`](@ref) directly to [`leaf_emission_fates`](@ref) on a
 [`DorsiventralPlateEscape`](@ref) weights both zones equally (``(1/2, 1/2)``).
+An empty zone may have zero amplitudes only when its weight and amplitudes are
+exactly inactive; activating a zone without a defined birth profile is rejected.
 """
-struct DorsiventralBirthProfile{FT<:AbstractFloat} <: AbstractLeafBirthProfile
+struct DorsiventralBirthProfile{FT<:_EmissionScalar} <: AbstractLeafBirthProfile
     adaxial_weight::FT
     abaxial_weight::FT
     adaxial_excitation_depth::FT
@@ -116,17 +123,17 @@ struct DorsiventralBirthProfile{FT<:AbstractFloat} <: AbstractLeafBirthProfile
         a_ab::FT,
         f_ab::FT,
         b_ab::FT,
-    ) where {FT<:AbstractFloat}
-        isfinite(w_ad) && isfinite(w_ab) && min(w_ad, w_ab) >= zero(FT) ||
+    ) where {FT<:_EmissionScalar}
+        isfinite(prospect_primal(w_ad)) && isfinite(prospect_primal(w_ab)) && min(prospect_primal(w_ad), prospect_primal(w_ab)) >= 0 ||
             throw(ArgumentError("zone weights must be finite and nonnegative"))
         w_scale = max(w_ad, w_ab)
-        w_scale > zero(FT) ||
+        prospect_primal(w_scale) > 0 ||
             throw(ArgumentError("at least one zone birth weight must be positive"))
         w1_s, w2_s = w_ad / w_scale, w_ab / w_scale
         w_tot = w1_s + w2_s
         w1, w2 = w1_s / w_tot, w2_s / w_tot
 
-        isfinite(a_ad) && a_ad >= zero(FT) && isfinite(a_ab) && a_ab >= zero(FT) ||
+        isfinite(prospect_primal(a_ad)) && prospect_primal(a_ad) >= 0 && isfinite(prospect_primal(a_ab)) && prospect_primal(a_ab) >= 0 ||
             throw(ArgumentError("zone excitation depths must be finite and nonnegative"))
 
         f1, g1 = _normalize_zone_birth_amplitudes(f_ad, b_ad, w1)
@@ -144,10 +151,10 @@ DorsiventralBirthProfile(
     a_ab::FT,
     f_ab::FT,
     b_ab::FT,
-) where {FT<:AbstractFloat} =
+) where {FT<:_EmissionScalar} =
     DorsiventralBirthProfile{FT}(w_ad, w_ab, a_ad, f_ad, b_ad, a_ab, f_ab, b_ab)
 
-DorsiventralBirthProfile{FT}(w_ad::FT, w_ab::FT) where {FT<:AbstractFloat} =
+DorsiventralBirthProfile{FT}(w_ad::FT, w_ab::FT) where {FT<:_EmissionScalar} =
     DorsiventralBirthProfile{FT}(
         w_ad,
         w_ab,
@@ -159,7 +166,7 @@ DorsiventralBirthProfile{FT}(w_ad::FT, w_ab::FT) where {FT<:AbstractFloat} =
         zero(FT),
     )
 
-DorsiventralBirthProfile(w_ad::FT, w_ab::FT) where {FT<:AbstractFloat} =
+DorsiventralBirthProfile(w_ad::FT, w_ab::FT) where {FT<:_EmissionScalar} =
     DorsiventralBirthProfile{FT}(w_ad, w_ab)
 
 DorsiventralBirthProfile(
@@ -167,7 +174,7 @@ DorsiventralBirthProfile(
     adaxial::ExponentialBirthProfile{FT},
     w_ab::FT,
     abaxial::ExponentialBirthProfile{FT},
-) where {FT<:AbstractFloat} = DorsiventralBirthProfile{FT}(
+) where {FT<:_EmissionScalar} = DorsiventralBirthProfile{FT}(
     w_ad,
     w_ab,
     adaxial.excitation_depth,
@@ -183,12 +190,12 @@ DorsiventralBirthProfile(
     ::UniformBirthProfile,
     w_ab::FT,
     ::UniformBirthProfile,
-) where {FT<:AbstractFloat} = DorsiventralBirthProfile(w_ad, w_ab)
+) where {FT<:_EmissionScalar} = DorsiventralBirthProfile(w_ad, w_ab)
 
 # Single-zone capped reflection/termination step for a photon entering zone i from the
 # internal interface toward its outer boundary (transmission t, optical depth b).
 # Forms conditional termination branches (e_branch, a_branch) before excursion scaling
-# so subnormal outer transmissions t ∈ (0, floatmin(FT)) retain full precision.
+# so subnormal outer transmissions t ∈ (0, floatmin(_leaf_base_float(FT))) retain full precision.
 @inline function _zone_interface_step(b::FT, t::FT) where {FT}
     r = one(FT) - t
     τ = exp(-b)
@@ -201,8 +208,8 @@ DorsiventralBirthProfile(
         a_scaled = expm1(b) * (one(FT) + r * τ)
         denom = t + a_scaled
         (t / denom, a_scaled / denom)
-    elseif t < floatmin(FT)
-        up = inv(eps(FT))
+    elseif t < floatmin(_leaf_base_float(FT))
+        up = inv(eps(_leaf_base_float(FT)))
         e_up = τ * (t * up)
         denom = e_up + A * up
         (e_up / denom, (A * up) / denom)
@@ -314,16 +321,16 @@ end
     birth.abaxial_backward_fraction,
 )
 
-@inline function _single_zone_plate_attenuation(k::FT) where {FT<:AbstractFloat}
+@inline function _single_zone_plate_attenuation(k::FT) where {FT<:_EmissionScalar}
     att = prospect_internal_attenuation(k)
     tau, loss = att.transmission, att.absorptance
-    isfinite(tau) && zero(FT) < tau <= one(FT) || throw(
+    isfinite(prospect_primal(tau)) && 0 < prospect_primal(tau) <= 1 || throw(
         DomainError(
             k,
             "unresolved zone traversal transmission; use higher precision or an independently resolved effective depth",
         ),
     )
-    isfinite(loss) && zero(FT) <= loss <= one(FT) ||
+    isfinite(prospect_primal(loss)) && 0 <= prospect_primal(loss) <= 1 ||
         throw(DomainError(k, "invalid direct zone traversal absorption"))
     b = loss <= inv(FT(2)) ? -log1p(-loss) : -log(tau)
     return tau, loss, b
@@ -368,19 +375,25 @@ function dorsiventral_plate_optics(
     nr::FT;
     surface_adaxial::AbstractLeafSurface = ConeSurface{FT}(FT(40), one(FT)),
     surface_abaxial::AbstractLeafSurface = ConeSurface{FT}(FT(40), one(FT)),
-    n_surface_adaxial::FT = nr,
-    n_surface_abaxial::FT = nr,
+    n_surface_adaxial::_EmissionScalar = nr,
+    n_surface_abaxial::_EmissionScalar = nr,
     hemispherical::Bool = false,
     internal_air_gap::Bool = false,
-) where {FT<:AbstractFloat}
-    isfinite(k_adaxial) && k_adaxial >= zero(FT) && isfinite(k_abaxial) && k_abaxial >= zero(FT) ||
+) where {FT<:_EmissionScalar}
+    promoted = _emission_promote(dorsiventral_plate_optics,k_adaxial,k_abaxial,nr,
+        n_surface_adaxial,n_surface_abaxial,zero(_surface_ft(surface_adaxial)),zero(_surface_ft(surface_abaxial)))
+    if typeof(promoted[1]) !== FT
+        return dorsiventral_plate_optics(promoted[1:3]...;surface_adaxial,surface_abaxial,
+            n_surface_adaxial=promoted[4],n_surface_abaxial=promoted[5],hemispherical,internal_air_gap)
+    end
+    isfinite(prospect_primal(k_adaxial)) && prospect_primal(k_adaxial) >= 0 && isfinite(prospect_primal(k_abaxial)) && prospect_primal(k_abaxial) >= 0 ||
         throw(ArgumentError("zone material optical depths must be finite and nonnegative"))
-    isfinite(nr) && nr > one(FT) ||
+    isfinite(prospect_primal(nr)) && prospect_primal(nr) > 1 ||
         throw(ArgumentError("mesophyll refractive index must be finite and greater than one"))
-    isfinite(n_surface_adaxial) &&
-    n_surface_adaxial > one(FT) &&
-    isfinite(n_surface_abaxial) &&
-    n_surface_abaxial > one(FT) ||
+    isfinite(prospect_primal(n_surface_adaxial)) &&
+    prospect_primal(n_surface_adaxial) > 1 &&
+    isfinite(prospect_primal(n_surface_abaxial)) &&
+    prospect_primal(n_surface_abaxial) > 1 ||
         throw(ArgumentError("surface refractive indices must be finite and greater than one"))
 
     tau_ad, loss_ad, b_ad = _single_zone_plate_attenuation(k_adaxial)
@@ -412,16 +425,16 @@ function dorsiventral_plate_optics(
         one(FT)
     end
 
-    isfinite(entry_ad) &&
-    zero(FT) < entry_ad <= one(FT) &&
-    isfinite(exit_ad) &&
-    zero(FT) < exit_ad <= one(FT) &&
-    isfinite(entry_ab) &&
-    zero(FT) < entry_ab <= one(FT) &&
-    isfinite(exit_ab) &&
-    zero(FT) < exit_ab <= one(FT) &&
-    isfinite(t_int) &&
-    zero(FT) < t_int <= one(FT) || throw(
+    isfinite(prospect_primal(entry_ad)) &&
+    0 < prospect_primal(entry_ad) <= 1 &&
+    isfinite(prospect_primal(exit_ad)) &&
+    0 < prospect_primal(exit_ad) <= 1 &&
+    isfinite(prospect_primal(entry_ab)) &&
+    0 < prospect_primal(entry_ab) <= 1 &&
+    isfinite(prospect_primal(exit_ab)) &&
+    0 < prospect_primal(exit_ab) <= 1 &&
+    isfinite(prospect_primal(t_int)) &&
+    0 < prospect_primal(t_int) <= 1 || throw(
         DomainError(
             nr,
             "invalid computed interface transmission; nearly matched indices are unsupported",
@@ -443,4 +456,31 @@ function dorsiventral_plate_optics(
         interface_transmission = t_int,
         escape,
     )
+end
+
+DorsiventralPlateEscape(b1::_EmissionScalar,b2::_EmissionScalar,t1::_EmissionScalar,t2::_EmissionScalar) =
+    DorsiventralPlateEscape(b1,b2,t1,t2,one(t1))
+DorsiventralPlateEscape(b1::_EmissionScalar,b2::_EmissionScalar,t1::_EmissionScalar,t2::_EmissionScalar,ti::_EmissionScalar) =
+    DorsiventralPlateEscape(_emission_promote(DorsiventralPlateEscape,b1,b2,t1,t2,ti)...)
+DorsiventralBirthProfile(w1::_EmissionScalar,w2::_EmissionScalar) =
+    DorsiventralBirthProfile(_emission_promote(DorsiventralBirthProfile,w1,w2)...)
+DorsiventralBirthProfile(w1::_EmissionScalar,w2::_EmissionScalar,a1::_EmissionScalar,f1::_EmissionScalar,g1::_EmissionScalar,
+        a2::_EmissionScalar,f2::_EmissionScalar,g2::_EmissionScalar) =
+    DorsiventralBirthProfile(_emission_promote(DorsiventralBirthProfile,w1,w2,a1,f1,g1,a2,f2,g2)...)
+function DorsiventralBirthProfile(w1::_EmissionScalar,p1::ExponentialBirthProfile,w2::_EmissionScalar,p2::ExponentialBirthProfile)
+    DorsiventralBirthProfile(w1,w2,p1.excitation_depth,p1.forward_fraction,p1.backward_fraction,
+        p2.excitation_depth,p2.forward_fraction,p2.backward_fraction)
+end
+DorsiventralBirthProfile(w1::_EmissionScalar,::UniformBirthProfile,w2::_EmissionScalar,::UniformBirthProfile) =
+    DorsiventralBirthProfile(w1,w2)
+function leaf_emission_fates(escape::DorsiventralPlateEscape,birth::DorsiventralBirthProfile)
+    v=_emission_promote(leaf_emission_fates,escape.adaxial_depth,escape.abaxial_depth,
+        escape.adaxial_transmission,escape.abaxial_transmission,escape.interface_transmission,
+        birth.adaxial_weight,birth.abaxial_weight,birth.adaxial_excitation_depth,
+        birth.adaxial_forward_fraction,birth.adaxial_backward_fraction,birth.abaxial_excitation_depth,
+        birth.abaxial_forward_fraction,birth.abaxial_backward_fraction)
+    dorsiventral_plate_fates(DorsiventralPlateEscape(v[1:5]...),v[6:end]...)
+end
+function dorsiventral_plate_optics(k1::_EmissionScalar,k2::_EmissionScalar,nr::_EmissionScalar; kwargs...)
+    dorsiventral_plate_optics(_emission_promote(dorsiventral_plate_optics,k1,k2,nr)...;kwargs...)
 end

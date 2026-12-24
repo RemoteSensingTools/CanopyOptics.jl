@@ -81,6 +81,7 @@ include("leaf_optics/leaf_bsdf.jl")
 include("leaf_optics/plate_emission.jl")
 include("leaf_optics/plate_preparation.jl")
 include("leaf_optics/dorsiventral_emission.jl")
+include("leaf_optics/plate_excitation.jl")
 include("leaf_optics/emission_spectrum.jl")
 include("wood_optics/reflectance.jl")
 include("canopy_structure/clumping.jl")
@@ -122,7 +123,7 @@ export TabulatedPhotonSpectrum, AbstractEmissionSupport, StrictStokes,
        emission_allowed, emission_probabilities
 export AbstractLeafBirthProfile, UniformBirthProfile, ExponentialBirthProfile,
        RegularPlateEscape, DorsiventralPlateEscape, DorsiventralBirthProfile,
-       leaf_emission_fates, diffuse_plate_optics, dorsiventral_plate_optics
+       leaf_emission_fates, diffuse_plate_optics, dorsiventral_plate_optics, plate_excitation
 export AbstractAbsorptionPartition, HomogeneousAbsorption, AbsorptionPartitionResult,
        AbsorptionPartitionStatus, AbsorptionPartitionValid, AbsorptionNoMaterial,
        AbsorptionInvalidInput, AbsorptionIncompatibleInput, partition_absorption,
