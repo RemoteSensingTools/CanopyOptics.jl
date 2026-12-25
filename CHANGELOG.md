@@ -65,6 +65,9 @@
 - `G2` and `bfG` convert the leaf density to the cosine and now agree with `G`.
 - `dielectric(::LiquidSaltWater)`: the conductivity ratio uses salinity where it
   used temperature (about 0.1 % of the imaginary part above 0.4 GHz).
+- `dielectric` of liquid water, sea water and moist soil: 0 °C is 273.15 K, not
+  273 K (0.3 % in the conductivity of sea water, up to 0.5 % in `ε''` of pure
+  water at 1.4 GHz).
 - Documentation of `KuuskHotSpot`, `foursail` and `ChenLeblancClumping`: meaning
   of the hotspot sizes, origin of the clumping formula.
 - Angle-based specular reflection now uses the same incidence half-angle and

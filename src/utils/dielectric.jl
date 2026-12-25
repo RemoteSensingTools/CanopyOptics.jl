@@ -16,7 +16,7 @@ loss sign convention. The ionic conductivity is the regression of Stogryn et al.
 julia> w = LiquidSaltWater(S = 10.0);
 
 julia> round(dielectric(w, 283.0, 10.0); digits = 4)
-51.7925 + 38.323im
+51.6613 + 38.3786im
 ```
 """
 function dielectric(mod::LiquidSaltWater{FTS}, T_in::FTT, f_in::FTF) where {FTS<:Real,FTT<:Real,FTF<:Real}
@@ -32,7 +32,7 @@ function dielectric(mod::LiquidSaltWater{FTS}, T_in::FTT, f_in::FTF) where {FTS<
     BFT(265) <= T_p <= BFT(310) ||
         throw(ArgumentError("Temperature must be ∈ [265, 310] K (got $T_p)"))
 
-    T = T_k - BFT(273)
+    T = T_k - BFT(_CELSIUS_ZERO)
     σ35 = evalpoly(T, BFT.(_TEMP_POLY_COEFFS))
     P   = S * evalpoly(S, BFT.(_SAL_POLY1_COEFFS)) / evalpoly(S, BFT.(_SAL_POLY2_COEFFS))
     α0  = evalpoly(S, BFT.(_ALPHA0_NOM_COEFFS)) / evalpoly(S, BFT.(_ALPHA0_DEN_COEFFS))
@@ -67,7 +67,7 @@ convention.
 # Examples
 ```jldoctest
 julia> round(dielectric(LiquidPureWater(), 283.0, 10.0); digits = 4)
-53.4531 + 38.0686im
+53.3139 + 38.1344im
 ```
 """
 function dielectric(::LiquidPureWater, T_in::FTT, f_in::FTF) where {FTT<:Real,FTF<:Real}
@@ -79,7 +79,7 @@ function dielectric(::LiquidPureWater, T_in::FTT, f_in::FTF) where {FTT<:Real,FT
     BFT(265) <= T_p <= BFT(310) ||
         throw(ArgumentError("Temperature must be ∈ [265, 310] K (got $T_p)"))
 
-    T = T_k - BFT(273)
+    T = T_k - BFT(_CELSIUS_ZERO)
     au = BFT.(_ULABY_WATER_AU)
     ϵS   = BFT(87.85306) * exp(BFT(-0.00456992) * T)
     ϵOne = au[4]  * exp(-au[5] * T)

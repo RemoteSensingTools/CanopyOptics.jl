@@ -22,7 +22,7 @@ materials = (
     "Fresh leaf"   => LeafUlabyElRayes1987(M_g = 0.5),
 )
 
-T = 273.0       # K (0 °C — sits inside every model's validity range)
+T = 273.0       # K (close to 0 °C — sits inside every model's validity range)
 f = 1.4         # GHz (SMOS L-band)
 
 for (name, mat) in materials

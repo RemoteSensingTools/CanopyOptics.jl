@@ -1,6 +1,9 @@
 # Empirical polynomial and relaxation coefficients for Ulaby & Long (2014)
 # saline and pure liquid water permittivity models (Chapter 4, Eqs. 4.19–4.21).
-const _TEMP_POLY_COEFFS   = (2.903602, 8.607e-2, 4.738817e-4, -2.991e-6, 4.3041e-9)
+# The six conductivity polynomials below: Stogryn et al. (1995), as printed in Meissner & Wentz
+# (2004, IEEE TGRS 42(9), Eqs. 12-16); temperature in °C, salinity in parts per thousand.
+const _CELSIUS_ZERO       = 273.15 # K
+const _TEMP_POLY_COEFFS   = (2.903602, 8.607e-2, 4.738817e-4, -2.991e-6, 4.3047e-9)
 const _SAL_POLY1_COEFFS   = (37.5109, 5.45216, 0.014409)
 const _SAL_POLY2_COEFFS   = (1004.75, 182.283, 1.0)
 const _ALPHA0_NOM_COEFFS  = (6.9431, 3.2841, -0.099486)

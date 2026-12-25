@@ -736,10 +736,15 @@ CanopyOptics.Distributions.pdf(::SineLaw, u::Real) = oftype(float(u), π / 2) * 
         # 2004, Eq. 14), so (T - 15)/(R_T/R_15 - 1) is linear in T. The ionic part of ε
         # is what remains at low frequency; sea water of salinity 35 is the reference.
         ionic(S, T) = imag(CanopyOptics.dielectric(
-            CanopyOptics.LiquidSaltWater(S = S), 273.0 + T, 1e-7))
+            CanopyOptics.LiquidSaltWater(S = S), 273.15 + T, 1e-7))
         ratio(S, T) = ionic(S, T) / ionic(35.0, T)
         line(T) = (T - 15) / (ratio(5.0, T) / ratio(5.0, 15.0) - 1)
         @test (line(25.0) - line(5.0)) / 20 ≈ (line(35.0) - line(25.0)) / 10 rtol = 1e-2
+
+        # Standard sea water conducts 42.914 mS/cm at salinity 35 and 15 °C (UNESCO 1983);
+        # the ionic part of ε'' is σ/(2π ε₀ f).
+        ε₀ = 8.8541878128e-12 # F/m
+        @test ionic(35.0, 15.0) * 2π * ε₀ * 1e-7 * 1e9 ≈ 4.2914 rtol = 1e-4
 
         ice = CanopyOptics.PureIce()
         ϵ_i = CanopyOptics.dielectric(ice, 253.0, 10.0)
