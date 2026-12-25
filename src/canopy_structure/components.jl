@@ -9,8 +9,8 @@ One canopy scattering population.
 [`LambertianWoodCanopyScattering`](@ref), `LAD` is that population's element
 angle distribution, and `area_index` is its one-sided area index: LAI for
 leaves, WAI/BAI for woody material. Optional per-component clumping is used by
-[`bulk_G`](@ref), and by the mixed Z matrices and [`bulk_albedo`](@ref) when they are
-called with `clumped = true`.
+[`bulk_G`](@ref), [`bulk_albedo`](@ref) and the mixed Z matrices, unless they are
+called with `clumped = false`.
 """
 struct CanopyComponent{FT<:Real,S<:AbstractCanopyScatteringType,
                        LD<:AbstractLeafDistribution,C<:AbstractClumping}
@@ -80,10 +80,9 @@ diffuse and a specular part (`a + b`), no common factor belongs to that Z
 ([`CompositeCanopyScattering`](@ref)); such a component therefore cannot be mixed
 with others.
 
-With `clumped = true`, `G_c` becomes `Ω_c(μ_j) G_c(μ_j)` with the component's clumping
-model, as in [`bulk_G`](@ref). **The defaults differ:** `bulk_G` has `clumped = true`,
-`compute_Z_matrices` and `bulk_albedo` have `clumped = false`. Give all three the same
-value; it matters when components clump differently. A clumping index that depends on
+By default (`clumped = true`), `G_c` stands for `Ω_c(μ_j) G_c(μ_j)` with the component's
+clumping model, as in [`bulk_G`](@ref) and [`bulk_albedo`](@ref). `clumped = false` leaves
+clumping out; give all three functions the same value. A clumping index that depends on
 direction multiplies only the incoming side, so the scattering
 `Ω G ϖ Z` is then not reciprocal; a constant one keeps reciprocity.
 """
@@ -168,7 +167,7 @@ function kernel_albedo(mod::CompositeCanopyScattering)
 end
 
 """
-    bulk_albedo(canopy, μ; clumped = false, quadrature = CanopyQuadrature(),
+    bulk_albedo(canopy, μ; clumped = true, quadrature = CanopyQuadrature(),
                 spectral_coordinate = nothing, grid_unit = :nm)
 
 Factor that belongs to the `Z` of a [`MixedCanopy`](@ref) for light incoming along `μ`:
@@ -185,8 +184,8 @@ single-scattering albedo of the mixture. With a specular component it is not
 components differ in both `ϖ_c` and angle distribution. It is zero for a canopy
 that intercepts nothing.
 
-`clumped = true` replaces `G_c` by `Ω_c G_c`. The default is `false`, as for the mixed
-`Z` and unlike [`bulk_G`](@ref); use one value for all three.
+`clumped = true` replaces `G_c` by `Ω_c G_c`, as in the mixed `Z` and in
+[`bulk_G`](@ref); use one value for all three.
 
 # Examples
 ```jldoctest
@@ -197,7 +196,7 @@ julia> bulk_albedo(canopy, [0.5]) ≈ [(0.4 + 0.1) / 2]
 true
 ```
 """
-function bulk_albedo(canopy::MixedCanopy, μ::AbstractVector; clumped::Bool = false,
+function bulk_albedo(canopy::MixedCanopy, μ::AbstractVector; clumped::Bool = true,
                      quadrature::CanopyQuadrature = CanopyQuadrature(),
                      spectral_coordinate = nothing, grid_unit::Symbol = :nm)
     contributions = map(canopy.components) do c

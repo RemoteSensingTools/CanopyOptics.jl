@@ -357,7 +357,7 @@ function _compute_mixed_Z(canopy::MixedCanopy, μ::AbstractVector, m;
                           quadrature::CanopyQuadrature = CanopyQuadrature(),
                           nQuad = nothing,
                           npol::Integer = 1,
-                          clumped::Bool = false,
+                          clumped::Bool = true,
                           spectral_coordinate = nothing,
                           grid_unit::Symbol = :nm,
                           kwargs...)
@@ -390,7 +390,7 @@ function _compute_mixed_Z(canopy::MixedCanopy, μ::AbstractVector, m;
 end
 
 """
-    compute_Z_matrices(canopy::MixedCanopy, μ, m; quadrature, npol = 1, clumped = false,
+    compute_Z_matrices(canopy::MixedCanopy, μ, m; quadrature, npol = 1, clumped = true,
                        spectral_coordinate = nothing, grid_unit = :nm)
     compute_Z_matrices(canopy::MixedCanopy, μ, ignored_LD, m; ...)
 

@@ -526,9 +526,6 @@ CanopyOptics.Distributions.cdf(::SineLaw, u::Real) = 2 * sin(oftype(float(u), π
         @test CanopyOptics.bulk_G(mixed, μ; clumped = true, quadrature) ≈
               2.0 .* G_leaf .+ 0.5 .* G_wood
 
-        Zpp_mix, Zmp_mix = CanopyOptics.compute_Z_matrices(
-            mixed, μ, 0; quadrature)
-
         # Interception × albedo × Z of the mixture equals the light scattered by its parts,
         # taken from kernels from which no albedo is divided out.
         scattered(R, T, LD, area) = begin
@@ -537,23 +534,15 @@ CanopyOptics.Distributions.cdf(::SineLaw, u::Real) = 2 * sin(oftype(float(u), π
             intercepted = area .* CanopyOptics.G(μ, LD; quadrature)'
             (intercepted .* Z.Zpp[:, :, 1], intercepted .* Z.Zmp[:, :, 1])
         end
-        # The wood, of area 1, counts with Ω = 0.5 when clumping is included.
-        for (clumped, wood_area) in ((false, 1.0), (true, 0.5))
-            Zpp, Zmp = CanopyOptics.compute_Z_matrices(mixed, μ, 0; clumped, quadrature)
-            light = (CanopyOptics.bulk_G(mixed, μ; clumped, quadrature) .*
-                     CanopyOptics.bulk_albedo(mixed, μ; clumped, quadrature))'
+        # The wood, of area 1, counts with Ω = 0.5 by default.
+        for (options, wood_area) in (((;), 0.5), ((; clumped = false), 1.0))
+            Zpp, Zmp = CanopyOptics.compute_Z_matrices(mixed, μ, 0; quadrature, options...)
+            light = (CanopyOptics.bulk_G(mixed, μ; quadrature, options...) .*
+                     CanopyOptics.bulk_albedo(mixed, μ; quadrature, options...))'
             parts = scattered(0.45, 0.05, leaf_LD, 2.0) .+ scattered(0.20, 0.0, wood_LD, wood_area)
             @test light .* Zpp ≈ parts[1]
             @test light .* Zmp ≈ parts[2]
         end
-
-        unclumped_wood = CanopyOptics.CanopyComponent(
-            scatterer = wood, LAD = wood_LD, AI = 1.0)
-        mixed_unclumped = CanopyOptics.MixedCanopy(leaf_component, unclumped_wood)
-        Zpp_unclumped, Zmp_unclumped = CanopyOptics.compute_Z_matrices(
-            mixed_unclumped, μ, 0; quadrature)
-        @test Zpp_mix ≈ Zpp_unclumped
-        @test Zmp_mix ≈ Zmp_unclumped
     end
 
     @testset "TreeCanopy convenience constructors" begin

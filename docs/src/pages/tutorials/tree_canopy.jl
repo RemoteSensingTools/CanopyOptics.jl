@@ -110,7 +110,8 @@ CanopyOptics.wood_reflectance(stem_component.scatterer, 800.0)
 # A layer solver needs three things from the returned `MixedCanopy`, all as a
 # function of the incoming direction: the intercepting area `bulk_G`, the
 # matrices from `compute_Z_matrices`, and the factor `bulk_albedo` that belongs
-# to them. Give all three the same `clumped`, because their defaults differ.
+# to them. All three include the clumping of the components unless they are
+# called with `clumped = false`; give them the same value.
 #
 # No solver uses a `MixedCanopy` yet. RRTMGP, ClimaLand and CanopyColumn do not
 # read it. vSmartMOM accepts it as `canopy_scattering` but does not treat it
