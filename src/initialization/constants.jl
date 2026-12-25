@@ -15,3 +15,9 @@ const _ULABY_WATER_AU = (
     0.38957681e-6,  0.30742330e3,   0.12634992e3,
     0.37245044e1,   0.92609781e-2, -0.26093754e-1,
 )
+
+# Smallest sine of the leaf inclination that specular reflection resolves: half the mean
+# angular radius of the sun (0.2666°, 4.65e-3 rad). A mirror leaf shows the whole solar disc
+# while its normal stays within this angle, so the density of leaf normals per solid angle,
+# which is unbounded at horizontal leaves, is taken constant there.
+const _SPECULAR_MIN_LEAF_SINE = 2.33e-3

@@ -1,15 +1,36 @@
+"""
+    _leaf_normal_density(LD, μ_leaf, FT)
+
+Density of leaf normals per solid angle, ``g_L(θ_L)/\\sin θ_L``, normalized so that its
+mean over the hemisphere of normals is one (one everywhere for spherical leaves).
+`LD` holds the density per inclination angle, hence the sine. It is held constant for
+sines below `_SPECULAR_MIN_LEAF_SINE`.
+"""
+@inline function _leaf_normal_density(LD::AbstractLeafDistribution, μ_leaf::Real, ::Type{FT}) where {FT<:Real}
+    BFT = _leaf_base_float(FT)
+    u_L = one(FT) - FT(μ_leaf) * FT(μ_leaf)
+    s_L = prospect_primal(u_L) <= zero(BFT) ? zero(FT) : sqrt(u_L)
+    θ_L = atan(s_L, abs(FT(μ_leaf)))
+    g_L = _lad_unit_pdf(LD.LD, (FT(2) * θ_L) / FT(π)) * FT(LD.scaling)
+    return g_L / max(s_L, FT(_SPECULAR_MIN_LEAF_SINE))
+end
+
 @doc raw"""
     compute_reflection(mod::SpecularCanopyScattering, Ωⁱⁿ, Ωᵒᵘᵗ, LD)
 
-Compute the specular bidirectional scattering coefficient for direction pair
+Compute the specular area scattering function for direction pair
 `(Ωⁱⁿ, Ωᵒᵘᵗ)`, following Knyazikhin & Marshak, *Discrete Ordinates Method for
 Photon Transport in Leaf Canopies*, Eq. 2.39:
 
 ```math
-f_s(\Omega' \to \Omega) = \frac{1}{8}\,g_L(\theta^*)\,K(\kappa, \alpha^*)\,F_r(n_r, \alpha^*) ,
+\Gamma_s(\Omega' \to \Omega) = \frac{1}{8}\,\frac{g_L(\theta^*)}{\sin\theta^*}\,K(\kappa, \alpha^*)\,F_r(n_r, \alpha^*) ,
 ```
 
-where ``\theta^*`` is the polar angle of the specular leaf normal (from [`CanopyOptics.getSpecularΩ`](@ref)),
+in the normalization of [`CanopyOptics.compute_Γ`](@ref): ``\Gamma_s/\pi`` is the light
+scattered per unit solid angle and leaf area. The density of normals per solid angle is
+``g_L/(2\pi\sin\theta_L)`` when ``g_L`` integrates to one over the inclination, and a leaf turned
+by ``d\Omega_L`` turns the reflected ray by ``4\cos\alpha^*\,d\Omega_L``; the projection
+``\cos\alpha^*`` cancels. Here ``\theta^*`` is the polar angle of the specular leaf normal (from [`CanopyOptics.getSpecularΩ`](@ref)),
 ``\alpha^* = \arccos(\Omega^{\mathrm{in}} \cdot \Omega^{\mathrm{out}}) / 2`` is the
 incidence half-angle, ``K(\kappa, \alpha^*)`` is the Nilson–Kuusk roughness factor,
 and ``F_r(n_r, \alpha^*)`` is unpolarized Fresnel reflectance. Accepts
@@ -30,14 +51,9 @@ function compute_reflection(
 ) where {FT1<:Real,FT2<:Real}
     (; nᵣ, κ) = mod
     Ωstar, αstar = getSpecularΩ(Ωⁱⁿ, Ωᵒᵘᵗ)
-    FT = typeof(αstar)
-    BFT = _leaf_base_float(FT)
-    u_L = one(FT) - Ωstar.μ * Ωstar.μ
-    s_L = prospect_primal(u_L) <= zero(BFT) ? zero(FT) : sqrt(u_L)
-    θstar = atan(s_L, abs(Ωstar.μ))
-    u_arg = (FT(2) * θstar) / FT(π)
+    FT = float(promote_type(typeof(αstar), _lad_ft(LD)))
     # Eq. 2.39 in "Discrete Ordinates Method for Photon Transport in Leaf Canopies", page 59
-    return FT(1 / 8) * _lad_unit_pdf(LD.LD, u_arg) * LD.scaling * K(κ, αstar) * Fᵣ(nᵣ, αstar)
+    return FT(1 / 8) * _leaf_normal_density(LD, Ωstar.μ, FT) * K(κ, αstar) * Fᵣ(nᵣ, αstar)
 end
 
 function _normalise_specular_projected_area!(Z⁺⁺::AbstractMatrix{FT},
@@ -45,7 +61,8 @@ function _normalise_specular_projected_area!(Z⁺⁺::AbstractMatrix{FT},
                                              G_vec::AbstractVector,
                                              m::Int,
                                              npol::Int) where {FT}
-    ff = m == 0 ? FT(2) : FT(4)
+    # compute_reflection returns Γ; the light scattered per solid angle is Γ/π.
+    ff = (m == 0 ? FT(2) : FT(4)) / FT(π)
     nμ = length(G_vec)
     @inbounds for j in 1:nμ, sj in 1:npol
         col = _stokes_index(j, sj, npol)
@@ -79,7 +96,10 @@ quadrature grid:
 Azimuth integration uses `quadrature.n_azimuth` Gauss–Legendre points over ``[0, 2\pi]``
 with ``\cos(m\phi)`` weights for scalar ``I`` (`npol = 1`) and the vSmartMOM Stokes
 `cos`/`sin` parity kernel for `npol = 3` or `4`. Columns are normalized by ``G(\mu_{\mathrm{in}})``
-while retaining the Fresnel/roughness strength in the returned kernel.
+while retaining the Fresnel/roughness strength in the returned kernel: half the ``m = 0``
+column integral is the fraction of intercepted light that is reflected, and a perfect
+mirror on spherical leaves gives ``Z = 1`` in all directions. Leaf laws with many
+horizontal leaves reflect into a narrow lobe that needs fine quadratures.
 """
 function compute_Z_matrices(mod::SpecularCanopyScattering,
                             μ::AbstractVector{FT},

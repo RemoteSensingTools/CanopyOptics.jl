@@ -146,14 +146,9 @@ end
                                             LD::AbstractLeafDistribution) where {FT1<:Real,FT2<:Real}
     (; nᵣ, κ) = mod
     Ωleaf, αstar = getSpecularΩ(Ωin, Ωout)
-    FTΩ = typeof(αstar)
-    BFTΩ = _leaf_base_float(FTΩ)
-    u_L = one(FTΩ) - Ωleaf.μ * Ωleaf.μ
-    s_L = prospect_primal(u_L) <= zero(BFTΩ) ? zero(FTΩ) : sqrt(u_L)
-    θstar = atan(s_L, abs(Ωleaf.μ))
 
     r_s, r_p = fresnel_components(nᵣ, αstar)
-    ZFT = float(promote_type(FTΩ, typeof(r_s), typeof(r_p), typeof(κ), _lad_ft(LD)))
+    ZFT = float(promote_type(typeof(αstar), typeof(r_s), typeof(r_p), typeof(κ), _lad_ft(LD)))
     BFT = _leaf_base_float(ZFT)
 
     Rs = ZFT(r_s) * ZFT(r_s)
@@ -164,9 +159,7 @@ end
     f_minus = (Rs - Rp) * half
     f_sp = ZFT(r_s) * ZFT(r_p)
 
-    u_arg = (ZFT(2) * ZFT(θstar)) / ZFT(π)
-    prefactor = ZFT(1 / 8) * _lad_unit_pdf(LD.LD, u_arg) *
-                ZFT(LD.scaling) * ZFT(K(κ, αstar))
+    prefactor = ZFT(1 / 8) * _leaf_normal_density(LD, Ωleaf.μ, ZFT) * ZFT(K(κ, αstar))
 
     # Smooth C^∞ right-handed canopy meridian polarization triads (e_s, e_p = k × e_s, k):
     # Incoming ray propagates along k_in = -_cartesian(Ωin); outgoing along k_out = +_cartesian(Ωout).

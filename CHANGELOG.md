@@ -48,6 +48,11 @@
   switch.
 
 ### Fixed
+- `SpecularCanopyScattering`: `compute_reflection`, `compute_reflection_mueller`
+  and `compute_Z_matrices` use the density of leaf normals per solid angle
+  (`g_L / sin θ_L`), and `Z` carries the factor `1/π`. A perfect mirror now
+  returns all intercepted light. Earlier specular `Z` was up to 2.8 times too
+  strong in the column integral, with a different angular shape.
 - `dorsiventral_budget` and `single_slab_dorsiventral_budget`: light entering a
   leaf with `1 <= N < 2` from below leaves through the lower face, so
   `R + T + A = 1` also holds when the two faces differ.
