@@ -104,7 +104,8 @@ clumping_index(model::ConstantClumping, μ::Real) =
     model.Ω₀ + zero(μ)
 
 function clumping_index(model::EmpiricalDirectionalClumping, μ::Real)
-    μₚ = μ + zero(model.Ω₀) + zero(model.c) + zero(model.e)
+    # θ carries no derivative of the parameters: acos has none at μ = 1.
+    μₚ = μ + zero(_leaf_base_float(typeof(model.Ω₀)))
     oneμ = one(μₚ)
     μ_clamped = min(max(μₚ, -oneμ), oneμ)
     θ = acos(abs(μ_clamped))

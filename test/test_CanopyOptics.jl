@@ -125,6 +125,9 @@ CanopyOptics.clumping_index(c::LinearTestClumping, μ::Real) = c.overhead + c.sl
             sum(CanopyOptics.effective_G(model, G_grad, μ_grad))
         end
         @test all(isfinite, ForwardDiff.gradient(clumping_sum, [0.7, 2.0, 2.0]))
+        # Overhead the index is Ω₀, whatever the shape.
+        overhead(x) = clumping_index(EmpiricalDirectionalClumping(x...), 1.0)
+        @test ForwardDiff.gradient(overhead, [0.7, 2.0, 2.0]) ≈ [1, 0, 0]
 
         # Effective leaf area by Miller's integral of -ln P, here on a fine midpoint grid.
         for lad in (spherical_leaves(), erectophile_leaves(), planophile_leaves())
