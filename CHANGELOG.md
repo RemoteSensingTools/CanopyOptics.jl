@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Changed
+- Version bounds: FastGaussQuadrature 1, CUDA 6 and KernelAbstractions 0.10 are allowed beside the
+  older versions. The Gauss nodes and weights used at load time (5, 12, 16, 20 and 24 points) are the same bits.
+
 ### Added
 - `clump_scattering(ρ, τ, Ω_d)` and `CanopyOptics.recollision_denominator(x[, complement], Ω)`
   for within-clump recollision scattering (`ω_e`, `δ_e`) and emission escape (`Ω_d f`).
