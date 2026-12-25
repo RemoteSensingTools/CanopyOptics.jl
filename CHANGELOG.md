@@ -33,6 +33,13 @@
   the limits of the layer representation. The two-zone escape is not covered.
   The regular-plate reflection closure is shared between birth profiles;
   existing results are bit-for-bit unchanged.
+- Conservative `plate_excitation` for regular and two-zone plates, returning
+  photon absorption and raw within-zone excitation intensities. Pigment partition
+  and antenna/photosystem allocation now preserve CPU ForwardDiff sensitivities.
+- CPU first derivatives for regular-plate and two-zone dorsiventral emission
+  escape, birth profiles and optical preparation, with same-base primal/Dual
+  promotion, stable zero/equal-depth limits, and independent photon-path tests.
+  See `docs/emission_derivatives.md` for physical and numerical scope.
 - Microwave dielectric model for fresh leaves
   (`LeafUlabyElRayes1987` + `dielectric` method) and exported
   `AbstractMaterial`, `AbstractWater`, `AbstractSoil`,

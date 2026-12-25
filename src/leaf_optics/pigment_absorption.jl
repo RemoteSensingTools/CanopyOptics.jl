@@ -107,23 +107,24 @@ coefficient set with nonzero Q_abs returns `AbsorptionIncompatibleInput`; with
 Q_abs=0 it returns `AbsorptionNoMaterial`. Zero illumination of absorbing material
 is instead `AbsorptionPartitionValid`. All paths are scalar and nonthrowing for
 same-FT numerical inputs. Mixed-precision tuples have no implicit conversion.
+Same-base CPU ForwardDiff inputs retain constituent and absorption tangents.
+An all-zero material state carrying active tangents has no unique constituent
+fractions and returns AbsorptionIncompatibleInput, rather than inventing a partition.
 """
 @inline function partition_absorption(
     ::HomogeneousAbsorption,
     absorbed::FT,
     coefficients::NamedTuple{Names,<:NTuple{N,FT}},
-) where {FT<:AbstractFloat,Names,N}
-    valid(x) = isfinite(x) && x >= zero(x)
+) where {FT<:Union{AbstractFloat,ForwardDiff.Dual},Names,N}
+    valid(x) = isfinite(prospect_primal(x)) && prospect_primal(x) >= 0
     if !valid(absorbed) || !all(valid, values(coefficients))
         return invalid_absorption_partition(absorbed, coefficients, AbsorptionInvalidInput)
     end
     scale = N == 0 ? zero(FT) : maximum(values(coefficients))
-    if iszero(scale)
-        iszero(absorbed) || return invalid_absorption_partition(
-            absorbed,
-            coefficients,
-            AbsorptionIncompatibleInput,
-        )
+    if iszero(prospect_primal(scale))
+        # Fractions at an all-zero active material state have no unique tangent.
+        all(iszero, values(coefficients)) && iszero(absorbed) || return invalid_absorption_partition(
+            absorbed, coefficients, AbsorptionIncompatibleInput)
         return AbsorptionPartitionResult(
             absorbed,
             map(zero, coefficients),
