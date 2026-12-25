@@ -1,18 +1,39 @@
+# Share of the leaves whose inclination, as a fraction of π/2, is below `u`. The Beta law
+# with parameters under differentiation uses the series of its distribution function.
+_inclined_below(law::UnivariateDistribution, u) = cdf(law, u)
+
+function _inclined_below(law::Beta{<:ForwardDiff.Dual}, u)
+    α, β = params(law)
+    term = total = one(α)
+    n = 0
+    while prospect_primal(term) > eps(_leaf_base_float(α)) * prospect_primal(total)
+        n += 1
+        term *= u * (α + β + n - 1) / (α + n)
+        total += term
+    end
+    return pdf(law, u) * u * (one(u) - u) / α * total
+end
+
 """
     _leaf_normal_density(LD, μ_leaf, FT)
 
 Density of leaf normals per solid angle, ``g_L(θ_L)/\\sin θ_L``, normalized so that its
-mean over the hemisphere of normals is one (one everywhere for spherical leaves).
-`LD` holds the density per inclination angle, hence the sine. It is held constant for
-sines below `_SPECULAR_MIN_LEAF_SINE`.
+mean over the hemisphere of normals is one (one everywhere for isotropic normals).
+`LD` holds the density per inclination angle, hence the sine. Below the inclination
+``ε`` = `_SPECULAR_MIN_LEAF_INCLINATION` it is the mean density of the leaves in that cap,
+``\\int_0^ε g_L\\,dθ_L / (1 - \\cos ε)``, which keeps their area.
 """
 @inline function _leaf_normal_density(LD::AbstractLeafDistribution, μ_leaf::Real, ::Type{FT}) where {FT<:Real}
     BFT = _leaf_base_float(FT)
     u_L = one(FT) - FT(μ_leaf) * FT(μ_leaf)
     s_L = prospect_primal(u_L) <= zero(BFT) ? zero(FT) : sqrt(u_L)
     θ_L = atan(s_L, abs(FT(μ_leaf)))
-    g_L = _lad_unit_pdf(LD.LD, (FT(2) * θ_L) / FT(π)) * FT(LD.scaling)
-    return g_L / max(s_L, FT(_SPECULAR_MIN_LEAF_SINE))
+    ε = BFT(_SPECULAR_MIN_LEAF_INCLINATION)
+    if prospect_primal(θ_L) < ε
+        share = FT(_inclined_below(LD.LD, BFT(2) * ε / BFT(π))) * FT(LD.scaling) * BFT(π) / BFT(2)
+        return share / (BFT(2) * sin(ε / BFT(2))^2)
+    end
+    return _lad_unit_pdf(LD.LD, (FT(2) * θ_L) / FT(π)) * FT(LD.scaling) / s_L
 end
 
 @doc raw"""
@@ -98,8 +119,21 @@ with ``\cos(m\phi)`` weights for scalar ``I`` (`npol = 1`) and the vSmartMOM Sto
 `cos`/`sin` parity kernel for `npol = 3` or `4`. Columns are normalized by ``G(\mu_{\mathrm{in}})``
 while retaining the Fresnel/roughness strength in the returned kernel: half the ``m = 0``
 column integral is the fraction of intercepted light that is reflected, and a perfect
-mirror on spherical leaves gives ``Z = 1`` in all directions. Leaf laws with many
-horizontal leaves reflect into a narrow lobe that needs fine quadratures.
+mirror on leaves with isotropic normals gives ``Z = 1`` in all directions.
+
+Leaves less inclined than 2.33e-3 rad share their mean density of normals. This is a
+numerical floor, not a model of leaf surfaces: without it `Z` is unbounded where sun and
+view are mirrored by exactly horizontal leaves.
+
+Laws with many horizontal leaves reflect into a narrow lobe, and the streams must resolve
+it. For a perfect mirror the reflected share (exactly 1) comes out, over all incoming
+streams and with 800 azimuth nodes, as
+
+| Streams per hemisphere | [`planophile_leaves2`](@ref) | [`flat_leaves`](@ref) |
+|---|---|---|
+| 16 | 1.00 to 1.12 | 1.03 to 4.5 |
+| 48 | 1.00 to 1.03 | 0.97 to 1.8 |
+| 192 | 1.00 to 1.00 | 0.97 to 1.05 |
 """
 function compute_Z_matrices(mod::SpecularCanopyScattering,
                             μ::AbstractVector{FT},

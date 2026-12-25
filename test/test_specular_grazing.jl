@@ -40,10 +40,16 @@ using Test, TOML, CanopyOptics, ForwardDiff
             @test all(isfinite,mp)
             # For vertical streams (last_block, μ = 1):
             # - Same-sign transmission `pp` requires a vertical leaf (θ* = π/2), so K(κ, π/2) = 0 removes it.
-            # - Opposite-sign reflection `mp` requires a horizontal leaf (θ* = 0), where Beta(2, 2) has pdf(0) = 0.
+            # - Opposite-sign reflection `mp` requires a horizontal leaf (θ* = 0). For Beta(2, 2),
+            #   g(θ)/sin θ tends to 24/π² there, so Γ = 24/π²·R/8 with the Fresnel reflectance R
+            #   at normal incidence, and Z = 4Γ/G for m = 0.
             last_block = (length(mu)-1)*npol+1:length(mu)*npol
             @test all(iszero,pp[last_block,last_block])
-            @test all(iszero,mp[last_block,last_block])
+            if m == 0
+                n = FT(s["refractive_index"])
+                expected = 4*FT(24/pi^2)*((n-1)/(n+1))^2/8/only(G([one(FT)],lad;quadrature))
+                @test isapprox(mp[first(last_block),first(last_block)],expected;rtol=5e-3)
+            end
         end
         lad_plano = CanopyOptics.planophile_leaves2(FT)
         for npol in s["stokes_components"]

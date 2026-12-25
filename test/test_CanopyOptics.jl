@@ -6,6 +6,7 @@ _relerr(A, B) = norm(A .- B) / max(norm(B), eps(Float64))
 # Leaf normals isotropic over the hemisphere: density sin(θ) with θ = πu/2.
 struct SineLaw <: CanopyOptics.Distributions.ContinuousUnivariateDistribution end
 CanopyOptics.Distributions.pdf(::SineLaw, u::Real) = oftype(float(u), π / 2) * sin(oftype(float(u), π / 2) * u)
+CanopyOptics.Distributions.cdf(::SineLaw, u::Real) = 2 * sin(oftype(float(u), π / 4) * u)^2
 
 @testset "CanopyOptics" begin
     @testset "Public canopy API exports" begin
@@ -316,16 +317,21 @@ CanopyOptics.Distributions.pdf(::SineLaw, u::Real) = oftype(float(u), π / 2) * 
             end
         end
 
-        # A perfect mirror on leaves with isotropic normals scatters isotropically without loss
-        # (to 0.4 % where the normal stays within the resolved angle of the vertical).
+        # A perfect mirror on leaves with isotropic normals scatters isotropically without loss,
+        # also with sun and view both vertical, where only horizontal leaves reflect.
         for FT in (Float32, Float64)
             isotropic = CanopyOptics.LeafDistribution(SineLaw(), FT(2) / FT(π))
             mirror = CanopyOptics.SpecularCanopyScattering(FT(1e8), zero(FT))
             μ, w = CanopyOptics.gauleg(8, zero(FT), one(FT))
-            Zpp, Zmp = CanopyOptics.compute_Z_matrices(mirror, collect(μ), isotropic, 0)
-            @test all(isapprox.(Zpp, 1; rtol = 5e-3)) && all(isapprox.(Zmp, 1; rtol = 5e-3))
-            @test all(isapprox.((Zpp .+ Zmp)' * w, 2; rtol = 1e-3))
+            Zpp, Zmp = CanopyOptics.compute_Z_matrices(mirror, [μ; one(FT)], isotropic, 0)
+            @test all(isapprox.(Zpp[1:8, :], 1; rtol = 1e-3)) && all(isapprox.(Zmp, 1; rtol = 1e-3))
+            @test all(isapprox.((Zpp .+ Zmp)[1:8, :]' * w, 2; rtol = 1e-3))
         end
+
+        # Horizontal leaves: derivative with respect to a parameter of the leaf law.
+        up(β) = CanopyOptics.compute_reflection(mod, CanopyOptics.DirectionCosine(1.0, 0.0),
+            CanopyOptics.DirectionCosine(1.0, 0.0), CanopyOptics.beta_leaves(one(β) * 1.2, β))
+        @test ForwardDiff.derivative(up, 2.5) ≈ (up(2.501) - up(2.499)) / 0.002 rtol = 1e-5
 
         # ForwardDiff safety right at |μ| = 1 and collinear ray pairs
         d_col = ForwardDiff.derivative(0.0) do δ
