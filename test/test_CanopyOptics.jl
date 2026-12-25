@@ -531,11 +531,15 @@ CanopyOptics.Distributions.pdf(::SineLaw, u::Real) = oftype(float(u), π / 2) * 
             intercepted = area .* CanopyOptics.G(μ, LD; quadrature)'
             (intercepted .* Z.Zpp[:, :, 1], intercepted .* Z.Zmp[:, :, 1])
         end
-        light = (CanopyOptics.bulk_G(mixed, μ; clumped = false, quadrature) .*
-                 CanopyOptics.bulk_albedo(mixed, μ; quadrature))'
-        parts = scattered(0.45, 0.05, leaf_LD, 2.0) .+ scattered(0.20, 0.0, wood_LD, 1.0)
-        @test light .* Zpp_mix ≈ parts[1]
-        @test light .* Zmp_mix ≈ parts[2]
+        # The wood, of area 1, counts with Ω = 0.5 when clumping is included.
+        for (clumped, wood_area) in ((false, 1.0), (true, 0.5))
+            Zpp, Zmp = CanopyOptics.compute_Z_matrices(mixed, μ, 0; clumped, quadrature)
+            light = (CanopyOptics.bulk_G(mixed, μ; clumped, quadrature) .*
+                     CanopyOptics.bulk_albedo(mixed, μ; clumped, quadrature))'
+            parts = scattered(0.45, 0.05, leaf_LD, 2.0) .+ scattered(0.20, 0.0, wood_LD, wood_area)
+            @test light .* Zpp ≈ parts[1]
+            @test light .* Zmp ≈ parts[2]
+        end
 
         unclumped_wood = CanopyOptics.CanopyComponent(
             scatterer = wood, LAD = wood_LD, AI = 1.0)

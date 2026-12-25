@@ -59,7 +59,7 @@
 - `compute_Z_matrices(::MixedCanopy)` weights its components by the light they
   scatter (area index, projection and albedo). Results change for components of
   unequal albedo. New `bulk_albedo(canopy, μ)` gives the factor that belongs to
-  the mixed `Z`.
+  the mixed `Z`. Both take `clumped` (default `false`; `bulk_G` has `true`).
 - `compute_Z_matrices(::MixedCanopy)` accepts wood with a reflectance spectrum
   (`spectral_coordinate`, `grid_unit`).
 - `G2` and `bfG` convert the leaf density to the cosine and now agree with `G`.

@@ -274,11 +274,11 @@ _scattering_areas(components::Tuple, scatterers) =
     map((c, s) -> c.area_index * kernel_albedo(s), components, scatterers)
 
 function _component_G_weights(components::Tuple, areas::Tuple, μ::AbstractVector,
-                              quadrature::CanopyQuadrature)
+                              clumped::Bool, quadrature::CanopyQuadrature)
     # Each G_c is already integrated over that component's inclination PDF;
     # only the weighting by scattering area remains here.
     μ_vec = copyto!(Vector{eltype(μ)}(undef, length(μ)), μ)
-    Gs = map(component -> vec(G(μ_vec, component.LAD; quadrature)), components)
+    Gs = map(component -> vec(component_G(component, μ_vec; clumped, quadrature)), components)
     FTG = eltype(Gs[1])
     for i in eachindex(components)
         FTG = promote_type(FTG, eltype(Gs[i]), typeof(areas[i]))
@@ -357,6 +357,7 @@ function _compute_mixed_Z(canopy::MixedCanopy, μ::AbstractVector, m;
                           quadrature::CanopyQuadrature = CanopyQuadrature(),
                           nQuad = nothing,
                           npol::Integer = 1,
+                          clumped::Bool = false,
                           spectral_coordinate = nothing,
                           grid_unit::Symbol = :nm,
                           kwargs...)
@@ -366,7 +367,7 @@ function _compute_mixed_Z(canopy::MixedCanopy, μ::AbstractVector, m;
     scatterers = map(c -> _spectral_scatterer(c.scatterer; spectral_coordinate, grid_unit),
                      components)
     areas = _scattering_areas(components, scatterers)
-    Gs, G_total = _component_G_weights(components, areas, μ, q)
+    Gs, G_total = _component_G_weights(components, areas, μ, clumped, q)
 
     first_component = components[1]
     Zpp₁, Zmp₁ = compute_Z_matrices(scatterers[1], μ,
@@ -389,13 +390,14 @@ function _compute_mixed_Z(canopy::MixedCanopy, μ::AbstractVector, m;
 end
 
 """
-    compute_Z_matrices(canopy::MixedCanopy, μ, m; quadrature, npol = 1,
+    compute_Z_matrices(canopy::MixedCanopy, μ, m; quadrature, npol = 1, clumped = false,
                        spectral_coordinate = nothing, grid_unit = :nm)
     compute_Z_matrices(canopy::MixedCanopy, μ, ignored_LD, m; ...)
 
 Compute canopy Z matrices for a mixture of components with their own angle
 distributions and area indices. `Z` follows the convention of the bi-Lambertian
-scatterer: multiply it by [`bulk_albedo`](@ref) at the incoming direction. Wood with a reflectance spectrum is evaluated at
+scatterer: multiply it by [`bulk_albedo`](@ref) at the incoming direction, with the
+same `clumped` ([`MixedCanopy`](@ref) explains it). Wood with a reflectance spectrum is evaluated at
 `spectral_coordinate`, given in `grid_unit`; the leaf scatterers hold the values
 of that same wavelength.  The `ignored_LD` compatibility form exists so
 callers that already carry `(scatterer, μ, LAD, m)` can pass a `MixedCanopy` as
