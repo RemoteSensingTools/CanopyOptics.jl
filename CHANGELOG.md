@@ -48,6 +48,20 @@
   switch.
 
 ### Fixed
+- `dorsiventral_budget` and `single_slab_dorsiventral_budget`: light entering a
+  leaf with `1 <= N < 2` from below leaves through the lower face, so
+  `R + T + A = 1` also holds when the two faces differ.
+- `compute_Z_matrices(::MixedCanopy)` weights its components by the light they
+  scatter (area index, projection and albedo). Results change for components of
+  unequal albedo. New `bulk_albedo(canopy, μ)` gives the albedo that belongs to
+  the mixed `Z`; new scatterers add a method to `CanopyOptics.kernel_albedo`.
+- `compute_Z_matrices(::MixedCanopy)` accepts wood with a reflectance spectrum
+  (`spectral_coordinate`, `grid_unit`).
+- `G2` and `bfG` convert the leaf density to the cosine and now agree with `G`.
+- `dielectric(::LiquidSaltWater)`: the conductivity ratio uses salinity where it
+  used temperature (about 0.1 % of the imaginary part above 0.4 GHz).
+- Documentation of `KuuskHotSpot`, `foursail` and `ChenLeblancClumping`: meaning
+  of the hotspot sizes, origin of the clumping formula.
 - Angle-based specular reflection now uses the same incidence half-angle and
   unoriented leaf-normal convention as the cosine-based API. Previously,
   negative direction dot products were folded incorrectly and downward

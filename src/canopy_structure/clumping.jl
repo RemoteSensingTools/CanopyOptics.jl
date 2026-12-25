@@ -64,9 +64,10 @@ Simple empirical angular clumping model:
 The default shape gives `Ω(0) = Ω₀` at nadir and approaches one toward the
 horizon, where clumping is visually less apparent along the slant path.
 
-This is a compact directional parameterization rather than the full Chen-Leblanc
-row/crown gap-size model. [`ChenLeblancClumping`](@ref) is provided as a
-compatibility alias.
+This is the form of Campbell & Norman (1998), with `θ` in radians. They use
+`c = 2.2` and `e = 3.8 - 0.46 D`, where `D` is the ratio of plant height to width
+(as cited in Cammalleri et al. 2010, Hydrol. Earth Syst. Sci. 14, 2643–2659,
+Eqs. 8–10); the defaults here are rounder values.
 """
 struct EmpiricalDirectionalClumping{FT<:Real} <: AbstractClumping{FT}
     Ω₀::FT
@@ -87,7 +88,9 @@ const ChenLeblancClumping = EmpiricalDirectionalClumping
 @doc """
     ChenLeblancClumping
 
-Compatibility alias for [`EmpiricalDirectionalClumping`](@ref).
+Alias for [`EmpiricalDirectionalClumping`](@ref). Despite the name it is not the
+four-scale model of Chen & Leblanc (1997), which derives gaps from the
+arrangement and size of tree crowns, branches and shoots.
 """ ChenLeblancClumping
 
 """
