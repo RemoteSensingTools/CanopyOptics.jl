@@ -329,18 +329,39 @@ function _mixed_component_weights(component::CanopyComponent, G_component, G_tot
     return weights
 end
 
+"""
+    _spectral_scatterer(scatterer; spectral_coordinate = nothing, grid_unit = :nm)
+
+Scatterer at one spectral coordinate. Wood becomes the diffuse opaque scatterer
+with its reflectance at that coordinate; scatterers without a spectrum are
+returned unchanged.
+"""
+_spectral_scatterer(mod::AbstractCanopyScatteringType; kwargs...) = mod
+
+function _spectral_scatterer(mod::LambertianWoodCanopyScattering; kwargs...)
+    R = _wood_scattering_reflectance(mod; kwargs...)
+    return BiLambertianCanopyScattering(R = R, T = zero(R))
+end
+
+_spectral_scatterer(mod::CompositeCanopyScattering; kwargs...) =
+    CompositeCanopyScattering(map(c -> _spectral_scatterer(c; kwargs...), mod.components)...)
+
 function _compute_mixed_Z(canopy::MixedCanopy, μ::AbstractVector, m;
                           quadrature::CanopyQuadrature = CanopyQuadrature(),
                           nQuad = nothing,
                           npol::Integer = 1,
+                          spectral_coordinate = nothing,
+                          grid_unit::Symbol = :nm,
                           kwargs...)
     n = _validate_npol(npol)
     q = _resolve_quadrature(quadrature, nQuad)
     components = canopy.components
+    scatterers = map(c -> _spectral_scatterer(c.scatterer; spectral_coordinate, grid_unit),
+                     components)
     Gs, G_total = _component_G_weights(components, μ, q)
 
     first_component = components[1]
-    Zpp₁, Zmp₁ = compute_Z_matrices(first_component.scatterer, μ,
+    Zpp₁, Zmp₁ = compute_Z_matrices(scatterers[1], μ,
                                      first_component.LAD, m;
                                      quadrature = q, npol = n, kwargs...)
     Zpp_sum = zero.(Zpp₁)
@@ -350,7 +371,7 @@ function _compute_mixed_Z(canopy::MixedCanopy, μ::AbstractVector, m;
 
     for i in 2:length(components)
         component = components[i]
-        Zppᵢ, Zmpᵢ = compute_Z_matrices(component.scatterer, μ, component.LAD, m;
+        Zppᵢ, Zmpᵢ = compute_Z_matrices(scatterers[i], μ, component.LAD, m;
                                         quadrature = q, npol = n, kwargs...)
         weights = _mixed_component_weights(component, Gs[i], G_total)
         _add_weighted_component_Z!(Zpp_sum, Zmp_sum, Zppᵢ, Zmpᵢ, weights, n)
@@ -359,11 +380,14 @@ function _compute_mixed_Z(canopy::MixedCanopy, μ::AbstractVector, m;
 end
 
 """
-    compute_Z_matrices(canopy::MixedCanopy, μ, m; quadrature, npol = 1)
-    compute_Z_matrices(canopy::MixedCanopy, μ, ignored_LD, m; quadrature, npol = 1)
+    compute_Z_matrices(canopy::MixedCanopy, μ, m; quadrature, npol = 1,
+                       spectral_coordinate = nothing, grid_unit = :nm)
+    compute_Z_matrices(canopy::MixedCanopy, μ, ignored_LD, m; ...)
 
 Compute canopy Z matrices for a mixture of components with their own angle
-distributions and area indices.  The `ignored_LD` compatibility form exists so
+distributions and area indices. Wood with a reflectance spectrum is evaluated at
+`spectral_coordinate`, given in `grid_unit`; the leaf scatterers hold the values
+of that same wavelength.  The `ignored_LD` compatibility form exists so
 callers that already carry `(scatterer, μ, LAD, m)` can pass a `MixedCanopy` as
 the scatterer without changing their call shape.
 """

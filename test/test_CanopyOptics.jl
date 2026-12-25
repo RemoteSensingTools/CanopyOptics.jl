@@ -612,6 +612,16 @@ _relerr(A, B) = norm(A .- B) / max(norm(B), eps(Float64))
         @test all(isfinite, Zpp)
         @test all(isfinite, Zmp)
 
+        # ---- Bark spectrum: Z at one wavelength equals Z with that constant bark ----
+        bark_lut = CanopyOptics.TreeCanopy(LAI = 4.0, SAI = 0.9, stem_kwargs = (; R =
+            CanopyOptics.LUTWoodReflectance(grid = [400.0, 800.0, 2500.0], R = [0.10, 0.20, 0.45])))
+        bark_800 = CanopyOptics.TreeCanopy(LAI = 4.0, SAI = 0.9, stem_kwargs = (; R = 0.20))
+        for m in (0, 0:2)
+            @test all(CanopyOptics.compute_Z_matrices(bark_lut, μ_z, m; quadrature,
+                                                      spectral_coordinate = 800.0) .≈
+                      CanopyOptics.compute_Z_matrices(bark_800, μ_z, m; quadrature))
+        end
+
         # ---- Float32 path with explicit scatterer / LAD ----
         leaf32 = CanopyOptics.LeafComponent(
             LAI = Float32(3.5),
