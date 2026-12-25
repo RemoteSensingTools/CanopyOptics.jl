@@ -54,7 +54,6 @@ import LinearAlgebra: dot
         :compute_Γ,
         :compute_Γ_isotropic,
         :compute_Z_matrices_aniso,
-        :kernel_albedo,
         :band_weight,
         :band_weight!,
         :weight_interval_integral,

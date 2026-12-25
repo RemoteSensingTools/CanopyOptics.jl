@@ -71,9 +71,14 @@ w_c(μ_j) =
      {\\sum_d AI_d G_d(μ_j) ϖ_d},
 ```
 
-where `ϖ_c` is the albedo divided out of the component's own Z
-([`CanopyOptics.kernel_albedo`](@ref)). The mixed Z must be multiplied by the
-albedo of the mixture, [`bulk_albedo`](@ref).
+where `ϖ_c` is the albedo divided out of the component's own Z: `R + T` for diffuse
+components, one for specular components, whose Z carries its own strength. The mixed
+Z must be multiplied by the factor [`bulk_albedo`](@ref).
+
+A single component returns its own Z unchanged. If its scatterer is a sum of a
+diffuse and a specular part (`a + b`), no common factor belongs to that Z
+([`CompositeCanopyScattering`](@ref)); such a component therefore cannot be mixed
+with others.
 
 The optional component clumping models are intentionally not included in this
 Z normalization; use [`bulk_G`](@ref) with `clumped = true` for propagation.
@@ -145,7 +150,7 @@ G(μ::AbstractArray, canopy::MixedCanopy; clumped::Bool = false,
 Single-scattering albedo that `compute_Z_matrices(scatterer, ...)` divides out of
 the returned `Z`: `R + T` for diffuse elements, one for kernels that carry their
 own strength. A new scatterer needs this method to take part in a
-[`MixedCanopy`](@ref) of several components.
+[`MixedCanopy`](@ref) of several components. Internal: the convention for `Z` may change.
 """
 kernel_albedo(mod::BiLambertianCanopyScattering) = mod.R + mod.T
 kernel_albedo(mod::LambertianWoodCanopyScattering) = _wood_scattering_reflectance(mod)
@@ -162,15 +167,19 @@ end
     bulk_albedo(canopy, μ; quadrature = CanopyQuadrature(),
                 spectral_coordinate = nothing, grid_unit = :nm)
 
-Single-scattering albedo of a [`MixedCanopy`](@ref) for light incoming along `μ`:
+Factor that belongs to the `Z` of a [`MixedCanopy`](@ref) for light incoming along `μ`:
 
 ```math
 ϖ_{bulk}(μ) = \\frac{\\sum_c AI_c G_c(μ) ϖ_c}{\\sum_c AI_c G_c(μ)}.
 ```
 
-A layer solver multiplies column `j` of the mixed `Z` by `bulk_albedo` at `μ_j`.
-It depends on direction as soon as components differ in both albedo and angle
-distribution. Like the mixed `Z`, it does not include clumping.
+Column `j` of the mixed `Z` times `bulk_albedo` at `μ_j` is the scattering per
+intercepted light. With diffuse components only, the factor is also the
+single-scattering albedo of the mixture. With a specular component it is not
+(`ϖ_c = 1` there, see [`MixedCanopy`](@ref)): the scattered fraction is then half the
+`m = 0` column integral of the product. The factor depends on direction as soon as
+components differ in both `ϖ_c` and angle distribution. It is zero for a canopy
+that intercepts nothing.
 
 # Examples
 ```jldoctest
@@ -188,7 +197,9 @@ function bulk_albedo(canopy::MixedCanopy, μ::AbstractVector;
         ϖ = kernel_albedo(_spectral_scatterer(c.scatterer; spectral_coordinate, grid_unit))
         c.area_index .* ϖ .* component_G(c, μ; quadrature)
     end
-    return .+(contributions...) ./ bulk_G(canopy, μ; clumped = false, quadrature)
+    scattered = .+(contributions...)
+    intercepted = bulk_G(canopy, μ; clumped = false, quadrature)
+    return map((s, i) -> iszero(i) ? zero(s) : s / i, scattered, intercepted)
 end
 
 #####

@@ -694,7 +694,8 @@ CanopyOptics.Distributions.pdf(::SineLaw, u::Real) = oftype(float(u), π / 2) * 
         @test_throws DomainError CanopyOptics.TreeCanopy(LAI = 4.0, BAI = -0.05)
         # Zero is allowed (LAI = 0 for a bare canopy, SAI / BAI = 0 to
         # omit those populations).
-        @test (CanopyOptics.TreeCanopy(LAI = 0.0); true)
+        bare = CanopyOptics.TreeCanopy(LAI = 0.0)
+        @test all(iszero, CanopyOptics.bulk_albedo(bare, μ_z))
         @test length(CanopyOptics.TreeCanopy(LAI = 4.0, SAI = 0.0).components) == 1
     end
 
