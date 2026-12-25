@@ -703,6 +703,15 @@ _relerr(A, B) = norm(A .- B) / max(norm(B), eps(Float64))
         @test real(ϵ_w) > 0
         @test imag(ϵ_w) > 0
 
+        # Sea water conductivity R_T/R_15 - 1 = α₀(S)(T - 15)/(α₁(S) + T) (Meissner & Wentz
+        # 2004, Eq. 14), so (T - 15)/(R_T/R_15 - 1) is linear in T. The ionic part of ε
+        # is what remains at low frequency; sea water of salinity 35 is the reference.
+        ionic(S, T) = imag(CanopyOptics.dielectric(
+            CanopyOptics.LiquidSaltWater(S = S), 273.0 + T, 1e-7))
+        ratio(S, T) = ionic(S, T) / ionic(35.0, T)
+        line(T) = (T - 15) / (ratio(5.0, T) / ratio(5.0, 15.0) - 1)
+        @test (line(25.0) - line(5.0)) / 20 ≈ (line(35.0) - line(25.0)) / 10 rtol = 1e-2
+
         ice = CanopyOptics.PureIce()
         ϵ_i = CanopyOptics.dielectric(ice, 253.0, 10.0)
         @test real(ϵ_i) > 0

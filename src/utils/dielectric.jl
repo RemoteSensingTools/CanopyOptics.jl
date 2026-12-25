@@ -3,7 +3,8 @@
 
 Compute the complex relative permittivity `ε(T, f)` of saline liquid water
 following Ulaby & Long (2014, Chapter 4, Eqs. 4.19–4.21), using the `+i ε''`
-loss sign convention.
+loss sign convention. The ionic conductivity is the regression of Stogryn et al.
+(1995), printed as Eqs. 11–16 in Meissner & Wentz (2004, IEEE TGRS 42(9), 1836–1849).
 
 # Arguments
 - `mod::LiquidSaltWater`: saline water model supplying salinity `S` in `[0, 45]` `PSU`.
@@ -35,7 +36,7 @@ function dielectric(mod::LiquidSaltWater{FTS}, T_in::FTT, f_in::FTF) where {FTS<
     σ35 = evalpoly(T, BFT.(_TEMP_POLY_COEFFS))
     P   = S * evalpoly(S, BFT.(_SAL_POLY1_COEFFS)) / evalpoly(S, BFT.(_SAL_POLY2_COEFFS))
     α0  = evalpoly(S, BFT.(_ALPHA0_NOM_COEFFS)) / evalpoly(S, BFT.(_ALPHA0_DEN_COEFFS))
-    Q   = one(FT) + (α0 * (T - BFT(15))) / (T + evalpoly(T, BFT.(_ALPHA1_COEFFS)))
+    Q   = one(FT) + (α0 * (T - BFT(15))) / (T + evalpoly(S, BFT.(_ALPHA1_COEFFS)))
     σ   = σ35 * P * Q
 
     au = BFT.(_ULABY_WATER_AU)
