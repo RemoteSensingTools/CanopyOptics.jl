@@ -8,6 +8,13 @@ struct SineLaw <: CanopyOptics.Distributions.ContinuousUnivariateDistribution en
 CanopyOptics.Distributions.pdf(::SineLaw, u::Real) = oftype(float(u), π / 2) * sin(oftype(float(u), π / 2) * u)
 CanopyOptics.Distributions.cdf(::SineLaw, u::Real) = 2 * sin(oftype(float(u), π / 4) * u)^2
 
+# A clumping model of another form: linear in the zenith cosine.
+struct LinearTestClumping{FT} <: AbstractClumping{FT}
+    overhead::FT
+    slope::FT
+end
+CanopyOptics.clumping_index(c::LinearTestClumping, μ::Real) = c.overhead + c.slope * (1 - μ)
+
 @testset "CanopyOptics" begin
     @testset "Public canopy API exports" begin
         LD = spherical_leaves()
@@ -118,6 +125,23 @@ CanopyOptics.Distributions.cdf(::SineLaw, u::Real) = 2 * sin(oftype(float(u), π
             sum(CanopyOptics.effective_G(model, G_grad, μ_grad))
         end
         @test all(isfinite, ForwardDiff.gradient(clumping_sum, [0.7, 2.0, 2.0]))
+
+        # Effective leaf area by Miller's integral of -ln P, here on a fine midpoint grid.
+        for lad in (spherical_leaves(), erectophile_leaves(), planophile_leaves())
+            n, L = 20_000, 3.0
+            θ = ((1:n) .- 0.5) .* (π / 2 / n)
+            K = CanopyOptics.effective_G(angular, CanopyOptics.G(cos.(θ), lad), cos.(θ)) ./ cos.(θ)
+            L_effective = 2 * sum(@. K * L * cos(θ) * sin(θ)) * (π / 2 / n)
+            @test hemispheric_clumping(angular, lad) ≈ L_effective / L rtol = 2e-4
+        end
+        # Pinty et al. (2006): Ω = a + b (1 - μ) and spherical leaves give the value at 60°.
+        @test hemispheric_clumping(LinearTestClumping(0.6, 0.3), μ -> 0.5) ≈ 0.6 + 0.3 / 2
+        @test hemispheric_clumping(constant, μ -> 0.5) === 0.7
+        @test hemispheric_clumping(NoClumping{Float32}(), μ -> 0.5f0) === 1.0f0
+        @test hemispheric_clumping(EmpiricalDirectionalClumping{Float32}(), spherical_leaves(Float32)) isa Float32
+        mean_index(Ω₀) = hemispheric_clumping(EmpiricalDirectionalClumping(; Ω₀), μ -> 0.5)
+        @test ForwardDiff.derivative(mean_index, 0.7) ≈
+              (mean_index(0.7 + 1e-5) - mean_index(0.7 - 1e-5)) / 2e-5 rtol = 1e-7
     end
 
     @testset "Canopy hotspot correction" begin

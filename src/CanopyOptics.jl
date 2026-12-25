@@ -155,7 +155,7 @@ export AbstractWoodReflectance, AbstractLUTWoodReflectance,
        wood_reflectance
 export AbstractClumping, NoClumping, ConstantClumping,
        EmpiricalDirectionalClumping, ChenLeblancClumping,
-       clumping_index, effective_G
+       clumping_index, effective_G, hemispheric_clumping
 export AbstractHotSpot, NoHotSpot, KuuskHotSpot, canopy_extinction,
        hotspot_separation, hotspot_correction, joint_gap_probability
 export CanopyComponent, MixedCanopy, component_G, bulk_G, bulk_albedo

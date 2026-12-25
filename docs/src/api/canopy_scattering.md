@@ -66,6 +66,7 @@ EmpiricalDirectionalClumping
 ChenLeblancClumping
 clumping_index
 effective_G
+hemispheric_clumping
 AbstractHotSpot
 NoHotSpot
 KuuskHotSpot

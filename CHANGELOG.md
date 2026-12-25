@@ -3,6 +3,8 @@
 ## Unreleased
 
 ### Added
+- `hemispheric_clumping(model, projection)`: the mean of a clumping model over the
+  hemisphere, for diffuse and thermal light. Existing results are unchanged.
 - Composable pieces for leaf fluorescence from any number of sources (for
   example PSII and PSI): `allocate_excitation(photons, fractions)` allocates
   photons jointly to named sinks with a nonnegative remainder and typed-NaN

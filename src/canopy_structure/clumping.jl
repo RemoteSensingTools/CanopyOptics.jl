@@ -128,3 +128,49 @@ effective_G(model::AbstractClumping, G_value::Real, μ::Real) =
 
 effective_G(model::AbstractClumping, G_values::AbstractArray, μ::AbstractArray) =
     effective_G.(Ref(model), G_values, μ)
+
+"""
+    hemispheric_clumping(model, projection; quadrature = CanopyQuadrature())
+
+Mean clumping index of isotropic light, for the diffuse and thermal streams of a
+two-stream model:
+
+```math
+\\bar{Ω} = \\frac{\\int_0^1 Ω(μ) G(μ) dμ}{\\int_0^1 G(μ) dμ}.
+```
+
+`projection` is a leaf angle distribution, whose Ross projection [`G`](@ref) is used,
+or a function `μ -> G(μ)`. A thin layer of leaf area `dL` takes the share
+`2 ∫ (Ω G / μ) μ dμ dL` from an isotropic flux, and `2 ∫ G dμ = 1` for every leaf
+angle distribution, so `Ω̄` is the factor on the diffuse interception per leaf area.
+It equals the ratio of effective to true leaf area from Miller's integral
+`L_e = 2 ∫ -ln P(θ) cosθ sinθ dθ` with the gap probability `P = exp(-Ω G L / cosθ)`.
+
+A direction-independent index is returned as it is. Otherwise the integral uses
+`quadrature.n_leaf` Gauss–Legendre nodes in the zenith angle.
+
+# Examples
+```jldoctest
+julia> hemispheric_clumping(ConstantClumping(Ω = 0.7), spherical_leaves())
+0.7
+
+julia> Ω̄ = hemispheric_clumping(EmpiricalDirectionalClumping(Ω₀ = 0.7), μ -> 0.5);
+
+julia> 0.7 < Ω̄ < 1
+true
+```
+"""
+hemispheric_clumping(::NoClumping{FT}, projection; kwargs...) where {FT} = one(FT)
+hemispheric_clumping(model::ConstantClumping, projection; kwargs...) = model.Ω₀
+
+function hemispheric_clumping(model::AbstractClumping{FT}, projection;
+                              quadrature::CanopyQuadrature = CanopyQuadrature()) where {FT}
+    BFT = _leaf_base_float(FT)
+    θ, w = gauleg(quadrature.n_leaf, zero(BFT), BFT(π) / 2)
+    μ = cos.(θ)
+    weights = w .* sin.(θ) .* _projection_values(projection, μ, quadrature)
+    return sum(clumping_index(model, μ) .* weights) / sum(weights)
+end
+
+_projection_values(projection, μ, quadrature) = projection.(μ)
+_projection_values(LD::AbstractLeafDistribution, μ, quadrature) = G(μ, LD; quadrature)
