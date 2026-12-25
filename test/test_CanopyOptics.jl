@@ -205,6 +205,14 @@ CanopyOptics.clumping_index(c::LinearTestClumping, μ::Real) = c.overhead + c.sl
             @test_throws ArgumentError clump_scattering(FT(NaN), FT(0.1), FT(0.7))
             @test_throws ArgumentError clump_scattering(FT(0.1), FT(0.1), FT(Inf))
 
+            # Public recollision_denominator: exact 1 at Ω = 1 and cancellation-free near x = 1.
+            for x in FT.((-0.8, 0.2, 0.8, 1.0))
+                @test (@inferred CanopyOptics.recollision_denominator(x, one(FT))) === one(FT)
+            end
+            tiny = FT === Float32 ? FT(1e-6) : FT(1e-12)
+            @test CanopyOptics.recollision_denominator(one(FT) - tiny, tiny, zero(FT)) === tiny
+            @test CanopyOptics.recollision_denominator(one(FT), zero(FT), small_Ω) === small_Ω
+
             # Zero allocation in scalar kernel.
             alloc_cs(ρ, τ, Ω) = @allocated clump_scattering(ρ, τ, Ω)
             alloc_cs(FT(0.45), FT(0.35), FT(0.7))

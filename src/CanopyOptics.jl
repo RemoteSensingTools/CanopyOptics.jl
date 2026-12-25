@@ -51,6 +51,7 @@ import LinearAlgebra: dot
         :K,
         :calctav,
         :prospect_primal,
+        :recollision_denominator,
         :compute_Γ,
         :compute_Γ_isotropic,
         :compute_Z_matrices_aniso,

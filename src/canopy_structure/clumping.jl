@@ -179,14 +179,32 @@ _projection_values(LD::AbstractLeafDistribution, μ, quadrature) = G(μ, LD; qua
 @inline _clumping_all_finite(x::ForwardDiff.Dual) =
     _clumping_all_finite(ForwardDiff.value(x)) && all(_clumping_all_finite, ForwardDiff.partials(x))
 
-# Denominator 1 - (1 - Ω) x = (1 - x) + Ω x. For x ≥ 1 - x (i.e. x ≥ 1/2), 1 - x is exact
-# in IEEE 754, so the second form avoids cancellation as x → 1 and Ω → 0 while staying
-# bit-identical to 1 at Ω = 1; for x < 1 - x the first form has no cancellation and is
-# exact 1 at Ω = 1.
-@inline function _recollision_denominator(x, Ω)
-    a = one(x) - x
-    return prospect_primal(x) >= prospect_primal(a) ? a + Ω * x : one(x) - (one(Ω) - Ω) * x
-end
+"""
+    CanopyOptics.recollision_denominator(x, Ω)
+    CanopyOptics.recollision_denominator(x, complement, Ω)
+
+Evaluate the within-clump recollision denominator ``1 - (1 - Ω) x`` without
+cancellation as ``x → 1`` and ``Ω → 0``, staying bit-identical to `1` at `Ω = 1`.
+
+For ``x ≥ 1 - x``, the equivalent form ``(1 - x) + Ω x`` avoids subtracting nearly
+equal numbers; passing `complement = 1 - x` directly preserves precision when `1 - x`
+is known more accurately than `x` (such as leaf absorptance near conservative
+scattering).
+
+# Examples
+```jldoctest
+julia> CanopyOptics.recollision_denominator(0.8, 1.0) === 1.0
+true
+
+julia> CanopyOptics.recollision_denominator(1.0, 0.0, 1.0e-10) === 1.0e-10
+true
+```
+"""
+@inline recollision_denominator(x, Ω) = recollision_denominator(x, one(x) - x, Ω)
+@inline recollision_denominator(x, complement, Ω) =
+    prospect_primal(x) >= prospect_primal(complement) ?
+    complement + Ω * x :
+    one(x) - (one(Ω) - Ω) * x
 
 """
     clump_scattering(ρ, τ, Ω_d) -> (; ω_e, δ_e, escape)
@@ -208,8 +226,7 @@ f = \\frac{1}{1 - (1 - Ω_d) ω}, \\qquad
 ```
 
 Emitted light leaving the clump per unit true leaf area is `j ⋅ escape` for a leaf
-source `j`. For a general two-stream closure, passing the diffuse backward and forward
-scattering shares of one hit as `(ρ, τ)` yields the same effective parameters.
+source `j`.
 
 The inputs must be finite with `ρ ≥ 0`, `τ ≥ 0`, `ρ + τ ≤ 1`, and `Ω_d ∈ [0, 1]`;
 conservative leaves (`ρ + τ = 1`) with `Ω_d = 0` are undefined (`ArgumentError`). At
@@ -218,10 +235,12 @@ Black leaves (`ρ = τ = 0`) give `ω_e = δ_e = 0` and `escape = Ω_d`; white l
 (`ρ + τ = 1`, `Ω_d > 0`) give `ω_e = escape = 1`.
 
 # References
-- Smolander, S. & Stenberg, P. (2003): within-clump recollision single-scattering
-  albedo `ω_e = ω(1 - p) / (1 - p ω)`.
-- Stenberg, P. (2007): reciprocity relation tying recollision probability to diffuse
-  interception, `p = 1 - Ω_d`.
+- Smolander, S. & Stenberg, P. (2003). A method to account for shoot scale clumping
+  in coniferous canopy reflectance models. *Remote Sensing of Environment*, 88(4),
+  363–373.
+- Stenberg, P. (2007). Simple analytical formula for calculating average photon
+  recollision probability in vegetation canopies. *Remote Sensing of Environment*,
+  109(2), 221–224.
 
 # Examples
 ```jldoctest
@@ -239,7 +258,8 @@ julia> (s_white.ω_e, s_white.escape) === (1.0, 1.0)
 true
 ```
 
-See also [`hemispheric_clumping`](@ref), [`clumping_index`](@ref).
+See also [`CanopyOptics.recollision_denominator`](@ref), [`hemispheric_clumping`](@ref),
+[`clumping_index`](@ref).
 """
 @inline function clump_scattering(ρ::Real, τ::Real, Ω_d::Real)
     FT = float(promote_type(typeof(ρ), typeof(τ), typeof(Ω_d)))
@@ -254,10 +274,10 @@ See also [`hemispheric_clumping`](@ref), [`clumping_index`](@ref).
         throw(ArgumentError("Diffuse clumping index must lie in [0, 1]"))
     ω = r + t
     δ = t - r
-    denom_ω = _recollision_denominator(ω, Ω)
+    denom_ω = recollision_denominator(ω, Ω)
     prospect_primal(denom_ω) > zero(BFT) ||
         throw(ArgumentError("Within-clump escape is undefined for conservative leaves with Ω_d = 0"))
-    denom_δ = _recollision_denominator(δ, Ω)
+    denom_δ = recollision_denominator(δ, Ω)
     escape = Ω / denom_ω
     ω_e = ω * escape
     δ_e = Ω * δ / denom_δ

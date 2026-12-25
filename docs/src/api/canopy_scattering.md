@@ -68,6 +68,7 @@ clumping_index
 effective_G
 hemispheric_clumping
 clump_scattering
+CanopyOptics.recollision_denominator
 AbstractHotSpot
 NoHotSpot
 KuuskHotSpot
