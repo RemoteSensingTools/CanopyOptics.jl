@@ -108,7 +108,7 @@ The leaf single-scattering albedo `ϖ = R + T` is **not** folded into
 include their Fresnel/roughness strength in the returned Z, so
 consumers that multiply canopy Z by a separate `ϖ` (e.g. vSmartMOM
 layer assembly) need a matching effective albedo when using specular
-or composite components.
+or composite components, and `bulk_albedo` when using a `MixedCanopy`.
 
 Canopy scattering parameters are `Real`-generic, so `ForwardDiff.Dual`
 leaf reflectance/transmittance and specular parameters can flow

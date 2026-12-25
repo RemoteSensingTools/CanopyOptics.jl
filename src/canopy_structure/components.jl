@@ -377,10 +377,8 @@ canopy = TreeCanopy(;
 )
 ```
 
-The resulting `MixedCanopy` plugs into all existing paths
-(`bulk_G`, `compute_Z_matrices`, etc.) and is the recommended way
-to construct tree canopies in upstream consumers (RRTMGP,
-ClimaLand multi-layer canopies, CanopyColumn).
+The resulting `MixedCanopy` works with `bulk_G`, `compute_Z_matrices` and
+`bulk_albedo`. A solver must take all three from it; none does so yet.
 """
 function TreeCanopy(; LAI::Real,
                    SAI::Real = zero(LAI),

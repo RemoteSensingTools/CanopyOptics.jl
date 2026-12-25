@@ -724,6 +724,17 @@ CanopyOptics.Distributions.pdf(::SineLaw, u::Real) = oftype(float(u), π / 2) * 
         end
         specular_grad = ForwardDiff.gradient(specular_sum, [1.5, 0.2])
         @test all(isfinite, specular_grad)
+
+        # Bark reflectance changes both the mixed Z and its factor; their product is linear in it.
+        scattered(R) = begin
+            canopy = CanopyOptics.MixedCanopy(
+                CanopyOptics.LeafComponent(LAI = 2.0),
+                CanopyOptics.CanopyComponent(CanopyOptics.LambertianWoodCanopyScattering(R = R),
+                                             CanopyOptics.erectophile_leaves(), 1.0))
+            sum(sum(CanopyOptics.compute_Z_matrices(canopy, μ, 0)) .*
+                CanopyOptics.bulk_albedo(canopy, μ)')
+        end
+        @test ForwardDiff.derivative(scattered, 0.3) ≈ (scattered(0.5) - scattered(0.1)) / 0.4
     end
 
     @testset "dielectric sanity" begin
