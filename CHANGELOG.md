@@ -3,6 +3,8 @@
 ## Unreleased
 
 ### Added
+- `clump_scattering(ρ, τ, Ω_d)` and `CanopyOptics.recollision_denominator(x[, complement], Ω)`
+  for within-clump recollision scattering (`ω_e`, `δ_e`) and emission escape (`Ω_d f`).
 - `hemispheric_clumping(model, projection)`: the mean of a clumping model over the
   hemisphere, for diffuse and thermal light. Existing results are unchanged.
 - `EmpiricalDirectionalClumping` has finite derivatives in its parameters at overhead

@@ -145,6 +145,107 @@ CanopyOptics.clumping_index(c::LinearTestClumping, μ::Real) = c.overhead + c.sl
         mean_index(Ω₀) = hemispheric_clumping(EmpiricalDirectionalClumping(; Ω₀), μ -> 0.5)
         @test ForwardDiff.derivative(mean_index, 0.7) ≈
               (mean_index(0.7 + 1e-5) - mean_index(0.7 - 1e-5)) / 2e-5 rtol = 1e-7
+
+        @testset "Within-clump scattering ($FT)" for FT in (Float32, Float64)
+            tol = 32 * eps(FT)
+            cases = (
+                (FT(0.10), FT(0.05)),
+                (FT(0.45), FT(0.35)),
+                (FT(0.03), zero(FT)),
+                (zero(FT), zero(FT)),
+                (FT(0.60), FT(0.40)),
+                (one(FT), zero(FT)),
+                (zero(FT), one(FT)),
+            )
+
+            # Ω_d = 1 is bit-identical to single-hit (ω, δ, 1).
+            for (ρ, τ) in cases
+                s = @inferred clump_scattering(ρ, τ, one(FT))
+                @test s.ω_e === ρ + τ
+                @test s.δ_e === τ - ρ
+                @test s.escape === one(FT)
+            end
+
+            # Exact Smolander & Stenberg (2003) / Stenberg (2007) relations across Ω_d.
+            for (ρ, τ) in cases[1:3], Ω in FT.((0.0, 0.3, 0.7, 0.95))
+                s = @inferred clump_scattering(ρ, τ, Ω)
+                ω, δ, p = ρ + τ, τ - ρ, one(FT) - Ω
+                f = inv(one(FT) - p * ω)
+                g = inv(one(FT) - p * δ)
+                @test s.escape ≈ Ω * f rtol = tol atol = tol
+                @test s.ω_e ≈ Ω * ω * f rtol = tol atol = tol
+                @test s.δ_e ≈ Ω * δ * g rtol = tol atol = tol
+                @test one(FT) - s.ω_e ≈ (one(FT) - ω) * f rtol = tol atol = tol
+            end
+
+            # Black leaves: ω_e = δ_e = 0, escape = Ω_d.
+            for Ω in FT.((0.0, 0.3, 0.7, 1.0))
+                s = clump_scattering(zero(FT), zero(FT), Ω)
+                @test s.ω_e === zero(FT)
+                @test s.δ_e === zero(FT)
+                @test s.escape === Ω
+            end
+
+            # White leaves (ω = 1): ω_e = escape = 1, including very small Ω_d.
+            small_Ω = FT === Float32 ? FT(1e-5) : FT(1e-10)
+            for (ρ, τ) in ((FT(0.60), FT(0.40)), (one(FT), zero(FT)), (zero(FT), one(FT)))
+                for Ω in (small_Ω, FT(0.3), FT(0.7), one(FT))
+                    s = clump_scattering(ρ, τ, Ω)
+                    @test s.ω_e === one(FT)
+                    @test s.escape === one(FT)
+                end
+            end
+            @test clump_scattering(zero(FT), one(FT), small_Ω).δ_e === one(FT)
+            @test clump_scattering(one(FT), zero(FT), FT(0.7)).δ_e ≈ -FT(0.7) / (FT(2) - FT(0.7)) rtol = tol
+
+            # Invalid domain inputs throw ArgumentError.
+            @test_throws ArgumentError clump_scattering(-FT(0.01), FT(0.1), FT(0.7))
+            @test_throws ArgumentError clump_scattering(FT(0.1), -FT(0.01), FT(0.7))
+            @test_throws ArgumentError clump_scattering(FT(0.6), FT(0.5), FT(0.7))
+            @test_throws ArgumentError clump_scattering(FT(0.1), FT(0.1), -FT(0.1))
+            @test_throws ArgumentError clump_scattering(FT(0.1), FT(0.1), FT(1.1))
+            @test_throws ArgumentError clump_scattering(FT(0.6), FT(0.4), zero(FT))
+            @test_throws ArgumentError clump_scattering(FT(NaN), FT(0.1), FT(0.7))
+            @test_throws ArgumentError clump_scattering(FT(0.1), FT(0.1), FT(Inf))
+
+            # Public recollision_denominator: exact 1 at Ω = 1 and cancellation-free near x = 1.
+            for x in FT.((-0.8, 0.2, 0.8, 1.0))
+                @test (@inferred CanopyOptics.recollision_denominator(x, one(FT))) === one(FT)
+            end
+            tiny = FT === Float32 ? FT(1e-6) : FT(1e-12)
+            @test CanopyOptics.recollision_denominator(one(FT) - tiny, tiny, zero(FT)) === tiny
+            @test CanopyOptics.recollision_denominator(one(FT), zero(FT), small_Ω) === small_Ω
+
+            # Zero allocation in scalar kernel.
+            alloc_cs(ρ, τ, Ω) = @allocated clump_scattering(ρ, τ, Ω)
+            alloc_cs(FT(0.45), FT(0.35), FT(0.7))
+            @test alloc_cs(FT(0.45), FT(0.35), FT(0.7)) == 0
+        end
+
+        @testset "Within-clump scattering ForwardDiff" begin
+            # Interior, Ω_d = 1, Ω_d = 0 (ω < 1), black leaves, and white leaves (Ω_d > 0).
+            ad_points = (
+                (0.10, 0.05, 0.7),
+                (0.45, 0.35, 0.6),
+                (0.45, 0.35, 1.0),
+                (0.45, 0.35, 0.0),
+                (0.0, 0.0, 0.7),
+                (0.60, 0.40, 0.7),
+            )
+            for (ρ, τ, Ω) in ad_points
+                ω, δ, p = ρ + τ, τ - ρ, 1.0 - Ω
+                f = 1.0 / (1.0 - p * ω)
+                g = 1.0 / (1.0 - p * δ)
+                dωe = ForwardDiff.gradient(x -> clump_scattering(x[1], x[2], x[3]).ω_e, [ρ, τ, Ω])
+                dδe = ForwardDiff.gradient(x -> clump_scattering(x[1], x[2], x[3]).δ_e, [ρ, τ, Ω])
+                desc = ForwardDiff.gradient(x -> clump_scattering(x[1], x[2], x[3]).escape, [ρ, τ, Ω])
+                @test dωe ≈ [Ω * f^2, Ω * f^2, ω * (1.0 - ω) * f^2] rtol = 1e-13 atol = 1e-14
+                @test dδe ≈ [-Ω * g^2, Ω * g^2, δ * (1.0 - δ) * g^2] rtol = 1e-13 atol = 1e-14
+                @test desc ≈ [Ω * p * f^2, Ω * p * f^2, (1.0 - ω) * f^2] rtol = 1e-13 atol = 1e-14
+            end
+            # Non-finite dual partials are rejected.
+            @test_throws ArgumentError clump_scattering(ForwardDiff.Dual(0.2, NaN), 0.1, 0.7)
+        end
     end
 
     @testset "Canopy hotspot correction" begin

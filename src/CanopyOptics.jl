@@ -51,6 +51,7 @@ import LinearAlgebra: dot
         :K,
         :calctav,
         :prospect_primal,
+        :recollision_denominator,
         :compute_Γ,
         :compute_Γ_isotropic,
         :compute_Z_matrices_aniso,
@@ -155,7 +156,7 @@ export AbstractWoodReflectance, AbstractLUTWoodReflectance,
        wood_reflectance
 export AbstractClumping, NoClumping, ConstantClumping,
        EmpiricalDirectionalClumping, ChenLeblancClumping,
-       clumping_index, effective_G, hemispheric_clumping
+       clumping_index, effective_G, hemispheric_clumping, clump_scattering
 export AbstractHotSpot, NoHotSpot, KuuskHotSpot, canopy_extinction,
        hotspot_separation, hotspot_correction, joint_gap_probability
 export CanopyComponent, MixedCanopy, component_G, bulk_G, bulk_albedo
