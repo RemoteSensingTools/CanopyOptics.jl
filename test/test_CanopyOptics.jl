@@ -23,6 +23,11 @@ _relerr(A, B) = norm(A .- B) / max(norm(B), eps(Float64))
             # 1.3e-3 for this 10-point μ grid.
             tol = FT == Float32 ? FT(2e-3) : FT(1.5e-3)
             @test all(abs.(G .- FT(0.5)) .< tol)
+            # Integration over leaf angle, over its cosine, and over all leaf directions agree.
+            for LD in (CanopyOptics.uniform_leaves(FT), CanopyOptics.erectophile_leaves(FT))
+                @test CanopyOptics.G2(μ, LD) ≈ CanopyOptics.G(μ, LD) rtol = 1e-2
+                @test CanopyOptics.bfG(μ, LD) ≈ CanopyOptics.G(μ, LD) rtol = 1e-2
+            end
         end
     end
 

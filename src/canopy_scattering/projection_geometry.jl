@@ -122,13 +122,15 @@ end
     G2(μ::AbstractArray, LD::AbstractLeafDistribution; nLeg = 40)
 
 Compute the Ross projection factor `G(μ)` by integrating in leaf-normal cosine
-`μ_L` instead of leaf inclination angle `θ_L` (retained for cross-checking [`G`](@ref)).
+`μ_L` instead of leaf inclination angle `θ_L`, with the leaf density per unit cosine
+``g_L(θ_L) / \\sin θ_L`` (retained for cross-checking [`G`](@ref)).
+That density is singular for laws with horizontal leaves, where the error falls only as `1/nLeg`.
 """
 function G2(μ::AbstractArray{FT}, LD::AbstractLeafDistribution; nLeg = 40) where {FT<:Real}
     OutFT = float(FT)
     μl, w = gauleg(Int(nLeg), zero(OutFT), one(OutFT))
     θₗ = acos.(μl)
-    Fᵢ = OutFT[OutFT(pdf(LD.LD, OutFT(2) * θ / OutFT(π))) * OutFT(LD.scaling) * (OutFT(π) / OutFT(2)) for θ in θₗ]
+    Fᵢ = OutFT[OutFT(pdf(LD.LD, OutFT(2) * θ / OutFT(π))) * OutFT(LD.scaling) / sin(θ) for θ in θₗ]
     w_norm = (w .* Fᵢ) ./ dot(w, Fᵢ)
     out = similar(μ, OutFT)
     @inbounds for idx in eachindex(out, μ)
@@ -155,7 +157,7 @@ function bfG(μ::AbstractArray{FT}, LD::AbstractLeafDistribution; nLeg = 20) whe
     μ_l, w = gauleg(180, zero(OutFT), one(OutFT))
     Ω_l = [DirectionCosine(a, b) for a in μ_l, b in ϕ]
     θₗ = acos.(μ_l)
-    Fᵢ = OutFT[OutFT(pdf(LD.LD, OutFT(2) * θ / OutFT(π))) * OutFT(LD.scaling) * (OutFT(π) / OutFT(2)) for θ in θₗ]
+    Fᵢ = OutFT[OutFT(pdf(LD.LD, OutFT(2) * θ / OutFT(π))) * OutFT(LD.scaling) / sin(θ) for θ in θₗ]
     Fᵢ ./= dot(Fᵢ, w)
     res = similar(μ, OutFT)
     for i in eachindex(res, μ)
