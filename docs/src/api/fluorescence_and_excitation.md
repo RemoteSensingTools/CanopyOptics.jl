@@ -56,6 +56,7 @@ DorsiventralPlateEscape
 diffuse_plate_optics
 dorsiventral_plate_optics
 leaf_emission_fates
+plate_excitation
 ```
 
 ## Conditional Fluorescence Emission Spectra
