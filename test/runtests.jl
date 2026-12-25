@@ -11,6 +11,8 @@ include("test_specular_angle.jl")
 include("test_prospect_budget.jl")
 include("test_plate_emission.jl")
 include("test_plate_preparation.jl")
+include("test_emission_derivatives.jl")
+include("test_plate_excitation.jl")
 include("test_emission_spectrum.jl")
 include("emission_spectrum_batches.jl")
 @testset "Conditional spectrum CPU application" begin
