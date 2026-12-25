@@ -267,19 +267,26 @@ function compute_Z_matrices(mod::CompositeCanopyScattering,
                                   quadrature = q, npol = npol)
 end
 
-function _component_G_weights(components::Tuple, μ::AbstractVector, quadrature::CanopyQuadrature)
+# Area index times the albedo divided out of each component's Z. A single component needs
+# no relative weight, so its albedo is not asked for.
+_scattering_areas(components::Tuple{CanopyComponent}, scatterers) = (components[1].area_index,)
+_scattering_areas(components::Tuple, scatterers) =
+    map((c, s) -> c.area_index * kernel_albedo(s), components, scatterers)
+
+function _component_G_weights(components::Tuple, areas::Tuple, μ::AbstractVector,
+                              quadrature::CanopyQuadrature)
     # Each G_c is already integrated over that component's inclination PDF;
-    # only area-index weighting remains here.
+    # only the weighting by scattering area remains here.
     μ_vec = copyto!(Vector{eltype(μ)}(undef, length(μ)), μ)
     Gs = map(component -> vec(G(μ_vec, component.LAD; quadrature)), components)
     FTG = eltype(Gs[1])
     for i in eachindex(components)
-        FTG = promote_type(FTG, eltype(Gs[i]), typeof(components[i].area_index))
+        FTG = promote_type(FTG, eltype(Gs[i]), typeof(areas[i]))
     end
 
     G_total = zeros(FTG, length(μ_vec))
     for i in eachindex(components)
-        area = FTG(components[i].area_index)
+        area = FTG(areas[i])
         Gi = Gs[i]
         @inbounds for j in eachindex(G_total)
             G_total[j] += area * FTG(Gi[j])
@@ -317,10 +324,10 @@ function _add_weighted_component_Z!(Zpp_sum::AbstractArray{<:Any,3},
     return nothing
 end
 
-function _mixed_component_weights(component::CanopyComponent, G_component, G_total)
+function _mixed_component_weights(scattering_area::Real, G_component, G_total)
     weights = zeros(promote_type(eltype(G_component), eltype(G_total),
-                                 typeof(component.area_index)), length(G_total))
-    area = eltype(weights)(component.area_index)
+                                 typeof(scattering_area)), length(G_total))
+    area = eltype(weights)(scattering_area)
     @inbounds for j in eachindex(weights)
         weights[j] = G_total[j] == zero(G_total[j]) ?
                      zero(eltype(weights)) :
@@ -358,22 +365,24 @@ function _compute_mixed_Z(canopy::MixedCanopy, μ::AbstractVector, m;
     components = canopy.components
     scatterers = map(c -> _spectral_scatterer(c.scatterer; spectral_coordinate, grid_unit),
                      components)
-    Gs, G_total = _component_G_weights(components, μ, q)
+    areas = _scattering_areas(components, scatterers)
+    Gs, G_total = _component_G_weights(components, areas, μ, q)
 
     first_component = components[1]
     Zpp₁, Zmp₁ = compute_Z_matrices(scatterers[1], μ,
                                      first_component.LAD, m;
                                      quadrature = q, npol = n, kwargs...)
-    Zpp_sum = zero.(Zpp₁)
-    Zmp_sum = zero.(Zmp₁)
-    weights = _mixed_component_weights(first_component, Gs[1], G_total)
+    ZFT = promote_type(eltype(Zpp₁), eltype(G_total))
+    Zpp_sum = zeros(ZFT, size(Zpp₁))
+    Zmp_sum = zeros(ZFT, size(Zmp₁))
+    weights = _mixed_component_weights(areas[1], Gs[1], G_total)
     _add_weighted_component_Z!(Zpp_sum, Zmp_sum, Zpp₁, Zmp₁, weights, n)
 
     for i in 2:length(components)
         component = components[i]
         Zppᵢ, Zmpᵢ = compute_Z_matrices(scatterers[i], μ, component.LAD, m;
                                         quadrature = q, npol = n, kwargs...)
-        weights = _mixed_component_weights(component, Gs[i], G_total)
+        weights = _mixed_component_weights(areas[i], Gs[i], G_total)
         _add_weighted_component_Z!(Zpp_sum, Zmp_sum, Zppᵢ, Zmpᵢ, weights, n)
     end
     return Zpp_sum, Zmp_sum
@@ -385,7 +394,8 @@ end
     compute_Z_matrices(canopy::MixedCanopy, μ, ignored_LD, m; ...)
 
 Compute canopy Z matrices for a mixture of components with their own angle
-distributions and area indices. Wood with a reflectance spectrum is evaluated at
+distributions and area indices. `Z` follows the convention of the bi-Lambertian
+scatterer: multiply it by [`bulk_albedo`](@ref) at the incoming direction. Wood with a reflectance spectrum is evaluated at
 `spectral_coordinate`, given in `grid_unit`; the leaf scatterers hold the values
 of that same wavelength.  The `ignored_LD` compatibility form exists so
 callers that already carry `(scatterer, μ, LAD, m)` can pass a `MixedCanopy` as

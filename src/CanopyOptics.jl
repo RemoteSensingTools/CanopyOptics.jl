@@ -54,6 +54,7 @@ import LinearAlgebra: dot
         :compute_Γ,
         :compute_Γ_isotropic,
         :compute_Z_matrices_aniso,
+        :kernel_albedo,
         :band_weight,
         :band_weight!,
         :weight_interval_integral,
@@ -158,7 +159,7 @@ export AbstractClumping, NoClumping, ConstantClumping,
        clumping_index, effective_G
 export AbstractHotSpot, NoHotSpot, KuuskHotSpot, canopy_extinction,
        hotspot_separation, hotspot_correction, joint_gap_probability
-export CanopyComponent, MixedCanopy, component_G, bulk_G
+export CanopyComponent, MixedCanopy, component_G, bulk_G, bulk_albedo
 export LeafComponent, StemComponent, BranchComponent, TreeCanopy
 export FourSAILGeometry, FourSAILGeometrySet, FourSAILResult, foursail, foursail!
 export AbstractMaterial, AbstractWater, AbstractSoil, AbstractVegetation

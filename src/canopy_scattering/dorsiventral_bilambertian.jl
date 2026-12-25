@@ -74,6 +74,12 @@ end
            _same_val_and_partials(mod.T_ad, mod.T_ab)
 end
 
+function kernel_albedo(mod::DorsiventralBiLambertianCanopyScattering)
+    _is_face_symmetric(mod) || throw(ArgumentError(
+        "a leaf with two different faces has no single albedo; use compute_Z_matrices_directional"))
+    return mod.R_ad + mod.T_ad
+end
+
 @doc raw"""
     compute_Γ_directional(mod::DorsiventralBiLambertianCanopyScattering,
                           Ωⁱⁿ::DirectionCosine, Ωᵒᵘᵗ::DirectionCosine, LD; quadrature)

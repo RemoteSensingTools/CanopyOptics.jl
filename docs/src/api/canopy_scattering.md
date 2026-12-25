@@ -86,6 +86,8 @@ BranchComponent
 TreeCanopy
 component_G
 bulk_G
+bulk_albedo
+CanopyOptics.kernel_albedo
 AbstractWoodReflectance
 ConstantWoodReflectance
 AbstractLUTWoodReflectance

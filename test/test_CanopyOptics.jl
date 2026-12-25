@@ -493,25 +493,20 @@ _relerr(A, B) = norm(A .- B) / max(norm(B), eps(Float64))
 
         Zpp_mix, Zmp_mix = CanopyOptics.compute_Z_matrices(
             mixed, μ, 0; quadrature)
-        Zpp_leaf, Zmp_leaf = CanopyOptics.compute_Z_matrices(
-            leaf, μ, leaf_LD, 0; quadrature)
-        Zpp_wood, Zmp_wood = CanopyOptics.compute_Z_matrices(
-            wood, μ, wood_LD, 0; quadrature)
-        G_total = 2.0 .* G_leaf .+ G_wood
 
-        Zpp_expected = zero.(Zpp_mix)
-        Zmp_expected = zero.(Zmp_mix)
-        for j in eachindex(μ)
-            w_leaf = 2.0 * G_leaf[j] / G_total[j]
-            w_wood = G_wood[j] / G_total[j]
-            Zpp_expected[:, j] .= w_leaf .* Zpp_leaf[:, j] .+
-                                  w_wood .* Zpp_wood[:, j]
-            Zmp_expected[:, j] .= w_leaf .* Zmp_leaf[:, j] .+
-                                  w_wood .* Zmp_wood[:, j]
+        # Interception × albedo × Z of the mixture equals the light scattered by its parts,
+        # taken from kernels from which no albedo is divided out.
+        scattered(R, T, LD, area) = begin
+            faces = CanopyOptics.DorsiventralBiLambertianCanopyScattering(R, T, R, T)
+            Z = CanopyOptics.compute_Z_matrices_directional(faces, μ, LD, 0; quadrature)
+            intercepted = area .* CanopyOptics.G(μ, LD; quadrature)'
+            (intercepted .* Z.Zpp[:, :, 1], intercepted .* Z.Zmp[:, :, 1])
         end
-
-        @test Zpp_mix ≈ Zpp_expected
-        @test Zmp_mix ≈ Zmp_expected
+        light = (CanopyOptics.bulk_G(mixed, μ; clumped = false, quadrature) .*
+                 CanopyOptics.bulk_albedo(mixed, μ; quadrature))'
+        parts = scattered(0.45, 0.05, leaf_LD, 2.0) .+ scattered(0.20, 0.0, wood_LD, 1.0)
+        @test light .* Zpp_mix ≈ parts[1]
+        @test light .* Zmp_mix ≈ parts[2]
 
         unclumped_wood = CanopyOptics.CanopyComponent(
             scatterer = wood, LAD = wood_LD, AI = 1.0)
