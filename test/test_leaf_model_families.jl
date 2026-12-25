@@ -355,6 +355,7 @@ const _u_nm = u"nm"
             br_hem = dorsiventral_budget(asym_r, opti64_full; hemispherical = true)
             @test maximum(abs.(br_hem.adaxial.transmission .- br_hem.abaxial.transmission)) <= 1e-13
             @test maximum(abs.(br_hem.adaxial.reflectance .+ br_hem.adaxial.transmission .+ br_hem.adaxial.absorptance .- 1.0)) <= 1e-13
+            @test maximum(abs.(br_hem.abaxial.reflectance .+ br_hem.abaxial.transmission .+ br_hem.abaxial.absorptance .- 1.0)) <= 1e-13
         end
         g_ns_mid = ForwardDiff.gradient([1.0, 1.0]) do ns
             lf = LeafProspectProProperties{eltype(ns)}(N = eltype(ns)(1.5), Ccab = eltype(ns)(40), Cw = eltype(ns)(0.012), Cm = eltype(ns)(0.007))

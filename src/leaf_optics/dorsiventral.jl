@@ -165,7 +165,7 @@ end
     as_ad = s_ad.t_ext * (a2_dn + τ_12 * r_ab_int * a2_up) * inv_d
 
     t_ab = s_ab.t_ext * τ_12 * s_ad.t_int_diffuse * inv_d
-    r_vol_ab = s_ab.t_ext * (τ_12 * τ_12 * r_ad_int * s_ad.t_int_diffuse) * inv_d
+    r_vol_ab = s_ab.t_ext * (τ_12 * τ_12 * r_ad_int * s_ab.t_int_diffuse) * inv_d
     r_ab = s_ab.r_ext + r_vol_ab
     ap_ab = s_ab.t_ext * (a1_up + τ_12 * r_ad_int * a1_dn) * inv_d
     as_ab = s_ab.t_ext * (a2_up + τ_12 * r_ad_int * a2_dn) * inv_d
