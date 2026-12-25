@@ -843,6 +843,10 @@ end
 Allocate outputs and evaluate 4SAIL over all wavelengths. For array inputs the
 batched kernel path is used; for scalar inputs this returns a scalar
 [`FourSAILResult`](@ref).
+
+`hotspot` is the horizontal correlation length of the leaves divided by canopy
+height; zero switches the hotspot off. [`KuuskHotSpot`](@ref) measures its size
+differently and gives the conversion.
 """
 function foursail(leaf_ρ::AbstractVector, leaf_τ::AbstractVector,
                   soil_ρ, geom::FourSAILGeometry, lai::Real;

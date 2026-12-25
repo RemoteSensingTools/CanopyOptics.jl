@@ -29,9 +29,19 @@ NoHotSpot() = NoHotSpot{Float64}()
     KuuskHotSpot(; h = 0.1)
     KuuskHotSpot{FT}(; h = FT(0.1))
 
-Kuusk-style hotspot correction with dimensionless size parameter `h`, roughly
-leaf size divided by canopy height. Larger `h` broadens the hotspot; ``h \le 0``
+Kuusk-style hotspot correction with dimensionless size parameter `h`: the
+horizontal correlation length of the leaves multiplied by the leaf area density. Larger `h` broadens the hotspot; ``h \le 0``
 disables the correction and returns the independent-gap probability.
+
+`h` is not the size `hotspot` of [`foursail`](@ref), which is the correlation
+length `s` divided by canopy height. In a uniform canopy of total leaf area index
+`LAI`, the length `s` corresponds to ``h = s\,\mathrm{LAI}``. 4SAIL also multiplies the
+angular distance by ``2/(k_s + k_o)`` to offset longer leaf shadows at large zenith
+angles (Verhoef & Bach 2007, Sect. 2.3.4); the same gap probability follows here with
+
+```math
+h = s\,\mathrm{LAI}\,(k_s + k_o)/2 .
+```
 """
 struct KuuskHotSpot{FT<:Real} <: AbstractHotSpot{FT}
     h::FT

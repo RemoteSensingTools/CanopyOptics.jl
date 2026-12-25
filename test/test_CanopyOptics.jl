@@ -141,6 +141,15 @@ _relerr(A, B) = norm(A .- B) / max(norm(B), eps(Float64))
             hotspot, k_s, k_o, 0.7, 0.4, π, L)
         @test near > far > 1
 
+        # Same sunlit and visible ground as 4SAIL after the documented conversion of sizes.
+        s, LAI = 0.1, 4.0
+        g = CanopyOptics.FourSAILGeometry(CanopyOptics.spherical_leaves();
+                                          sza_deg = 50.0, vza_deg = 30.0, raa_deg = 20.0)
+        same_width = CanopyOptics.KuuskHotSpot(h = s * LAI * (g.ks + g.ko) / 2)
+        @test CanopyOptics.joint_gap_probability(
+            same_width, g.ks, g.ko, g.μs, g.μo, g.dϕ, LAI) ≈
+              first(CanopyOptics._foursail_hotspot(LAI, s, exp(-g.ks * LAI), g.ks, g.ko, g.dso))
+
         @test CanopyOptics.canopy_extinction(0.5f0, 0.25f0) === 2.0f0
 
         hs_sum(x) = begin
