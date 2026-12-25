@@ -67,6 +67,7 @@ ChenLeblancClumping
 clumping_index
 effective_G
 hemispheric_clumping
+clump_scattering
 AbstractHotSpot
 NoHotSpot
 KuuskHotSpot
