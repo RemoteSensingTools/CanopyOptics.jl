@@ -72,6 +72,8 @@ CanopyOptics.recollision_denominator
 AbstractHotSpot
 NoHotSpot
 KuuskHotSpot
+LeafSizeHotSpot
+view_hotspot
 canopy_extinction
 hotspot_separation
 hotspot_correction
