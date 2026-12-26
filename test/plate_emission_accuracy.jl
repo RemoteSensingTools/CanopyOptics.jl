@@ -3,7 +3,7 @@ using CanopyOptics, TOML, SHA, Dates
 include("plate_emission_reference.jl")
 include("plate_emission_batches.jl")
 root=dirname(@__DIR__)
-records=Dict{String,Any}()
+records=Dict{String, Any}()
 for FT in (Float32, Float64)
     escapes, births, expected=plate_emission_batch_cases(FT)
     # Include the direct/Taylor transition and the excitation moment switch.
@@ -19,7 +19,7 @@ for FT in (Float32, Float64)
     end
     relative=Dict(string(f)=>0.0 for f in (:front, :back, :reabsorbed))
     absolute=copy(relative)
-    worst=Dict{String,Any}()
+    worst=Dict{String, Any}()
     closure=0.0
     for (escape, birth, ref) in zip(escapes, births, expected)
         value=leaf_emission_fates(escape, birth)
@@ -71,9 +71,9 @@ report=Dict(
 logdir=only(ARGS)
 report["validation_logs"]=Dict(
     name=>Dict(
-        "sha256"=>bytes2hex(sha256(read(joinpath(logdir, name)))),
-        "text"=>read(joinpath(logdir, name), String),
-    ) for name in ("full.log", "gpu.log", "docs.log")
+    "sha256"=>bytes2hex(sha256(read(joinpath(logdir, name)))),
+    "text"=>read(joinpath(logdir, name), String),
+) for name in ("full.log", "gpu.log", "docs.log")
 )
 output=joinpath(root, "docs", "src", "data", "plate_emission_validation.toml")
 mkpath(dirname(output))

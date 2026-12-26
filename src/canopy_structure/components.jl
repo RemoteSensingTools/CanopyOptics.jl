@@ -12,8 +12,8 @@ leaves, WAI/BAI for woody material. Optional per-component clumping is used by
 [`bulk_G`](@ref), [`bulk_albedo`](@ref) and the mixed Z matrices, unless they are
 called with `clumped = false`.
 """
-struct CanopyComponent{FT<:Real,S<:AbstractCanopyScatteringType,
-                       LD<:AbstractLeafDistribution,C<:AbstractClumping}
+struct CanopyComponent{FT <: Real, S <: AbstractCanopyScatteringType,
+    LD <: AbstractLeafDistribution, C <: AbstractClumping}
     scatterer::S
     LAD::LD
     area_index::FT
@@ -28,28 +28,28 @@ _clumping_ft(::AbstractClumping{FT}) where {FT} = FT
 _lad_ft(::AbstractLeafDistribution{FT}) where {FT} = FT
 
 function CanopyComponent(scatterer::AbstractCanopyScatteringType,
-                         LAD::AbstractLeafDistribution,
-                         area_index::Real;
-                         clumping = nothing)
+    LAD::AbstractLeafDistribution,
+    area_index::Real;
+    clumping = nothing)
     # Promote naturally across user-supplied types (scatterer, LAD, area_index,
     # and clumping when provided) so Float32 inputs stay Float32 end-to-end.
     FT = if clumping === nothing
         float(promote_type(_canopy_scattering_ft(scatterer),
-                           _lad_ft(LAD),
-                           typeof(area_index)))
+            _lad_ft(LAD),
+            typeof(area_index)))
     else
         float(promote_type(_canopy_scattering_ft(scatterer),
-                           _lad_ft(LAD),
-                           typeof(area_index),
-                           _clumping_ft(clumping)))
+            _lad_ft(LAD),
+            typeof(area_index),
+            _clumping_ft(clumping)))
     end
     c = clumping === nothing ? NoClumping{FT}() : clumping
-    return CanopyComponent{FT,typeof(scatterer),typeof(LAD),typeof(c)}(
+    return CanopyComponent{FT, typeof(scatterer), typeof(LAD), typeof(c)}(
         scatterer, LAD, FT(area_index), c)
 end
 
 function CanopyComponent(; scatterer, LAD, area_index = nothing,
-                         AI = nothing, clumping = nothing)
+    AI = nothing, clumping = nothing)
     area = area_index === nothing ? AI : area_index
     area === nothing && throw(ArgumentError("CanopyComponent needs area_index or AI"))
     return CanopyComponent(scatterer, LAD, area; clumping = clumping)
@@ -86,7 +86,7 @@ clumping out; give all three functions the same value. A clumping index that dep
 direction multiplies only the incoming side, so the scattering
 `Ω G ϖ Z` is then not reciprocal; a constant one keeps reciprocity.
 """
-struct MixedCanopy{FT<:Real,T<:Tuple} <: AbstractCanopyScatteringType{FT}
+struct MixedCanopy{FT <: Real, T <: Tuple} <: AbstractCanopyScatteringType{FT}
     components::T
 end
 
@@ -95,7 +95,7 @@ _component_ft(c::CanopyComponent{FT}) where {FT} = FT
 function MixedCanopy(components::CanopyComponent...)
     isempty(components) && throw(ArgumentError("MixedCanopy needs at least one component"))
     FT = promote_type(map(_component_ft, components)...)
-    return MixedCanopy{FT,typeof(components)}(components)
+    return MixedCanopy{FT, typeof(components)}(components)
 end
 
 MixedCanopy(components::Tuple) = MixedCanopy(components...)
@@ -107,7 +107,7 @@ Projected area for one [`CanopyComponent`](@ref). Set `clumped = true` to apply
 the component's clumping model.
 """
 function component_G(component::CanopyComponent, μ::AbstractVector; clumped::Bool = false,
-                     quadrature::CanopyQuadrature = CanopyQuadrature())
+    quadrature::CanopyQuadrature = CanopyQuadrature())
     G_raw = G(μ, component.LAD; quadrature)
     return clumped ? effective_G(component.clumping, G_raw, μ) : G_raw
 end
@@ -124,7 +124,7 @@ G_{bulk}(μ) = \\sum_c AI_c G_c(μ),
 or ``\\sum_c AI_c Ω_c(μ)G_c(μ)`` when `clumped = true`.
 """
 function bulk_G(canopy::MixedCanopy, μ::AbstractVector; clumped::Bool = true,
-                quadrature::CanopyQuadrature = CanopyQuadrature())
+    quadrature::CanopyQuadrature = CanopyQuadrature())
     first_G = component_G(canopy.components[1], μ; clumped = clumped, quadrature)
     FT = promote_type(eltype(first_G), typeof(canopy.components[1].area_index))
     for component in Iterators.drop(canopy.components, 1)
@@ -144,7 +144,7 @@ function bulk_G(canopy::MixedCanopy, μ::AbstractVector; clumped::Bool = true,
 end
 
 G(μ::AbstractArray, canopy::MixedCanopy; clumped::Bool = false,
-  quadrature::CanopyQuadrature = CanopyQuadrature()) =
+    quadrature::CanopyQuadrature = CanopyQuadrature()) =
     bulk_G(canopy, μ; clumped = clumped, quadrature)
 
 """
@@ -197,8 +197,8 @@ true
 ```
 """
 function bulk_albedo(canopy::MixedCanopy, μ::AbstractVector; clumped::Bool = true,
-                     quadrature::CanopyQuadrature = CanopyQuadrature(),
-                     spectral_coordinate = nothing, grid_unit::Symbol = :nm)
+    quadrature::CanopyQuadrature = CanopyQuadrature(),
+    spectral_coordinate = nothing, grid_unit::Symbol = :nm)
     contributions = map(canopy.components) do c
         ϖ = kernel_albedo(_spectral_scatterer(c.scatterer; spectral_coordinate, grid_unit))
         c.area_index .* ϖ .* component_G(c, μ; clumped, quadrature)
@@ -242,9 +242,9 @@ The resulting `CanopyComponent` plugs directly into
 `bulk_G`, `effective_G` paths — no other call sites change.
 """
 function LeafComponent(; LAI::Real,
-                      scatterer::Union{AbstractCanopyScatteringType, Nothing} = nothing,
-                      LAD::Union{AbstractLeafDistribution, Nothing} = nothing,
-                      clumping = nothing)
+    scatterer::Union{AbstractCanopyScatteringType, Nothing} = nothing,
+    LAD::Union{AbstractLeafDistribution, Nothing} = nothing,
+    clumping = nothing)
     LAI ≥ 0 || throw(DomainError(LAI, "LeafComponent: LAI must be non-negative"))
     FT = float(typeof(LAI))
     if scatterer === nothing
@@ -283,10 +283,10 @@ returns a `CanopyComponent{Float32, ...}` end-to-end.
 be non-negative (throws `DomainError` otherwise).
 """
 function StemComponent(; SAI::Real,
-                      R = 0.25,
-                      scatterer::Union{AbstractCanopyScatteringType, Nothing} = nothing,
-                      LAD::Union{AbstractLeafDistribution, Nothing} = nothing,
-                      clumping = nothing)
+    R = 0.25,
+    scatterer::Union{AbstractCanopyScatteringType, Nothing} = nothing,
+    LAD::Union{AbstractLeafDistribution, Nothing} = nothing,
+    clumping = nothing)
     SAI ≥ 0 || throw(DomainError(SAI, "StemComponent: SAI must be non-negative"))
     FT = float(typeof(SAI))
     if scatterer === nothing
@@ -325,10 +325,10 @@ returns a `CanopyComponent{Float32, ...}` end-to-end.
 Must be non-negative (throws `DomainError` otherwise).
 """
 function BranchComponent(; BAI::Real,
-                        R = 0.30,
-                        scatterer::Union{AbstractCanopyScatteringType, Nothing} = nothing,
-                        LAD::Union{AbstractLeafDistribution, Nothing} = nothing,
-                        clumping = nothing)
+    R = 0.30,
+    scatterer::Union{AbstractCanopyScatteringType, Nothing} = nothing,
+    LAD::Union{AbstractLeafDistribution, Nothing} = nothing,
+    clumping = nothing)
     BAI ≥ 0 || throw(DomainError(BAI, "BranchComponent: BAI must be non-negative"))
     FT = float(typeof(BAI))
     if scatterer === nothing
@@ -380,11 +380,11 @@ The resulting `MixedCanopy` works with `bulk_G`, `compute_Z_matrices` and
 `bulk_albedo`. A solver must take all three from it; none does so yet.
 """
 function TreeCanopy(; LAI::Real,
-                   SAI::Real = zero(LAI),
-                   BAI::Real = zero(LAI),
-                   leaf_kwargs::NamedTuple = (;),
-                   stem_kwargs::NamedTuple = (;),
-                   branch_kwargs::NamedTuple = (;))
+    SAI::Real = zero(LAI),
+    BAI::Real = zero(LAI),
+    leaf_kwargs::NamedTuple = (;),
+    stem_kwargs::NamedTuple = (;),
+    branch_kwargs::NamedTuple = (;))
     # Per-component constructors throw `DomainError` on negative
     # inputs.  Reject up front so a negative SAI / BAI never silently
     # collapses to an LAI-only canopy via the `> zero(...)` gating

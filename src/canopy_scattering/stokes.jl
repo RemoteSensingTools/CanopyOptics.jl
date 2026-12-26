@@ -26,7 +26,7 @@ The convention matches vSmartMOM's surface Fourier decomposition: I/Q to I/Q
 and U/V to U/V elements use cosine moments; cross-family elements use sine
 moments.
 """
-@inline function _azimuthal_kernel(si::Int, sj::Int, m::Int, dϕ::FT) where {FT<:Real}
+@inline function _azimuthal_kernel(si::Int, sj::Int, m::Int, dϕ::FT) where {FT <: Real}
     row_is_iq = si <= 2
     col_is_iq = sj <= 2
     return row_is_iq == col_is_iq ? cos(m * dϕ) : sin(m * dϕ)
@@ -53,7 +53,7 @@ function _expand_intensity_Z(Z::AbstractMatrix, npol::Integer)
     return ZN
 end
 
-function _expand_intensity_Z(Z::AbstractArray{<:Any,3}, npol::Integer)
+function _expand_intensity_Z(Z::AbstractArray{<:Any, 3}, npol::Integer)
     n = _validate_npol(npol)
     n == 1 && return Z
 
@@ -93,7 +93,7 @@ function _fresnel_mueller_real(nᵣ, α, npol::Integer)
     return M
 end
 
-@inline function _cartesian(Ω::DirectionCosine{FT}) where {FT<:Real}
+@inline function _cartesian(Ω::DirectionCosine{FT}) where {FT <: Real}
     BFT = _leaf_base_float(FT)
     u = one(FT) - Ω.μ * Ω.μ
     sθ = prospect_primal(u) <= zero(BFT) ? zero(FT) : sqrt(u)
@@ -104,15 +104,15 @@ end
 
 @inline function _cross3(a, b)
     return (a[2] * b[3] - a[3] * b[2],
-            a[3] * b[1] - a[1] * b[3],
-            a[1] * b[2] - a[2] * b[1])
+        a[3] * b[1] - a[1] * b[3],
+        a[1] * b[2] - a[2] * b[1])
 end
 
 @inline _norm3(a) = sqrt(_dot3(a, a))
 @inline _real_value(x) = x
 @inline _real_value(x::ForwardDiff.Dual) = ForwardDiff.value(x)
 
-@inline function _lad_unit_pdf(dist::UnivariateDistribution, u::FT) where {FT<:Real}
+@inline function _lad_unit_pdf(dist::UnivariateDistribution, u::FT) where {FT <: Real}
     u_c = clamp(u, zero(FT), one(FT))
     if u_c isa ForwardDiff.Dual
         up = ForwardDiff.value(u_c)
@@ -141,9 +141,11 @@ end
 end
 
 @inline function _specular_mueller_elements(mod::SpecularCanopyScattering,
-                                            Ωin::DirectionCosine{FT1},
-                                            Ωout::DirectionCosine{FT2},
-                                            LD::AbstractLeafDistribution) where {FT1<:Real,FT2<:Real}
+    Ωin::DirectionCosine{FT1},
+    Ωout::DirectionCosine{FT2},
+    LD::AbstractLeafDistribution) where {
+    FT1 <: Real, FT2 <: Real,
+}
     (; nᵣ, κ) = mod
     Ωleaf, αstar = getSpecularΩ(Ωin, Ωout)
 
@@ -245,10 +247,10 @@ convention and satisfying exact ``4\times 4`` Hovenier reciprocity
 ```
 """
 function compute_reflection_mueller(mod::SpecularCanopyScattering,
-                                    Ωin::DirectionCosine{FT1},
-                                    Ωout::DirectionCosine{FT2},
-                                    LD::AbstractLeafDistribution,
-                                    npol::Integer = 1) where {FT1<:Real,FT2<:Real}
+    Ωin::DirectionCosine{FT1},
+    Ωout::DirectionCosine{FT2},
+    LD::AbstractLeafDistribution,
+    npol::Integer = 1) where {FT1 <: Real, FT2 <: Real}
     n = _validate_npol(npol)
     if n == 1
         val = compute_reflection(mod, Ωin, Ωout, LD)
@@ -262,9 +264,15 @@ function compute_reflection_mueller(mod::SpecularCanopyScattering,
     ZFT = typeof(m11)
     M = zeros(ZFT, n, n)
     @inbounds begin
-        M[1, 1] = m11; M[1, 2] = m12; M[1, 3] = m13
-        M[2, 1] = m21; M[2, 2] = m22; M[2, 3] = m23
-        M[3, 1] = m31; M[3, 2] = m32; M[3, 3] = m33
+        M[1, 1] = m11
+        M[1, 2] = m12
+        M[1, 3] = m13
+        M[2, 1] = m21
+        M[2, 2] = m22
+        M[2, 3] = m23
+        M[3, 1] = m31
+        M[3, 2] = m32
+        M[3, 3] = m33
         if n == 4
             M[4, 4] = m44
         end

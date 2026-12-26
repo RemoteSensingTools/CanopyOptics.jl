@@ -22,11 +22,11 @@ Fourier closure; production `Z`-matrix assembly uses
 (``m = 0``) equivalent.
 """
 function compute_Γ(mod::BiLambertianCanopyScattering,
-                   Ωⁱⁿ::DirectionCosine{FT1},
-                   Ωᵒᵘᵗ::DirectionCosine{FT2},
-                   LD::AbstractLeafDistribution;
-                   quadrature::CanopyQuadrature = CanopyQuadrature()) where {FT1<:Real,FT2<:Real}
-    (;R,T) = mod
+    Ωⁱⁿ::DirectionCosine{FT1},
+    Ωᵒᵘᵗ::DirectionCosine{FT2},
+    LD::AbstractLeafDistribution;
+    quadrature::CanopyQuadrature = CanopyQuadrature()) where {FT1 <: Real, FT2 <: Real}
+    (; R, T) = mod
     FT = float(promote_type(FT1, FT2))
     QFT = _leaf_base_float(FT)
     n_leaf = quadrature.n_leaf
@@ -35,24 +35,24 @@ function compute_Γ(mod::BiLambertianCanopyScattering,
     θₗ = leaf_quad.θ
     μ_l = cos.(θₗ)
     # Quadrature points in the azimuth (this has to go over 2π):
-    ϕ, w_azi = gauleg(n_azimuth, QFT(0), QFT(2π));
-    
-    
+    ϕ, w_azi = gauleg(n_azimuth, QFT(0), QFT(2π))
+
+
     # Create leaf angles in μ and ϕ
-    Ω_l  = [DirectionCosine(a,b) for a in μ_l, b in ϕ];
-    
+    Ω_l = [DirectionCosine(a, b) for a in μ_l, b in ϕ]
+
     # Compute the angles (in, leaf angles, out, leaf)
     integrand = ((Ωⁱⁿ,) .⋅ Ω_l) .* ((Ωᵒᵘᵗ,) .⋅ Ω_l)
 
     # Integrate over positive and negatives separately
-    iPos = (integrand+abs.(integrand))./2
-    iNeg = (integrand-abs.(integrand))./2
-    
+    iPos = (integrand+abs.(integrand)) ./ 2
+    iNeg = (integrand-abs.(integrand)) ./ 2
+
     # Eq 39 in Shultis and Myneni, double integration here
     Γ⁻ = -inv(QFT(2π)) * (leaf_quad.w_measure' * (iNeg * w_azi))
-    Γ⁺ =  inv(QFT(2π)) * (leaf_quad.w_measure' * (iPos * w_azi))
+    Γ⁺ = inv(QFT(2π)) * (leaf_quad.w_measure' * (iPos * w_azi))
     # Eq 38 in Shultis and Myneni
-    return R * Γ⁻ + T * Γ⁺ 
+    return R * Γ⁻ + T * Γ⁺
 end
 
 @doc raw"""
@@ -69,8 +69,8 @@ where ``\beta = \arccos(\Omega^{\mathrm{in}} \cdot \Omega^{\mathrm{out}})`` and
 ``\omega = R + T``.
 """
 function compute_Γ_isotropic(mod::BiLambertianCanopyScattering,
-                             Ωⁱⁿ::DirectionCosine{FT1},
-                             Ωᵒᵘᵗ::DirectionCosine{FT2}) where {FT1<:Real,FT2<:Real}
+    Ωⁱⁿ::DirectionCosine{FT1},
+    Ωᵒᵘᵗ::DirectionCosine{FT2}) where {FT1 <: Real, FT2 <: Real}
     (; R, T) = mod
     FT = float(promote_type(FT1, FT2))
     BFT = _leaf_base_float(FT)
@@ -90,7 +90,7 @@ ray, while `N` keeps the opposite side. The leading factor of `2` matches the
 normalization documented in
 [`compute_Z_matrices_aniso_analytic`](@ref).
 """
-@inline function _psi_same(Pᵢ::FTi, Nᵢ::FTn, Pₒ::FTo, Nₒ::FTm) where {FTi,FTn,FTo,FTm}
+@inline function _psi_same(Pᵢ::FTi, Nᵢ::FTn, Pₒ::FTo, Nₒ::FTm) where {FTi, FTn, FTo, FTm}
     FT = promote_type(FTi, FTn, FTo, FTm)
     return FT(2) * (Pᵢ * Pₒ + Nᵢ * Nₒ)
 end
@@ -100,7 +100,7 @@ end
 
 Half-range Fourier product for sign-changing bi-Lambertian scattering.
 """
-@inline function _psi_opposite(Pᵢ::FTi, Nᵢ::FTn, Pₒ::FTo, Nₒ::FTm) where {FTi,FTn,FTo,FTm}
+@inline function _psi_opposite(Pᵢ::FTi, Nᵢ::FTn, Pₒ::FTo, Nₒ::FTm) where {FTi, FTn, FTo, FTm}
     FT = promote_type(FTi, FTn, FTo, FTm)
     return FT(2) * (Pᵢ * Nₒ + Nᵢ * Pₒ)
 end
@@ -115,10 +115,10 @@ Fourier normalization factor `2` for `m = 0` and `4` for `m > 0`. After this
 normalization, conservative leaves satisfy an `m = 0` hemispheric column
 integral of approximately `2`.
 """
-function _normalise_Z!(Z⁺⁺::AbstractArray{FT,3},
-                       Z⁻⁺::AbstractArray{FT,3},
-                       G::AbstractVector,
-                       ϖ::FT) where {FT}
+function _normalise_Z!(Z⁺⁺::AbstractArray{FT, 3},
+    Z⁻⁺::AbstractArray{FT, 3},
+    G::AbstractVector,
+    ϖ::FT) where {FT}
     nμ = size(Z⁺⁺, 1)
     nm = size(Z⁺⁺, 3)
     for k in 1:nm
@@ -197,9 +197,9 @@ P_m - N_m = a\\,δ_{m0} + \\frac{b}{2}\\,δ_{m1},
 which follows because `max(x, 0) - max(-x, 0) = x`.
 """
 function _one_sided_projection_moments!(P::AbstractVector{FT},
-                                        N::AbstractVector{FT},
-                                        μ::FT, μ_L::FT,
-                                        m_max::Int) where {FT<:Real}
+    N::AbstractVector{FT},
+    μ::FT, μ_L::FT,
+    m_max::Int) where {FT <: Real}
     m_max < 0 && throw(ArgumentError("m_max must be non-negative"))
     length(P) >= m_max + 1 || throw(DimensionMismatch("P must have length at least m_max + 1"))
     length(N) >= m_max + 1 || throw(DimensionMismatch("N must have length at least m_max + 1"))
@@ -228,13 +228,14 @@ function _one_sided_projection_moments!(P::AbstractVector{FT},
         end
         for m in 2:m_max
             mFT = FT(m)
-            P[m + 1] = (
-                a * sin(mFT * ψ) / mFT +
-                (b / FT(2)) * (
+            P[m + 1] =
+                (
+                    a * sin(mFT * ψ) / mFT +
+                    (b / FT(2)) * (
                     sin(FT(m - 1) * ψ) / FT(m - 1) +
                     sin(FT(m + 1) * ψ) / FT(m + 1)
                 )
-            ) / πFT
+                ) / πFT
         end
     end
 
@@ -246,17 +247,17 @@ function _one_sided_projection_moments!(P::AbstractVector{FT},
     return P, N
 end
 
-function _one_sided_projection_moments(μ::FT, μ_L::FT, m_max::Int) where {FT<:Real}
+function _one_sided_projection_moments(μ::FT, μ_L::FT, m_max::Int) where {FT <: Real}
     P = zeros(FT, m_max + 1)
     N = zeros(FT, m_max + 1)
     return _one_sided_projection_moments!(P, N, μ, μ_L, m_max)
 end
 
 _clipped_projection_moments!(P::AbstractVector{FT}, N::AbstractVector{FT},
-                             μ::FT, μ_L::FT, m_max::Int) where {FT<:Real} =
+    μ::FT, μ_L::FT, m_max::Int) where {FT <: Real} =
     _one_sided_projection_moments!(P, N, μ, μ_L, m_max)
 
-_clipped_projection_moments(μ::FT, μ_L::FT, m_max::Int) where {FT<:Real} =
+_clipped_projection_moments(μ::FT, μ_L::FT, m_max::Int) where {FT <: Real} =
     _one_sided_projection_moments(μ, μ_L, m_max)
 
 @doc raw"""
@@ -321,16 +322,16 @@ reciprocity and its discrete zeroth-mode column integral without modifying ``G``
 leaf albedo. Use the same normalization for emitted leaf-source moments.
 """
 function compute_Z_matrices_aniso_analytic(mod::BiLambertianCanopyScattering,
-                                           μ::AbstractVector{FT},
-                                           LD::AbstractLeafDistribution,
-                                           m_max::Int;
-                                           quadrature::CanopyQuadrature = CanopyQuadrature(),
-                                           nQuad = nothing,
-                                           npol::Integer = 1,
-                                           angular_normalization = ContinuousAngularNormalization()) where {FT<:Real}
+    μ::AbstractVector{FT},
+    LD::AbstractLeafDistribution,
+    m_max::Int;
+    quadrature::CanopyQuadrature = CanopyQuadrature(),
+    nQuad = nothing,
+    npol::Integer = 1,
+    angular_normalization = ContinuousAngularNormalization()) where {FT <: Real}
     m_max < 0 && throw(ArgumentError("m_max must be non-negative"))
     n = _validate_npol(npol)
-    _check_angular_normalization(angular_normalization,μ)
+    _check_angular_normalization(angular_normalization, μ)
 
     (; R, T) = mod
     q = _resolve_quadrature(quadrature, nQuad)
@@ -365,7 +366,10 @@ function compute_Z_matrices_aniso_analytic(mod::BiLambertianCanopyScattering,
 
     for l in eachindex(θₗ)
         μ_L = ZFT(cos(θₗ[l]))
-        leaf_weight = ZFT(w_measure[l]) * ZFT(_leaf_angular_scale_for_Z(angular_normalization, cos(θₗ[l])))
+        leaf_weight =
+            ZFT(w_measure[l]) * ZFT(_leaf_angular_scale_for_Z(
+                angular_normalization, cos(θₗ[l]),
+            ))
 
         for i in eachindex(μ_work)
             μ_i = μ_work[i]
@@ -385,9 +389,9 @@ function compute_Z_matrices_aniso_analytic(mod::BiLambertianCanopyScattering,
                 Nj = Nꜜ[j, k]
                 for i in 1:nμ
                     Ψpp_same = _psi_same(Pj, Nj, Pꜜ[i, k], Nꜜ[i, k])
-                    Ψpp_opp  = _psi_opposite(Pj, Nj, Pꜜ[i, k], Nꜜ[i, k])
+                    Ψpp_opp = _psi_opposite(Pj, Nj, Pꜜ[i, k], Nꜜ[i, k])
                     Ψmp_same = _psi_same(Pj, Nj, Pꜛ[i, k], Nꜛ[i, k])
-                    Ψmp_opp  = _psi_opposite(Pj, Nj, Pꜛ[i, k], Nꜛ[i, k])
+                    Ψmp_opp = _psi_opposite(Pj, Nj, Pꜛ[i, k], Nꜛ[i, k])
 
                     Z⁺⁺[i, j, k] += leaf_weight * (T_leaf * Ψpp_same + R_leaf * Ψpp_opp)
                     Z⁻⁺[i, j, k] += leaf_weight * (T_leaf * Ψmp_same + R_leaf * Ψmp_opp)

@@ -16,7 +16,7 @@ Follows Bonan, *Modeling Earth's Climate*, Eq. 14.24:
 Used by [`G`](@ref) to compute the Ross G-function.
 See also [`Asm`](@ref) for the algebraically equivalent Shultis & Myneni form.
 """
-function A(θ::FT, θₗ::FT) where FT<:Real
+function A(θ::FT, θₗ::FT) where {FT <: Real}
     a = cos(θ) * cos(θₗ)
     # Bonan (2019), Eq. 14.24
     if θₗ ≤ (FT(π/2) - θ)
@@ -34,7 +34,7 @@ end
 Algebraically equivalent form of [`A`](@ref) following Shultis & Myneni (1987)
 Eqs. 35–36.  Used for cross-validation; production code uses [`A`](@ref).
 """
-function Asm(θ::FT, θₗ::FT) where FT<:Real
+function Asm(θ::FT, θₗ::FT) where {FT <: Real}
     a = cos(θ) * cos(θₗ)
     if θₗ ≤ (FT(π/2) - θ)
         return a
@@ -53,7 +53,9 @@ end
 Compute leaf-inclination Gauss-Legendre nodes `θ` on `[0, π/2]` and normalized
 leaf-area quadrature weights `w_measure` in precision `FT`.
 """
-function _leaf_inclination_quadrature(LD::AbstractLeafDistribution, n_leaf::Int, ::Type{FT}) where {FT<:Real}
+function _leaf_inclination_quadrature(
+    LD::AbstractLeafDistribution, n_leaf::Int, ::Type{FT},
+) where {FT <: Real}
     TFT = float(FT)
     BFT = _leaf_base_float(TFT)
     θ, w = gauleg(n_leaf, zero(TFT), TFT(π) / TFT(2))
@@ -97,7 +99,7 @@ function G(
     LD::AbstractLeafDistribution;
     quadrature::CanopyQuadrature = CanopyQuadrature(),
     nLeg = nothing,
-) where {FT<:Real}
+) where {FT <: Real}
     LFT = _lad_ft(LD)
     OutFT = LFT <: ForwardDiff.Dual ? float(promote_type(FT, LFT)) : float(FT)
     WFT = LFT <: ForwardDiff.Dual ? OutFT : _leaf_base_float(OutFT)
@@ -126,7 +128,7 @@ Compute the Ross projection factor `G(μ)` by integrating in leaf-normal cosine
 ``g_L(θ_L) / \\sin θ_L`` (retained for cross-checking [`G`](@ref)).
 That density is singular for laws with horizontal leaves, where the error falls only as `1/nLeg`.
 """
-function G2(μ::AbstractArray{FT}, LD::AbstractLeafDistribution; nLeg = 40) where {FT<:Real}
+function G2(μ::AbstractArray{FT}, LD::AbstractLeafDistribution; nLeg = 40) where {FT <: Real}
     OutFT = float(FT)
     μl, w = gauleg(Int(nLeg), zero(OutFT), one(OutFT))
     θₗ = acos.(μl)
@@ -150,7 +152,7 @@ end
 Compute the Ross projection factor `G(μ)` by direct 2D quadrature of `|Ω ⋅ Ω_L|`
 over leaf inclination and azimuth (reference implementation for [`G`](@ref)).
 """
-function bfG(μ::AbstractArray{FT}, LD::AbstractLeafDistribution; nLeg = 20) where {FT<:Real}
+function bfG(μ::AbstractArray{FT}, LD::AbstractLeafDistribution; nLeg = 20) where {FT <: Real}
     OutFT = float(FT)
     nQuad = 100
     ϕ, w_azi = gauleg(nQuad, zero(OutFT), OutFT(2π))
@@ -193,7 +195,7 @@ function compute_lambertian_Γ(
     t::Real,
     LD::AbstractLeafDistribution{FTL};
     nLeg::Integer = 20,
-) where {FT1<:Real,FT2<:Real,FTL<:Real}
+) where {FT1 <: Real, FT2 <: Real, FTL <: Real}
     OutFT = float(promote_type(FT1, FT2, typeof(r), typeof(t), FTL))
     Γ = similar(μ, OutFT, axes(μ, 1), axes(μꜛ, 1))
     fill!(Γ, zero(OutFT))

@@ -5,7 +5,8 @@ _relerr(A, B) = norm(A .- B) / max(norm(B), eps(Float64))
 
 # Leaf normals isotropic over the hemisphere: density sin(θ) with θ = πu/2.
 struct SineLaw <: CanopyOptics.Distributions.ContinuousUnivariateDistribution end
-CanopyOptics.Distributions.pdf(::SineLaw, u::Real) = oftype(float(u), π / 2) * sin(oftype(float(u), π / 2) * u)
+CanopyOptics.Distributions.pdf(::SineLaw, u::Real) =
+    oftype(float(u), π / 2) * sin(oftype(float(u), π / 2) * u)
 CanopyOptics.Distributions.cdf(::SineLaw, u::Real) = 2 * sin(oftype(float(u), π / 4) * u)^2
 
 # A clumping model of another form: linear in the zenith cosine.
@@ -23,10 +24,10 @@ CanopyOptics.clumping_index(c::LinearTestClumping, μ::Real) = c.overhead + c.sl
         @test planophile_leaves2() isa LeafDistribution
     end
 
-    @info "Testing spherical leaf G factor calculation ...";
+    @info "Testing spherical leaf G factor calculation ..."
     @testset "G function" begin
         for FT in [Float32, Float64]
-            μ, w = CanopyOptics.gauleg(10, FT(0.0), FT(1.0));
+            μ, w = CanopyOptics.gauleg(10, FT(0.0), FT(1.0))
             LD = CanopyOptics.spherical_leaves(FT)
             G = CanopyOptics.G(μ, LD)
             @test eltype(G) == FT
@@ -141,7 +142,9 @@ CanopyOptics.clumping_index(c::LinearTestClumping, μ::Real) = c.overhead + c.sl
         @test hemispheric_clumping(LinearTestClumping(0.6, 0.3), μ -> 0.5) ≈ 0.6 + 0.3 / 2
         @test hemispheric_clumping(constant, μ -> 0.5) === 0.7
         @test hemispheric_clumping(NoClumping{Float32}(), μ -> 0.5f0) === 1.0f0
-        @test hemispheric_clumping(EmpiricalDirectionalClumping{Float32}(), spherical_leaves(Float32)) isa Float32
+        @test hemispheric_clumping(
+            EmpiricalDirectionalClumping{Float32}(), spherical_leaves(Float32),
+        ) isa Float32
         mean_index(Ω₀) = hemispheric_clumping(EmpiricalDirectionalClumping(; Ω₀), μ -> 0.5)
         @test ForwardDiff.derivative(mean_index, 0.7) ≈
               (mean_index(0.7 + 1e-5) - mean_index(0.7 - 1e-5)) / 2e-5 rtol = 1e-7
@@ -196,7 +199,9 @@ CanopyOptics.clumping_index(c::LinearTestClumping, μ::Real) = c.overhead + c.sl
                 end
             end
             @test clump_scattering(zero(FT), one(FT), small_Ω).δ_e === one(FT)
-            @test clump_scattering(one(FT), zero(FT), FT(0.7)).δ_e ≈ -FT(0.7) / (FT(2) - FT(0.7)) rtol = tol
+            @test clump_scattering(
+                one(FT), zero(FT), FT(0.7),
+            ).δ_e ≈ -FT(0.7) / (FT(2) - FT(0.7)) rtol = tol
 
             # Invalid domain inputs throw ArgumentError.
             @test_throws ArgumentError clump_scattering(-FT(0.01), FT(0.1), FT(0.7))
@@ -238,7 +243,9 @@ CanopyOptics.clumping_index(c::LinearTestClumping, μ::Real) = c.overhead + c.sl
                 g = 1.0 / (1.0 - p * δ)
                 dωe = ForwardDiff.gradient(x -> clump_scattering(x[1], x[2], x[3]).ω_e, [ρ, τ, Ω])
                 dδe = ForwardDiff.gradient(x -> clump_scattering(x[1], x[2], x[3]).δ_e, [ρ, τ, Ω])
-                desc = ForwardDiff.gradient(x -> clump_scattering(x[1], x[2], x[3]).escape, [ρ, τ, Ω])
+                desc = ForwardDiff.gradient(
+                    x -> clump_scattering(x[1], x[2], x[3]).escape, [ρ, τ, Ω],
+                )
                 @test dωe ≈ [Ω * f^2, Ω * f^2, ω * (1.0 - ω) * f^2] rtol = 1e-13 atol = 1e-14
                 @test dδe ≈ [-Ω * g^2, Ω * g^2, δ * (1.0 - δ) * g^2] rtol = 1e-13 atol = 1e-14
                 @test desc ≈ [Ω * p * f^2, Ω * p * f^2, (1.0 - ω) * f^2] rtol = 1e-13 atol = 1e-14
@@ -277,7 +284,7 @@ CanopyOptics.clumping_index(c::LinearTestClumping, μ::Real) = c.overhead + c.sl
         # Same sunlit and visible ground as 4SAIL after the documented conversion of sizes.
         s, LAI = 0.1, 4.0
         g = CanopyOptics.FourSAILGeometry(CanopyOptics.spherical_leaves();
-                                          sza_deg = 50.0, vza_deg = 30.0, raa_deg = 20.0)
+            sza_deg = 50.0, vza_deg = 30.0, raa_deg = 20.0)
         same_width = CanopyOptics.view_hotspot(CanopyOptics.LeafSizeHotSpot(s), g, LAI)
         @test CanopyOptics.joint_gap_probability(
             same_width, g.ks, g.ko, g.μs, g.μo, g.dϕ, LAI) ≈
@@ -294,15 +301,15 @@ CanopyOptics.clumping_index(c::LinearTestClumping, μ::Real) = c.overhead + c.sl
 
     @testset "FourSAIL batched kernel" begin
         geom = CanopyOptics.FourSAILGeometry(CanopyOptics.spherical_leaves();
-                                             sza_deg = 30.0,
-                                             vza_deg = 20.0,
-                                             raa_deg = 40.0)
+            sza_deg = 30.0,
+            vza_deg = 20.0,
+            raa_deg = 40.0)
         leaf_R = [0.04, 0.45, 0.30]
         leaf_T = [0.01, 0.40, 0.25]
         soil_R = [0.02, 0.10, 0.30]
 
         result = CanopyOptics.foursail(leaf_R, leaf_T, soil_R, geom, 3.0;
-                                       hotspot = 0.02)
+            hotspot = 0.02)
         @test all(isfinite.(result.rsot))
         @test all(0 .<= result.rsot .<= 1)
         @test all(0 .<= result.rddt .<= 1)
@@ -311,7 +318,7 @@ CanopyOptics.clumping_index(c::LinearTestClumping, μ::Real) = c.overhead + c.sl
         @test all(result.rsos .<= result.rsost)
 
         scalar = CanopyOptics.foursail(leaf_R[2], leaf_T[2], soil_R[2], geom, 3.0;
-                                       hotspot = 0.02)
+            hotspot = 0.02)
         @test scalar.rsot ≈ result.rsot[2]
         @test scalar.rddt ≈ result.rddt[2]
         @test scalar.rsost ≈ result.rsost[2]
@@ -325,25 +332,25 @@ CanopyOptics.clumping_index(c::LinearTestClumping, μ::Real) = c.overhead + c.sl
         @test bare.rsodt ≈ zeros(length(soil_R))
 
         out = CanopyOptics.FourSAILResult(similar(leaf_R), similar(leaf_R),
-                                          similar(leaf_R), similar(leaf_R),
-                                          similar(leaf_R))
+            similar(leaf_R), similar(leaf_R),
+            similar(leaf_R))
         CanopyOptics.foursail!(out, leaf_R, leaf_T, 0.1, geom, 3.0)
         @test all(isfinite.(out.rsot))
 
         vza = [0.0, 20.0, 40.0]
         raa = [0.0, 40.0, 120.0]
         geoms = CanopyOptics.FourSAILGeometrySet(CanopyOptics.spherical_leaves();
-                                                 sza_deg = 30.0,
-                                                 vza_deg = vza,
-                                                 raa_deg = raa)
+            sza_deg = 30.0,
+            vza_deg = vza,
+            raa_deg = raa)
         phase = CanopyOptics.foursail(leaf_R, leaf_T, soil_R, geoms, 3.0;
-                                      hotspot = 0.02)
+            hotspot = 0.02)
         @test size(phase.rsot) == (length(leaf_R), length(vza))
         @test all(isfinite.(phase.rsot))
         @test phase.rsot[:, 2] ≈ result.rsot
 
         single = CanopyOptics.foursail(leaf_R, leaf_T, soil_R, geoms, 3.0;
-                                       hotspot = 0.02, mode = :single)
+            hotspot = 0.02, mode = :single)
         @test size(single.rsot) == size(phase.rsot)
         @test all(isfinite.(single.rsot))
         @test all(single.rddt .== 0)
@@ -354,7 +361,7 @@ CanopyOptics.clumping_index(c::LinearTestClumping, μ::Real) = c.overhead + c.sl
 
         batched_sum(x) = begin
             r = CanopyOptics.foursail([x[1], x[3]], [x[2], x[4]], 0.1,
-                                      geom, 3.0; hotspot = 0.02)
+                geom, 3.0; hotspot = 0.02)
             sum(r.rsot)
         end
         @test all(isfinite, ForwardDiff.gradient(batched_sum, [0.04, 0.01, 0.45, 0.40]))
@@ -371,40 +378,40 @@ CanopyOptics.clumping_index(c::LinearTestClumping, μ::Real) = c.overhead + c.sl
         end
         # Continuity check vs. the ρ + τ → 1⁻ limit, sampled at 1 - 1e-5.
         cons_lim = CanopyOptics.foursail(0.5 - 5e-6, 0.5 - 5e-6, 0.2, geom, 3.0)
-        cons_at1 = CanopyOptics.foursail(0.5,        0.5,        0.2, geom, 3.0)
+        cons_at1 = CanopyOptics.foursail(0.5, 0.5, 0.2, geom, 3.0)
         @test cons_at1.rsot ≈ cons_lim.rsot rtol=1e-3
         @test cons_at1.rddt ≈ cons_lim.rddt rtol=1e-3
 
         if isdefined(Main, :CUDA) && Main.CUDA.functional()
             geom32 = CanopyOptics.FourSAILGeometry(CanopyOptics.spherical_leaves(Float32);
-                                                   sza_deg = 30.0f0,
-                                                   vza_deg = 20.0f0,
-                                                   raa_deg = 40.0f0)
+                sza_deg = 30.0f0,
+                vza_deg = 20.0f0,
+                raa_deg = 40.0f0)
             leaf_R32 = Float32.(leaf_R)
             leaf_T32 = Float32.(leaf_T)
             soil_R32 = Float32.(soil_R)
             cpu32 = CanopyOptics.foursail(leaf_R32, leaf_T32, soil_R32, geom32,
-                                          3.0f0; hotspot = 0.02f0)
+                3.0f0; hotspot = 0.02f0)
             gpu32 = CanopyOptics.foursail(Main.CUDA.CuArray(leaf_R32),
-                                          Main.CUDA.CuArray(leaf_T32),
-                                          Main.CUDA.CuArray(soil_R32),
-                                          geom32, 3.0f0; hotspot = 0.02f0)
-            @test Array(gpu32.rsot) ≈ cpu32.rsot rtol = 5f-5
-            @test Array(gpu32.rddt) ≈ cpu32.rddt rtol = 5f-5
+                Main.CUDA.CuArray(leaf_T32),
+                Main.CUDA.CuArray(soil_R32),
+                geom32, 3.0f0; hotspot = 0.02f0)
+            @test Array(gpu32.rsot) ≈ cpu32.rsot rtol = 5.0f-5
+            @test Array(gpu32.rddt) ≈ cpu32.rddt rtol = 5.0f-5
 
             geoms32 = CanopyOptics.FourSAILGeometrySet(CanopyOptics.spherical_leaves(Float32);
-                                                       sza_deg = 30.0f0,
-                                                       vza_deg = Float32.(vza),
-                                                       raa_deg = Float32.(raa))
+                sza_deg = 30.0f0,
+                vza_deg = Float32.(vza),
+                raa_deg = Float32.(raa))
             cpu_phase32 = CanopyOptics.foursail(leaf_R32, leaf_T32, soil_R32,
-                                                geoms32, 3.0f0;
-                                                hotspot = 0.02f0, mode = :single)
+                geoms32, 3.0f0;
+                hotspot = 0.02f0, mode = :single)
             gpu_phase32 = CanopyOptics.foursail(Main.CUDA.CuArray(leaf_R32),
-                                                Main.CUDA.CuArray(leaf_T32),
-                                                Main.CUDA.CuArray(soil_R32),
-                                                geoms32, 3.0f0;
-                                                hotspot = 0.02f0, mode = :single)
-            @test Array(gpu_phase32.rsot) ≈ cpu_phase32.rsot rtol = 5f-5
+                Main.CUDA.CuArray(leaf_T32),
+                Main.CUDA.CuArray(soil_R32),
+                geoms32, 3.0f0;
+                hotspot = 0.02f0, mode = :single)
+            @test Array(gpu_phase32.rsot) ≈ cpu_phase32.rsot rtol = 5.0f-5
         end
     end
 
@@ -428,7 +435,9 @@ CanopyOptics.clumping_index(c::LinearTestClumping, μ::Real) = c.overhead + c.sl
         # Verify getSpecularΩ bisector & antipodal orthogonality (both μ1 > 0 and μ1 < 0) + Dual safety
         for FT in (Float32, Float64)
             tol = 32 * eps(FT)
-            for (μ1, ϕ1) in ((FT(0.6), FT(0.7)), (FT(-0.6), FT(2.3)), (one(FT), zero(FT)), (-one(FT), FT(1.1)))
+            for (μ1, ϕ1) in (
+                (FT(0.6), FT(0.7)), (FT(-0.6), FT(2.3)), (one(FT), zero(FT)), (-one(FT), FT(1.1)),
+            )
                 Ω1 = CanopyOptics.DirectionCosine(μ1, ϕ1)
                 # Collinear (Ω2 == Ω1): α == 0
                 Ωstar_same, α_same = CanopyOptics.getSpecularΩ(Ω1, Ω1)
@@ -585,7 +594,7 @@ CanopyOptics.clumping_index(c::LinearTestClumping, μ::Real) = c.overhead + c.sl
         @test CanopyOptics.wood_reflectance(constant, [450.0, 550.0]) == [0.23, 0.23]
 
         lut = CanopyOptics.LUTWoodReflectance([400.0, 500.0, 600.0],
-                                             [0.10, 0.20, 0.40])
+            [0.10, 0.20, 0.40])
         @test CanopyOptics.wood_reflectance(lut, 450.0) ≈ 0.15
         @test CanopyOptics.wood_reflectance(lut, 1e7 / 500.0; grid_unit = :cm_inv) ≈ 0.20
         @test CanopyOptics.wood_reflectance(lut, 350.0) ≈ 0.10
@@ -665,8 +674,9 @@ CanopyOptics.clumping_index(c::LinearTestClumping, μ::Real) = c.overhead + c.sl
         # The wood, of area 1, counts with Ω = 0.5 by default.
         for (options, wood_area) in (((;), 0.5), ((; clumped = false), 1.0))
             Zpp, Zmp = CanopyOptics.compute_Z_matrices(mixed, μ, 0; quadrature, options...)
-            light = (CanopyOptics.bulk_G(mixed, μ; quadrature, options...) .*
-                     CanopyOptics.bulk_albedo(mixed, μ; quadrature, options...))'
+            light =
+                (CanopyOptics.bulk_G(mixed, μ; quadrature, options...) .*
+                 CanopyOptics.bulk_albedo(mixed, μ; quadrature, options...))'
             parts = scattered(0.45, 0.05, leaf_LD, 2.0) .+ scattered(0.20, 0.0, wood_LD, wood_area)
             @test light .* Zpp ≈ parts[1]
             @test light .* Zmp ≈ parts[2]
@@ -733,7 +743,7 @@ CanopyOptics.clumping_index(c::LinearTestClumping, μ::Real) = c.overhead + c.sl
         @test length(canopy_leaves.components) == 1
         # bulk_G must match the analytical leaf-only AI · G(μ).
         leaf_LD = CanopyOptics.spherical_leaves()
-        G_leaf  = vec(CanopyOptics.G(μ_test, leaf_LD))
+        G_leaf = vec(CanopyOptics.G(μ_test, leaf_LD))
         @test CanopyOptics.bulk_G(canopy_leaves, μ_test) ≈ 4.0 .* G_leaf
 
         # ---- TreeCanopy: full 3-component ----
@@ -744,9 +754,10 @@ CanopyOptics.clumping_index(c::LinearTestClumping, μ::Real) = c.overhead + c.sl
         @test canopy_full.components[2].area_index == 0.9
         @test canopy_full.components[3].area_index == 0.1
         # bulk_G must equal Σ_c AI_c · G_c — directly verifiable.
-        G_full_expected = 4.0 .* G_leaf .+
-                          0.9 .* vec(CanopyOptics.G(μ_test, stem.LAD)) .+
-                          0.1 .* vec(CanopyOptics.G(μ_test, branch.LAD))
+        G_full_expected =
+            4.0 .* G_leaf .+
+            0.9 .* vec(CanopyOptics.G(μ_test, stem.LAD)) .+
+            0.1 .* vec(CanopyOptics.G(μ_test, branch.LAD))
         @test CanopyOptics.bulk_G(canopy_full, μ_test) ≈ G_full_expected
 
         # ---- TreeCanopy: SAI > 0, BAI = 0 (two-component) ----
@@ -759,17 +770,25 @@ CanopyOptics.clumping_index(c::LinearTestClumping, μ::Real) = c.overhead + c.sl
         μ_z = collect(μ_z)
         quadrature = CanopyOptics.CanopyQuadrature(n_leaf = 24, n_azimuth = 8)
         Zpp, Zmp = CanopyOptics.compute_Z_matrices(canopy_full, μ_z, 0;
-                                                   quadrature = quadrature)
+            quadrature = quadrature)
         @test all(isfinite, Zpp)
         @test all(isfinite, Zmp)
 
         # ---- Bark spectrum: Z at one wavelength equals Z with that constant bark ----
-        bark_lut = CanopyOptics.TreeCanopy(LAI = 4.0, SAI = 0.9, stem_kwargs = (; R =
-            CanopyOptics.LUTWoodReflectance(grid = [400.0, 800.0, 2500.0], R = [0.10, 0.20, 0.45])))
+        bark_lut = CanopyOptics.TreeCanopy(
+            LAI = 4.0,
+            SAI = 0.9,
+            stem_kwargs = (;
+                R =
+                CanopyOptics.LUTWoodReflectance(
+                    grid = [400.0, 800.0, 2500.0],
+                    R = [0.10, 0.20, 0.45],
+                )),
+        )
         bark_800 = CanopyOptics.TreeCanopy(LAI = 4.0, SAI = 0.9, stem_kwargs = (; R = 0.20))
         for m in (0, 0:2)
             @test all(CanopyOptics.compute_Z_matrices(bark_lut, μ_z, m; quadrature,
-                                                      spectral_coordinate = 800.0) .≈
+                spectral_coordinate = 800.0) .≈
                       CanopyOptics.compute_Z_matrices(bark_800, μ_z, m; quadrature))
         end
 
@@ -805,8 +824,8 @@ CanopyOptics.clumping_index(c::LinearTestClumping, μ::Real) = c.overhead + c.sl
         # TreeCanopy at Float32 must produce Float32 components for
         # every population.
         tree32 = CanopyOptics.TreeCanopy(LAI = Float32(4),
-                                          SAI = Float32(0.9),
-                                          BAI = Float32(0.1))
+            SAI = Float32(0.9),
+            BAI = Float32(0.1))
         for c in tree32.components
             @test typeof(c.area_index) === Float32
             @test c.clumping isa CanopyOptics.NoClumping{Float32}
@@ -852,8 +871,9 @@ CanopyOptics.clumping_index(c::LinearTestClumping, μ::Real) = c.overhead + c.sl
         scattered(R) = begin
             canopy = CanopyOptics.MixedCanopy(
                 CanopyOptics.LeafComponent(LAI = 2.0),
-                CanopyOptics.CanopyComponent(CanopyOptics.LambertianWoodCanopyScattering(R = R),
-                                             CanopyOptics.erectophile_leaves(), 1.0))
+                CanopyOptics.CanopyComponent(
+                    CanopyOptics.LambertianWoodCanopyScattering(R = R),
+                    CanopyOptics.erectophile_leaves(), 1.0))
             sum(sum(CanopyOptics.compute_Z_matrices(canopy, μ, 0)) .*
                 CanopyOptics.bulk_albedo(canopy, μ)')
         end
@@ -917,29 +937,29 @@ CanopyOptics.clumping_index(c::LinearTestClumping, μ::Real) = c.overhead + c.sl
         # accidental sign flips or coefficient drift. Cross-validate against
         # an independent reference (e.g. MWMOD, Mätzler review code) before
         # treating these as ground truth.
-        @test dielectric(LeafUlabyElRayes1987(M_g = 0.5), 295.0,  1.0) ≈
+        @test dielectric(LeafUlabyElRayes1987(M_g = 0.5), 295.0, 1.0) ≈
               18.039 + 6.471im rtol=1e-3
         @test dielectric(LeafUlabyElRayes1987(M_g = 0.5), 295.0, 10.0) ≈
               12.339 + 5.157im rtol=1e-3
 
         # Float32 stability: same input precision in, same out.
-        ε32 = dielectric(LeafUlabyElRayes1987{Float32}(0.5f0, 1.27f0), 295f0, 5f0)
+        ε32 = dielectric(LeafUlabyElRayes1987{Float32}(0.5f0, 1.27f0), 295.0f0, 5.0f0)
         @test ε32 isa Complex{Float32}
 
         # ForwardDiff-friendly through M_g and σ.
         ∂Mg = ForwardDiff.derivative(
             M -> real(dielectric(LeafUlabyElRayes1987(M_g = M), 295.0, 5.0)), 0.5)
         @test isfinite(∂Mg) && ∂Mg > 0
-        ∂σ  = ForwardDiff.derivative(
+        ∂σ = ForwardDiff.derivative(
             σ -> imag(dielectric(LeafUlabyElRayes1987(M_g = 0.5, σ = σ), 295.0, 1.0)), 1.27)
         @test isfinite(∂σ) && ∂σ > 0
 
         # Out-of-range moisture and out-of-domain frequency both trip the
         # bounds check (model is documented for 0.2–20 GHz).
-        @test_throws ArgumentError dielectric(LeafUlabyElRayes1987(M_g = 0.8),  295.0,   5.0)
-        @test_throws ArgumentError dielectric(LeafUlabyElRayes1987(M_g = 0.5),  295.0,  -1.0)
-        @test_throws ArgumentError dielectric(LeafUlabyElRayes1987(M_g = 0.5),  295.0,   0.1)
-        @test_throws ArgumentError dielectric(LeafUlabyElRayes1987(M_g = 0.5),  295.0, 100.0)
+        @test_throws ArgumentError dielectric(LeafUlabyElRayes1987(M_g = 0.8), 295.0, 5.0)
+        @test_throws ArgumentError dielectric(LeafUlabyElRayes1987(M_g = 0.5), 295.0, -1.0)
+        @test_throws ArgumentError dielectric(LeafUlabyElRayes1987(M_g = 0.5), 295.0, 0.1)
+        @test_throws ArgumentError dielectric(LeafUlabyElRayes1987(M_g = 0.5), 295.0, 100.0)
     end
 
     @testset "Analytic BiLambertian canopy Fourier moments" begin

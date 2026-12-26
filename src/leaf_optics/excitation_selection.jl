@@ -20,15 +20,17 @@ enters the antenna pool. Requires `:chlorophyll` and `:carotenoids` contribution
 The finite fraction in [0,1] is a photon-transfer probability, not an energy
 efficiency, PSII allocation or physiological nonphotochemical-quenching rate.
 """
-struct CarotenoidAntenna{FT<:Union{AbstractFloat,ForwardDiff.Dual}} <: AbstractAntennaSelection
+struct CarotenoidAntenna{FT <: Union{AbstractFloat, ForwardDiff.Dual}} <: AbstractAntennaSelection
     transfer_fraction::FT
-    function CarotenoidAntenna{FT}(fraction::FT) where {FT<:Union{AbstractFloat,ForwardDiff.Dual}}
+    function CarotenoidAntenna{FT}(fraction::FT) where {FT <:
+                                                        Union{AbstractFloat, ForwardDiff.Dual}}
         isfinite(prospect_primal(fraction)) && 0 <= prospect_primal(fraction) <= 1 ||
             throw(ArgumentError("carotenoid transfer fraction must be finite and in [0,1]"))
         new{FT}(fraction)
     end
 end
-CarotenoidAntenna(fraction::FT) where {FT<:Union{AbstractFloat,ForwardDiff.Dual}} = CarotenoidAntenna{FT}(fraction)
+CarotenoidAntenna(fraction::FT) where {FT <: Union{AbstractFloat, ForwardDiff.Dual}} =
+    CarotenoidAntenna{FT}(fraction)
 
 """
     antenna_excitation(selection, partition)
@@ -48,7 +50,8 @@ nor a wavelength database is imposed on custom selections.
 )
     absorption_valid(partition) || return oftype(partition.total_absorbed, NaN)
     selected = select_absorbed_photons(selection, partition)
-    isfinite(prospect_primal(selected)) && 0 <= prospect_primal(selected) <= prospect_primal(partition.total_absorbed) ||
+    isfinite(prospect_primal(selected)) &&
+    0 <= prospect_primal(selected) <= prospect_primal(partition.total_absorbed) ||
         return oftype(partition.total_absorbed, NaN)
     return selected
 end
@@ -100,18 +103,18 @@ end
     selected = fractions.chlorophyll + fraction * fractions.carotenoids
     unselected = sum(
         map(keys(fractions), values(fractions)) do name, value
-            name === :chlorophyll ? zero(value) :
-            (name === :carotenoids ? (one(fraction)-fraction)*value : value)
-        end,
+        name === :chlorophyll ? zero(value) :
+        (name === :carotenoids ? (one(fraction)-fraction)*value : value)
+    end,
     )
     return complementary_excitation(partition, selected, unselected)
 end
 
-function photosystem_excitation(antenna::Union{AbstractFloat,ForwardDiff.Dual},
-        fraction::Union{AbstractFloat,ForwardDiff.Dual})
+function photosystem_excitation(antenna::Union{AbstractFloat, ForwardDiff.Dual},
+    fraction::Union{AbstractFloat, ForwardDiff.Dual})
     _leaf_base_float(typeof(antenna)) === _leaf_base_float(typeof(fraction)) ||
         throw(ArgumentError("Antenna photons and allocation must share base precision"))
-    photosystem_excitation(promote(antenna,fraction)...)
+    photosystem_excitation(promote(antenna, fraction)...)
 end
 
 """
@@ -125,7 +128,9 @@ Invalid numerical inputs return typed NaN; no empirical fraction is supplied.
 Mixed primal/Dual inputs promote within one base floating-point precision; mixed
 Float32/Float64 inputs are rejected. Valid zero amplitudes retain their derivatives.
 """
-@inline function photosystem_excitation(antenna::FT, fraction::FT) where {FT<:Union{AbstractFloat,ForwardDiff.Dual}}
+@inline function photosystem_excitation(
+    antenna::FT, fraction::FT,
+) where {FT <: Union{AbstractFloat, ForwardDiff.Dual}}
     isfinite(prospect_primal(antenna)) &&
     prospect_primal(antenna) >= 0 &&
     isfinite(prospect_primal(fraction)) &&
@@ -160,8 +165,8 @@ CPU or GPU arrays. No empirical fraction, yield or rate constant is supplied.
 """
 @inline function allocate_excitation(
     photons::FT,
-    fractions::NamedTuple{Names,<:NTuple{N,FT}},
-) where {FT<:AbstractFloat,Names,N}
+    fractions::NamedTuple{Names, <:NTuple{N, FT}},
+) where {FT <: AbstractFloat, Names, N}
     # Indexed left-to-right loop and Val(N) tuples: type stable and allocation free
     # for any N (Base `map`/`values` over tuples longer than 32 allocate).
     valid = isfinite(photons) && photons >= zero(FT)

@@ -79,7 +79,10 @@ D3Figure(
                         xlim = [0.0, 90.0],
                         ylim = [0.0, 3.2],
                         series = [
-                            d3_line(θ_lad_deg, pdf_y; label = "Beta($(a), $(b))", color = "#1f77b4", width = 2.3),
+                            d3_line(
+                            θ_lad_deg, pdf_y; label = "Beta($(a), $(b))", color = "#1f77b4",
+                            width = 2.3,
+                        ),
                         ],
                     ),
                     d3_heatmap(

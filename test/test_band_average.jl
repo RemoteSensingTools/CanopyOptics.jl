@@ -4,7 +4,7 @@ using Test
 
 # Minimal custom non-1-based AbstractVector / AbstractMatrix wrappers so generic-axis
 # contracts are tested directly without requiring OffsetArrays in standalone runs.
-struct ShiftedVec{T,V<:AbstractVector{T}} <: AbstractVector{T}
+struct ShiftedVec{T, V <: AbstractVector{T}} <: AbstractVector{T}
     parent::V
     offset::Int
 end
@@ -14,14 +14,15 @@ Base.IndexStyle(::Type{<:ShiftedVec}) = IndexLinear()
 Base.parent(v::ShiftedVec) = v.parent
 Base.dataids(v::ShiftedVec) = Base.dataids(v.parent)
 Base.@propagate_inbounds Base.getindex(v::ShiftedVec, i::Int) = v.parent[i - v.offset + 1]
-Base.@propagate_inbounds Base.setindex!(v::ShiftedVec, val, i::Int) = (v.parent[i - v.offset + 1] = val; v)
+Base.@propagate_inbounds Base.setindex!(v::ShiftedVec, val, i::Int) =
+    (v.parent[i - v.offset + 1] = val; v)
 Base.similar(v::ShiftedVec, ::Type{S}, dims::Dims) where {S} = similar(v.parent, S, dims)
 function Base.similar(v::ShiftedVec, ::Type{S}, dims::Tuple{AbstractUnitRange}) where {S}
     r = dims[1]
     return ShiftedVec(Vector{S}(undef, length(r)), first(r))
 end
 
-struct OffsetBandMat{T,M<:AbstractMatrix{T}} <: AbstractMatrix{T}
+struct OffsetBandMat{T, M <: AbstractMatrix{T}} <: AbstractMatrix{T}
     parent::M
 end
 Base.size(m::OffsetBandMat) = size(m.parent)
@@ -35,7 +36,7 @@ function Base.similar(m::OffsetBandMat, ::Type{S}, dims::Tuple{AbstractUnitRange
 end
 
 # Custom weight and custom leaf types to verify open multiple-dispatch extensibility.
-struct LinearNuWeight{FT<:Real} <: AbstractSpectralWeight
+struct LinearNuWeight{FT <: Real} <: AbstractSpectralWeight
     c::FT
     d::FT
 end
@@ -43,13 +44,15 @@ function CanopyOptics.weight_interval_integral(w::LinearNuWeight, a::Real, b::Re
     return w.c * (b - a) + (w.d / 2) * (b^2 - a^2)
 end
 
-struct WindowConstantLeaf{FT<:Real}
+struct WindowConstantLeaf{FT <: Real}
     lo::FT
     hi::FT
     r::FT
     t::FT
 end
-function CanopyOptics.leaf_spectrum(m::WindowConstantLeaf{FT}, edges::AbstractVector{<:Real}) where {FT}
+function CanopyOptics.leaf_spectrum(
+    m::WindowConstantLeaf{FT}, edges::AbstractVector{<:Real},
+) where {FT}
     (first(edges) >= m.lo && last(edges) <= m.hi) ||
         throw(CanopyOptics.SpectralCoverageError("outside WindowConstantLeaf"))
     OutFT = float(promote_type(FT, eltype(edges)))
@@ -64,7 +67,8 @@ end
 
 struct BadLengthLeaf end
 CanopyOptics.spectral_domain(::BadLengthLeaf) = (1000.0, 5000.0)
-CanopyOptics.leaf_spectrum(::BadLengthLeaf, edges::AbstractVector) = (zeros(length(edges) + 2), zeros(length(edges) + 2))
+CanopyOptics.leaf_spectrum(::BadLengthLeaf, edges::AbstractVector) =
+    (zeros(length(edges) + 2), zeros(length(edges) + 2))
 
 # Independent BigFloat composite Simpson quadrature (n_steps = 10_000 -> error < 1e-16).
 function bigfloat_planck_quadrature(a_in, b_in, T_in; n_steps::Int = 10_000)
@@ -115,7 +119,10 @@ end
         )
             @test Base.isexported(CanopyOptics, sym)
         end
-        for qsym in (:band_weight, :band_weight!, :weight_interval_integral, :spectral_domain, :SpectralCoverageError)
+        for qsym in (
+            :band_weight, :band_weight!, :weight_interval_integral, :spectral_domain,
+            :SpectralCoverageError,
+        )
             @test !Base.isexported(CanopyOptics, qsym)
             @test isdefined(CanopyOptics, qsym)
         end
@@ -153,7 +160,7 @@ end
             L = FT(1000)
             U = FT(3000)
             edges_lin = collect(range(L, U; length = n_fine + 1))
-            mids_lin = FT(0.5) .* (edges_lin[1:end-1] .+ edges_lin[2:end])
+            mids_lin = FT(0.5) .* (edges_lin[1:(end - 1)] .+ edges_lin[2:end])
             a_v, b_v = FT(0.15), FT(2.0e-4)
             vals_lin = a_v .+ b_v .* mids_lin
 
@@ -162,21 +169,26 @@ end
             for col in 1:size(bands_lin, 2)
                 lo, hi = Float64(bands_lin[1, col]), Float64(bands_lin[2, col])
                 analytic_flat = Float64(a_v) + 0.5 * Float64(b_v) * (lo + hi)
-                @test isapprox(res_flat[col], FT(analytic_flat); rtol = FT === Float32 ? FT(5e-6) : FT(1e-7))
+                @test isapprox(
+                    res_flat[col], FT(analytic_flat); rtol = FT === Float32 ? FT(5e-6) : FT(1e-7),
+                )
             end
 
             c_w, d_w = FT(0.5), FT(5.0e-4)
             w_lin_bins = c_w .+ d_w .* mids_lin
             tw_lin = @inferred TabulatedWeight(edges_lin, w_lin_bins)
             res_tw_lin = @inferred band_average(vals_lin, edges_lin, bands_lin, tw_lin)
-            res_exact_lin = @inferred band_average(vals_lin, edges_lin, bands_lin, LinearNuWeight(c_w, d_w))
+            res_exact_lin = @inferred band_average(
+                vals_lin, edges_lin, bands_lin, LinearNuWeight(c_w, d_w),
+            )
             for col in 1:size(bands_lin, 2)
                 lo, hi = Float64(bands_lin[1, col]), Float64(bands_lin[2, col])
                 a64, b64 = Float64(a_v), Float64(b_v)
                 c64, d64 = Float64(c_w), Float64(d_w)
-                num_an = a64 * c64 * (hi - lo) +
-                         0.5 * (a64 * d64 + b64 * c64) * (hi^2 - lo^2) +
-                         (b64 * d64 / 3.0) * (hi^3 - lo^3)
+                num_an =
+                    a64 * c64 * (hi - lo) +
+                    0.5 * (a64 * d64 + b64 * c64) * (hi^2 - lo^2) +
+                    (b64 * d64 / 3.0) * (hi^3 - lo^3)
                 den_an = c64 * (hi - lo) + 0.5 * d64 * (hi^2 - lo^2)
                 analytic_weighted = FT(num_an / den_an)
                 tol_lin = FT === Float32 ? FT(1e-5) : FT(2e-7)
@@ -191,7 +203,10 @@ end
             rtol = FT === Float32 ? FT(2e-6) : FT(1e-13)
             edges = collect(FT(800):FT(7):FT(3200))
             n = length(edges) - 1
-            vals = FT[0.25 + 0.2 * cos(FT(0.003) * edges[i]) + 0.05 * sin(FT(0.011) * edges[i]) for i in 1:n]
+            vals = FT[
+                0.25 + 0.2 * cos(FT(0.003) * edges[i]) + 0.05 * sin(FT(0.011) * edges[i]) for
+                i in 1:n
+            ]
 
             # Sub-band splits deliberately fall inside interior fine bins (non-multiples of 7)
             parent = reshape(FT[950, 2950], 2, 1)
@@ -200,7 +215,10 @@ end
                 1311.3 1987.6  2501.9  2950
             ]
             tw_edges = collect(FT(900):FT(19):FT(3100))
-            tw = TabulatedWeight(tw_edges, FT[1.5 + sin(FT(0.002) * tw_edges[j]) for j in 1:(length(tw_edges) - 1)])
+            tw = TabulatedWeight(
+                tw_edges,
+                FT[1.5 + sin(FT(0.002) * tw_edges[j]) for j in 1:(length(tw_edges) - 1)],
+            )
 
             for wt in (FlatWeight(), PlanckWeight(FT(300)), tw)
                 v_parent = only(@inferred band_average(vals, edges, parent, wt))
@@ -231,7 +249,9 @@ end
             # Uncovered parent band in subband_weights falls back cleanly to FlatWeight shares
             tw_narrow = TabulatedWeight(FT[1500, 2000], FT[1.0])
             sh_fb = @inferred subband_weights(sub_bands, parent, tw_narrow)
-            v_sub_fb = @inferred band_average(vals, edges, sub_bands, tw_narrow; parent_band = parent)
+            v_sub_fb = @inferred band_average(
+                vals, edges, sub_bands, tw_narrow; parent_band = parent,
+            )
             @test isapprox(
                 sum(sh_fb .* v_sub_fb),
                 only(band_average(vals, edges, parent, tw_narrow));
@@ -247,7 +267,9 @@ end
             sub_mc1 = FT[1000 1001; 1001 1004]
             tw_mc1 = TabulatedWeight(FT[1001, 1002, 1004], FT[9, 1])
             v_par_mc1 = only(@inferred band_average(vals_mc1, edges_mc1, par_mc1, tw_mc1))
-            v_sub_mc1 = @inferred band_average(vals_mc1, edges_mc1, sub_mc1, tw_mc1; parent_band = par_mc1)
+            v_sub_mc1 = @inferred band_average(
+                vals_mc1, edges_mc1, sub_mc1, tw_mc1; parent_band = par_mc1,
+            )
             sh_mc1 = @inferred subband_weights(sub_mc1, par_mc1, tw_mc1)
             @test isapprox(v_par_mc1, FT(0.25); rtol = rtol)
             @test isapprox(v_sub_mc1, FT[0, 1 // 3]; rtol = rtol)
@@ -261,7 +283,9 @@ end
             sub_mc2 = FT[0 1; 1 3]
             tw_mc2 = TabulatedWeight(FT[1, 2, 3], FT[1, 3])
             v_par_mc2 = only(@inferred band_average(vals_mc2, edges_mc2, par_mc2, tw_mc2))
-            v_sub_mc2 = @inferred band_average(vals_mc2, edges_mc2, sub_mc2, tw_mc2; parent_band = par_mc2)
+            v_sub_mc2 = @inferred band_average(
+                vals_mc2, edges_mc2, sub_mc2, tw_mc2; parent_band = par_mc2,
+            )
             sh_mc2 = @inferred subband_weights(sub_mc2, par_mc2, tw_mc2)
             @test isapprox(v_par_mc2, FT(1 // 3); rtol = rtol)
             @test isapprox(v_sub_mc2, FT[0, 0.5]; rtol = rtol)
@@ -275,14 +299,18 @@ end
             par_mc3 = FT[14000; 28000;;]
             sub_mc3 = FT[14000 16000; 16000 28000] # child 1 uncovered, child 2 covered by sol_mc
             v_par_mc3 = only(@inferred band_average(vals_mc3, edges_mc3, par_mc3, sol_mc))
-            v_sub_mc3 = @inferred band_average(vals_mc3, edges_mc3, sub_mc3, sol_mc; parent_band = par_mc3)
+            v_sub_mc3 = @inferred band_average(
+                vals_mc3, edges_mc3, sub_mc3, sol_mc; parent_band = par_mc3,
+            )
             sh_mc3 = @inferred subband_weights(sub_mc3, par_mc3, sol_mc)
             @test isapprox(sum(sh_mc3 .* v_sub_mc3), v_par_mc3; rtol = rtol)
             # Without parent_band, child 2 uses sol_mc directly and differs from flat child 2
             @test band_average(vals_mc3, edges_mc3, sub_mc3, sol_mc)[2] != v_sub_mc3[2]
 
             # Sub-band outside parent_band throws ArgumentError
-            @test_throws ArgumentError band_average(vals_mc1, edges_mc1, FT[1000 1001; 1001 1004], tw_mc1; parent_band = FT[1001, 1004])
+            @test_throws ArgumentError band_average(
+                vals_mc1, edges_mc1, FT[1000 1001; 1001 1004], tw_mc1; parent_band = FT[1001, 1004],
+            )
         end
 
         # Float32 UV Wien-tail subband_weights does not underflow to 0/0
@@ -307,14 +335,18 @@ end
             par_bf_vec = [BigFloat("1000.1"), BigFloat("2000.3")]
             par_bf_tup = (BigFloat("1000.1"), BigFloat("2000.3"))
             sub_bf = [BigFloat("1000.1") BigFloat("1500.9"); BigFloat("1500.9") BigFloat("2000.3")]
-            tw_bf_part = TabulatedWeight([BigFloat("1500.9"), BigFloat("2000.3")], [BigFloat("3.0")])
+            tw_bf_part = TabulatedWeight(
+                [BigFloat("1500.9"), BigFloat("2000.3")], [BigFloat("3.0")],
+            )
 
             for wt_bf in (FlatWeight(), tw_bf_part)
                 v_par_bf = only(@inferred band_average(v_bf, e_bf, par_bf_mat, wt_bf))
                 sh_bf = @inferred subband_weights(sub_bf, par_bf_mat, wt_bf)
                 @test eltype(sh_bf) === BigFloat
                 for pb_form in (par_bf_mat, par_bf_vec, par_bf_tup)
-                    v_sub_bf = @inferred band_average(v_bf, e_bf, sub_bf, wt_bf; parent_band = pb_form)
+                    v_sub_bf = @inferred band_average(
+                        v_bf, e_bf, sub_bf, wt_bf; parent_band = pb_form,
+                    )
                     @test eltype(v_sub_bf) === BigFloat
                     @test isapprox(sum(sh_bf .* v_sub_bf), v_par_bf; rtol = BigFloat("1e-60"))
                 end
@@ -379,7 +411,9 @@ end
         @test_throws ArgumentError band_average(vals, edges, [1600.0; 1400.0;;], FlatWeight())
         @test_throws DimensionMismatch band_average(vals, edges, zeros(3, 2), FlatWeight())
         @test_throws DimensionMismatch band_average([0.3], edges, [1000.0; 1500.0;;], FlatWeight())
-        @test_throws ArgumentError band_average(vals, [1000.0, 1000.0, 2000.0], [1000.0; 1500.0;;], FlatWeight())
+        @test_throws ArgumentError band_average(
+            vals, [1000.0, 1000.0, 2000.0], [1000.0; 1500.0;;], FlatWeight(),
+        )
         @test_throws ArgumentError PlanckWeight(0.0)
         @test_throws ArgumentError PlanckWeight(0.5)
         @test_throws ArgumentError PlanckWeight(1.0e-20)
@@ -392,8 +426,12 @@ end
         # Typed table constructors validate AFTER narrowing to stored FT (Inf and collapsed edges)
         @test_throws ArgumentError TabulatedWeight{Float32}([1000.0, 2000.0], [1.0e40])
         @test_throws ArgumentError TabulatedWeight{Float32}([1000.0, 1.0e40], [1.0])
-        @test_throws ArgumentError TabulatedWeight{Float32}([1000.0, 1000.0 + 1.0e-7, 2000.0], [1.0, 2.0])
-        @test_throws ArgumentError TabulatedLeaf{Float32}([1000.0, 1000.0 + 1.0e-7, 2000.0], [0.2, 0.3], [0.1, 0.1])
+        @test_throws ArgumentError TabulatedWeight{Float32}(
+            [1000.0, 1000.0 + 1.0e-7, 2000.0], [1.0, 2.0],
+        )
+        @test_throws ArgumentError TabulatedLeaf{Float32}(
+            [1000.0, 1000.0 + 1.0e-7, 2000.0], [0.2, 0.3], [0.1, 0.1],
+        )
         @test_throws ArgumentError TabulatedLeaf{Float32}([1000.0, 1.0e40], [0.2], [0.1])
 
         # Aliased dest against values, edges, bands, parent_band, and weight storage rejected before mutating
@@ -403,12 +441,16 @@ end
         )
         @test alias_buf == [0.2, 0.8]
         @test_throws ArgumentError band_average!(
-            @view(alias_buf[1:2]), alias_buf, [100.0, 200.0, 300.0], [200.0 100.0; 300.0 200.0], FlatWeight(),
+            @view(alias_buf[1:2]), alias_buf, [
+                100.0, 200.0, 300.0,
+            ], [200.0 100.0; 300.0 200.0], FlatWeight(),
         )
         @test alias_buf == [0.2, 0.8]
         alias_edges = [100.0, 200.0, 300.0]
         @test_throws ArgumentError band_average!(
-            @view(alias_edges[1:2]), [0.2, 0.8], alias_edges, [200.0 100.0; 300.0 200.0], FlatWeight(),
+            @view(alias_edges[1:2]), [
+                0.2, 0.8,
+            ], alias_edges, [200.0 100.0; 300.0 200.0], FlatWeight(),
         )
         @test alias_edges == [100.0, 200.0, 300.0]
         alias_bands = [100.0 200.0; 200.0 300.0]
@@ -418,7 +460,9 @@ end
         @test alias_bands == [100.0 200.0; 200.0 300.0]
         alias_par = [100.0, 300.0]
         @test_throws ArgumentError band_average!(
-            alias_par, [0.2, 0.8], [100.0, 200.0, 300.0], alias_bands, FlatWeight(); parent_band = alias_par,
+            alias_par, [0.2, 0.8], [
+                100.0, 200.0, 300.0,
+            ], alias_bands, FlatWeight(); parent_band = alias_par,
         )
         @test alias_par == [100.0, 300.0]
 
@@ -429,21 +473,31 @@ end
         )
         @test tw_alias.w == [0.7, 0.64]
         @test_throws ArgumentError band_average!(
-            @view(tw_alias.edges[1:2]), [0.7, 0.4], [100.0, 200.0, 300.0], [100.0 100.0; 200.0 300.0], tw_alias,
+            @view(tw_alias.edges[1:2]), [0.7, 0.4], [
+                100.0, 200.0, 300.0,
+            ], [100.0 100.0; 200.0 300.0], tw_alias,
         )
         @test tw_alias.edges == [100.0, 200.0, 300.0]
         @test_throws ArgumentError CanopyOptics.band_weight!(tw_alias.w, alias_bands, tw_alias)
         @test tw_alias.w == [0.7, 0.64]
-        @test_throws ArgumentError subband_weights!(tw_alias.w, alias_bands, [100.0, 300.0], tw_alias)
+        @test_throws ArgumentError subband_weights!(
+            tw_alias.w, alias_bands, [100.0, 300.0], tw_alias,
+        )
         @test tw_alias.w == [0.7, 0.64]
 
-        @test_throws ArgumentError CanopyOptics.band_weight!(@view(alias_bands[1, :]), alias_bands, FlatWeight())
-        @test_throws ArgumentError subband_weights!(@view(alias_bands[1, :]), alias_bands, [100.0, 300.0], FlatWeight())
+        @test_throws ArgumentError CanopyOptics.band_weight!(
+            @view(alias_bands[1, :]), alias_bands, FlatWeight(),
+        )
+        @test_throws ArgumentError subband_weights!(
+            @view(alias_bands[1, :]), alias_bands, [100.0, 300.0], FlatWeight(),
+        )
 
         # Overlapping reshaped view rejected before mutation
         ov_buf = [0.1, 0.2, 100.0, 200.0, 200.0, 300.0]
         @test_throws ArgumentError band_average!(
-            @view(ov_buf[2:3]), [0.4, 0.6], [100.0, 200.0, 300.0], @view(reshape(ov_buf, 2, 3)[:, 2:3]), FlatWeight(),
+            @view(ov_buf[2:3]), [0.4, 0.6], [
+                100.0, 200.0, 300.0,
+            ], @view(reshape(ov_buf, 2, 3)[:, 2:3]), FlatWeight(),
         )
         @test ov_buf == [0.1, 0.2, 100.0, 200.0, 200.0, 300.0]
 
@@ -468,9 +522,15 @@ end
         e_vw = @view shared[5:7]
         b_reshape_vw = reshape(@view(shared[8:11]), 2, 2)
         p_reshape_vw = reshape(@view(shared[13:14]), 2, 1)
-        ref_disj = band_average([0.2, 0.8], [100.0, 200.0, 300.0], [150.0 100.0; 250.0 300.0], FlatWeight())
-        @test band_average!(d_vw, v_vw, e_vw, b_reshape_vw, FlatWeight(); parent_band = p_reshape_vw) == ref_disj
-        @test check_band_average_zero_alloc!(d_vw, v_vw, e_vw, b_reshape_vw, FlatWeight(); parent_band = p_reshape_vw) == 0
+        ref_disj = band_average(
+            [0.2, 0.8], [100.0, 200.0, 300.0], [150.0 100.0; 250.0 300.0], FlatWeight(),
+        )
+        @test band_average!(
+            d_vw, v_vw, e_vw, b_reshape_vw, FlatWeight(); parent_band = p_reshape_vw,
+        ) == ref_disj
+        @test check_band_average_zero_alloc!(
+            d_vw, v_vw, e_vw, b_reshape_vw, FlatWeight(); parent_band = p_reshape_vw,
+        ) == 0
 
         shared_mat_buf = [0.0, 0.0, 150.0, 250.0, 100.0, 300.0]
         d_mat_vw = @view shared_mat_buf[1:2]
@@ -485,7 +545,9 @@ end
         row_buf = [0.0, 100.0, 200.0, 0.0, 200.0, 300.0]
         d_row = @view row_buf[1:3:4]
         b_rows = @view reshape(row_buf, 3, 2)[2:3, :]
-        @test band_average!(d_row, [0.2, 0.8], [100.0, 200.0, 300.0], b_rows, FlatWeight()) == [0.2, 0.8]
+        @test band_average!(
+            d_row, [0.2, 0.8], [100.0, 200.0, 300.0], b_rows, FlatWeight(),
+        ) == [0.2, 0.8]
         @test subband_weights!(d_row, b_rows, [100.0, 300.0], FlatWeight()) == [0.5, 0.5]
         @test CanopyOptics.band_weight!(d_row, b_rows, FlatWeight()) == [100.0, 100.0]
     end
@@ -494,7 +556,8 @@ end
         if isfile(CanopyOptics._DEFAULT_SOLAR_CSV)
             sol_default = @inferred ReferenceSolar()
             @test sol_default isa TabulatedWeight{Float64}
-            @test length(sol_default.w) >= 2 && length(sol_default.edges) == length(sol_default.w) + 1
+            @test length(sol_default.w) >= 2 &&
+                  length(sol_default.edges) == length(sol_default.w) + 1
         else
             err_def = try
                 ReferenceSolar()
@@ -540,15 +603,15 @@ end
             # Fine leaf grid covering 195–750 nm
             edges_uv_vis = wavelength_to_wavenumber(195.0:0.5:750.0)
             n_uv = length(edges_uv_vis) - 1
-            mids_nu = 0.5 .* (edges_uv_vis[1:end-1] .+ edges_uv_vis[2:end])
+            mids_nu = 0.5 .* (edges_uv_vis[1:(end - 1)] .+ edges_uv_vis[2:end])
             # Step change at 280 nm (35714.29 cm⁻¹) so dark (< 280 nm) and illuminated (> 280 nm) parts differ
             vals_step = [1.0e7 / ν < 280.0 ? 0.90 : 0.10 for ν in mids_nu]
             vals_step_alt = [1.0e7 / ν < 280.0 ? 0.40 : 0.10 for ν in mids_nu]
 
             band_dark_200_263 = [1.0e7 / 263.0; 1.0e7 / 200.0;;]
             band_part_263_345 = [1.0e7 / 345.0; 1.0e7 / 263.0;;]
-            band_par_200_345  = [1.0e7 / 345.0; 1.0e7 / 200.0;;]
-            sub_200_345       = [1.0e7 / 345.0  1.0e7 / 263.0; 1.0e7 / 263.0  1.0e7 / 200.0]
+            band_par_200_345 = [1.0e7 / 345.0; 1.0e7 / 200.0;;]
+            sub_200_345 = [1.0e7 / 345.0  1.0e7 / 263.0; 1.0e7 / 263.0  1.0e7 / 200.0]
 
             # 1. Fully dark 200–263 nm band: covered with 0.0 W m⁻² physical solar flux;
             #    band_average returns the explicit FlatWeight placeholder rather than NaN.
@@ -565,20 +628,28 @@ end
             vals_below_245 = [1.0e7 / ν < 235.0 ? 0.95 : 0.10 for ν in mids_nu]
             @test isapprox(v_part_1, 0.10; atol = 1e-12)
             @test isapprox(v_part_2, 0.10; atol = 1e-12)
-            @test v_part_1 != only(band_average(vals_step, edges_uv_vis, band_part_263_345, FlatWeight()))
+            @test v_part_1 != only(band_average(
+                vals_step, edges_uv_vis, band_part_263_345, FlatWeight(),
+            ))
             @test only(band_average(vals_below_245, edges_uv_vis, band_par_200_345, sol_csv)) ≈ 0.10
 
             # 3. Parent 200–345 nm split into [263–345 nm, 200–263 nm] in wavenumber:
             #    illuminated child gets share 1.0, dark child gets share 0.0, exact recombination.
             sh_uv_sol = @inferred subband_weights(sub_200_345, band_par_200_345, sol_csv)
             @test sh_uv_sol[1] ≈ 1.0 && iszero(sh_uv_sol[2])
-            v_sub_sol = band_average(vals_step, edges_uv_vis, sub_200_345, sol_csv; parent_band = band_par_200_345)
-            @test sum(sh_uv_sol .* v_sub_sol) ≈ only(band_average(vals_step, edges_uv_vis, band_par_200_345, sol_csv))
+            v_sub_sol = band_average(
+                vals_step, edges_uv_vis, sub_200_345, sol_csv; parent_band = band_par_200_345,
+            )
+            @test sum(sh_uv_sol .* v_sub_sol) ≈ only(band_average(
+                vals_step, edges_uv_vis, band_par_200_345, sol_csv,
+            ))
 
             # Headerless valid CSV loads cleanly
             no_hdr_csv = joinpath(tmpdir, "no_header.csv")
             write(no_hdr_csv, "300.0,0.2\n500.0,1.6\n700.0,1.1\n")
-            @test ReferenceSolar(no_hdr_csv) == ReferenceSolar([300.0, 500.0, 700.0], [0.2, 1.6, 1.1])
+            @test ReferenceSolar(no_hdr_csv) == ReferenceSolar(
+                [300.0, 500.0, 700.0], [0.2, 1.6, 1.1],
+            )
 
             # Malformed CSV files throw ArgumentError naming the offending line (never silently treated as header)
             @test_throws ArgumentError ReferenceSolar(joinpath(tmpdir, "nonexistent.csv"))
@@ -586,8 +657,14 @@ end
                 ("bad_first_col2.csv", "400,oops\n500.0,1.0\n600.0,1.2\n", "line 1"),
                 ("bad_first_col1.csv", "oops,1.0\n500.0,1.0\n600.0,1.2\n", "line 1"),
                 ("empty_col_hdr.csv", "wavelength_nm,\n400.0,1.0\n500.0,1.2\n", "line 1"),
-                ("two_headers.csv", "wavelength_nm,irradiance\nunits_nm,W_m2_nm\n400.0,1.0\n500.0,1.2\n", "line 2"),
-                ("bad_later_row.csv", "# comment\nwavelength_nm,irradiance\n400.0,1.0\n500.0,oops\n", "line 4"),
+                (
+                    "two_headers.csv",
+                    "wavelength_nm,irradiance\nunits_nm,W_m2_nm\n400.0,1.0\n500.0,1.2\n", "line 2",
+                ),
+                (
+                    "bad_later_row.csv",
+                    "# comment\nwavelength_nm,irradiance\n400.0,1.0\n500.0,oops\n", "line 4",
+                ),
                 ("bad_cols.csv", "400.0,1.0,2.0\n500.0,1.2,2.1\n", "line 1"),
                 ("bad_nan.csv", "400.0,NaN\n500.0,1.2\n", "line 1"),
                 ("bad_neg.csv", "400.0,-0.1\n500.0,1.2\n", "line 1"),
@@ -666,7 +743,9 @@ end
         # Extreme Wien-tail Float32 and minimum supported cryogenic temperature T = 1 K
         edges_uv32 = Float32[38000, 44000, 50000]
         vals_uv32 = Float32[0.05, 0.08]
-        res_uv32 = @inferred band_average(vals_uv32, edges_uv32, Float32[38000; 50000;;], PlanckWeight(300.0f0))
+        res_uv32 = @inferred band_average(
+            vals_uv32, edges_uv32, Float32[38000; 50000;;], PlanckWeight(300.0f0),
+        )
         @test eltype(res_uv32) === Float32
         @test isfinite(only(res_uv32)) && 0.05f0 <= only(res_uv32) <= 0.08f0
 
@@ -678,7 +757,9 @@ end
         for T_cold in (1.0, 10.0, 50.0)
             pw_cold = PlanckWeight(T_cold)
             v_par_c = only(@inferred band_average(vals_cold, edges_cold, par_cold, pw_cold))
-            v_sub_c = @inferred band_average(vals_cold, edges_cold, sub_cold, pw_cold; parent_band = par_cold)
+            v_sub_c = @inferred band_average(
+                vals_cold, edges_cold, sub_cold, pw_cold; parent_band = par_cold,
+            )
             v_sub_no_par = @inferred band_average(vals_cold, edges_cold, sub_cold, pw_cold)
             sh_c = @inferred subband_weights(sub_cold, par_cold, pw_cold)
             @test isapprox(sum(sh_c .* v_sub_c), v_par_c; rtol = 1e-13)
@@ -718,27 +799,43 @@ end
             @test isapprox(sol.edges, edges_e; rtol = rtol)
             @test isapprox(sol.w, irr_nu; rtol = rtol)
 
-            λ_nonunif = vcat(collect(FT(280):FT(0.5):FT(400)), collect(FT(401):FT(1):FT(700)), collect(FT(705):FT(5):FT(1000)))
+            λ_nonunif = vcat(
+                collect(FT(280):FT(0.5):FT(400)), collect(FT(401):FT(1):FT(700)),
+                collect(FT(705):FT(5):FT(1000)),
+            )
             e_nonunif = fill(one(FT), length(λ_nonunif))
             sol_nu = @inferred ReferenceSolar(λ_nonunif, e_nonunif)
             @test sol_nu isa TabulatedWeight{FT}
             full_band = reshape(FT[first(sol_nu.edges), last(sol_nu.edges)], 2, 1)
-            @test isapprox(only(CanopyOptics.band_weight(full_band, sol_nu)), FT(1002.5 - 279.75); rtol = rtol)
+            @test isapprox(
+                only(CanopyOptics.band_weight(full_band, sol_nu)), FT(1002.5 - 279.75); rtol = rtol,
+            )
 
-            @test_throws ArgumentError wavelength_to_wavenumber(FT[400, 401, 405], FT[0.1, 0.2, 0.3])
+            @test_throws ArgumentError wavelength_to_wavenumber(
+                FT[400, 401, 405], FT[0.1, 0.2, 0.3],
+            )
         end
 
         # Duplicate and descending wavelength samples within spacing tolerance must throw
         @test_throws ArgumentError wavelength_to_wavenumber(Float32[400, 400, 400.0002])
-        @test_throws ArgumentError wavelength_to_wavenumber(Float32[400, 400, 400.0002], Float32[0.1, 0.2, 0.3])
+        @test_throws ArgumentError wavelength_to_wavenumber(
+            Float32[400, 400, 400.0002], Float32[0.1, 0.2, 0.3],
+        )
         @test_throws ArgumentError wavelength_to_wavenumber(Float32[400, 399.9999, 400.0002])
-        @test_throws ArgumentError wavelength_to_wavenumber(Float32[400, 399.9999, 400.0002], Float32[0.1, 0.2, 0.3])
+        @test_throws ArgumentError wavelength_to_wavenumber(
+            Float32[400, 399.9999, 400.0002], Float32[0.1, 0.2, 0.3],
+        )
         @test_throws ArgumentError wavelength_to_wavenumber([400.0, 400.0, 400.0 + 1e-13])
 
         # Documented 400–800 nm single-bin mid-bin cut behavior (whole-bin 400 vs 600–800 nm cut 400/3)
         sol_1bin = ReferenceSolar([400.0, 800.0], [1.0]; grid_unit = :nm)
-        @test isapprox(only(CanopyOptics.band_weight([12500.0; 25000.0;;], sol_1bin)), 400.0; rtol = 1e-14)
-        @test isapprox(only(CanopyOptics.band_weight([12500.0; 1.0e7 / 600.0;;], sol_1bin)), 400.0 / 3.0; rtol = 1e-14)
+        @test isapprox(
+            only(CanopyOptics.band_weight([12500.0; 25000.0;;], sol_1bin)), 400.0; rtol = 1e-14,
+        )
+        @test isapprox(
+            only(CanopyOptics.band_weight([12500.0; 1.0e7 / 600.0;;], sol_1bin)), 400.0 / 3.0;
+            rtol = 1e-14,
+        )
     end
 
     @testset "Flat-in-wavelength versus flat-in-wavenumber on PROSPECT red-edge band" begin
@@ -811,9 +908,13 @@ end
             ν_pro_lo, ν_pro_hi = FT(dom_pro[1]), FT(dom_pro[2])
             edges_400 = wavelength_to_wavenumber(FT(400):one(FT):FT(401))
             r400, t400 = leaf_spectrum(leaf_pro, edges_400)
-            uv_leaf   = @inferred ConstantLeaf(r400[end], t400[end]; ν_min = ν_pro_hi)
-            mwir_leaf = @inferred ConstantLeaf(FT(0.04), zero(FT); ν_min = FT(2500), ν_max = ν_pro_lo)
-            tir_leaf  = @inferred ConstantLeaf(FT(0.03), zero(FT); ν_min = zero(FT), ν_max = FT(2500))
+            uv_leaf = @inferred ConstantLeaf(r400[end], t400[end]; ν_min = ν_pro_hi)
+            mwir_leaf = @inferred ConstantLeaf(
+                FT(0.04), zero(FT); ν_min = FT(2500), ν_max = ν_pro_lo,
+            )
+            tir_leaf = @inferred ConstantLeaf(
+                FT(0.03), zero(FT); ν_min = zero(FT), ν_max = FT(2500),
+            )
             full_leaf = @inferred CompositeLeaf(leaf_pro, uv_leaf, mwir_leaf, tir_leaf)
 
             broad_edges = sort!(unique!(vcat(
@@ -826,9 +927,12 @@ end
             @test all(zero(FT) .<= r_full .+ t_full .<= one(FT))
 
             # Check each of the 4 physical domains explicitly
-            idx_tir  = findfirst(i -> broad_edges[i + 1] <= FT(2500), 1:length(r_full))
-            idx_mwir = findfirst(i -> broad_edges[i] >= FT(2500) && broad_edges[i + 1] <= ν_pro_lo, 1:length(r_full))
-            idx_uv   = findfirst(i -> broad_edges[i] >= ν_pro_hi, 1:length(r_full))
+            idx_tir = findfirst(i -> broad_edges[i + 1] <= FT(2500), 1:length(r_full))
+            idx_mwir = findfirst(
+                i -> broad_edges[i] >= FT(2500) && broad_edges[i + 1] <= ν_pro_lo,
+                1:length(r_full),
+            )
+            idx_uv = findfirst(i -> broad_edges[i] >= ν_pro_hi, 1:length(r_full))
             @test r_full[idx_tir] == FT(0.03) && iszero(t_full[idx_tir])
             @test r_full[idx_mwir] == FT(0.04) && iszero(t_full[idx_mwir])
             @test r_full[idx_uv] == r400[end] && t_full[idx_uv] == t400[end]
@@ -839,16 +943,22 @@ end
             r_swir_fine, t_swir_fine = @inferred leaf_spectrum(leaf_pro, fine_swir_edges)
             @test all(isfinite, r_swir_fine) && all(isfinite, t_swir_fine)
 
-            custom_comp = CompositeLeaf(WindowConstantLeaf(FT(2000), FT(4000), FT(0.22), FT(0.11)), c_fallback)
+            custom_comp = CompositeLeaf(
+                WindowConstantLeaf(FT(2000), FT(4000), FT(0.22), FT(0.11)), c_fallback,
+            )
             rc, tc = leaf_spectrum(custom_comp, FT[1000, 2000, 4000, 5000])
             @test isapprox(rc, FT[0.03, 0.22, 0.03]; rtol = rtol)
             @test isapprox(tc, FT[0.00, 0.11, 0.00]; rtol = rtol)
 
             # Custom leaf probe must NOT swallow genuine ArgumentErrors from bad coefficients
-            @test_throws ArgumentError leaf_spectrum(CompositeLeaf(BadCoeffCustomLeaf(), c_fallback), FT[1500, 2500])
+            @test_throws ArgumentError leaf_spectrum(
+                CompositeLeaf(BadCoeffCustomLeaf(), c_fallback), FT[1500, 2500],
+            )
 
             # Custom leaf returning wrong length throws DimensionMismatch rather than out-of-bounds read
-            @test_throws DimensionMismatch leaf_spectrum(CompositeLeaf(BadLengthLeaf(), c_fallback), FT[1500, 2500, 3500])
+            @test_throws DimensionMismatch leaf_spectrum(
+                CompositeLeaf(BadLengthLeaf(), c_fallback), FT[1500, 2500, 3500],
+            )
 
             # PROSPECT pigment absorption shares (with independent chlorophyll & carotenoid assertions!)
             opt_native = LeafOpticalProperties{FT}()
@@ -869,10 +979,11 @@ end
             prods = prospect_constituent_coefficients(leaf_pro, opt_native)
             k_nm_500 = 101 # 400 + 100 = 500 nm
             idx_nu_500 = 2101 + 1 - k_nm_500
-            tot_k_500 = prods.chlorophyll[k_nm_500] + prods.carotenoids[k_nm_500] +
-                        prods.anthocyanins[k_nm_500] + prods.brown_material[k_nm_500] +
-                        prods.water[k_nm_500] + prods.dry_matter[k_nm_500] +
-                        prods.protein[k_nm_500] + prods.carbon_constituents[k_nm_500]
+            tot_k_500 =
+                prods.chlorophyll[k_nm_500] + prods.carotenoids[k_nm_500] +
+                prods.anthocyanins[k_nm_500] + prods.brown_material[k_nm_500] +
+                prods.water[k_nm_500] + prods.dry_matter[k_nm_500] +
+                prods.protein[k_nm_500] + prods.carbon_constituents[k_nm_500]
             exp_chl_500 = prods.chlorophyll[k_nm_500] / tot_k_500
             exp_car_500 = prods.carotenoids[k_nm_500] / tot_k_500
             @test shares.carotenoids[idx_nu_500] > FT(0.5)
@@ -889,15 +1000,25 @@ end
                 prods.brown_material .+ prods.water .+ prods.dry_matter .+
                 prods.protein .+ prods.carbon_constituents,
             )
-            f_chl_indep = ifelse.(tot_k_rev .> zero(FT), reverse(prods.chlorophyll) ./ tot_k_rev, zero(FT))
-            f_car_indep = ifelse.(tot_k_rev .> zero(FT), reverse(prods.carotenoids) ./ tot_k_rev, zero(FT))
+            f_chl_indep = ifelse.(
+                tot_k_rev .> zero(FT), reverse(prods.chlorophyll) ./ tot_k_rev, zero(FT),
+            )
+            f_car_indep = ifelse.(
+                tot_k_rev .> zero(FT), reverse(prods.carotenoids) ./ tot_k_rev, zero(FT),
+            )
 
             coarse_par_edges = FT[14000, 17000, 20000, 25000]
-            coarse_as_bands = vcat(coarse_par_edges[1:end-1]', coarse_par_edges[2:end]')
+            coarse_as_bands = vcat(coarse_par_edges[1:(end - 1)]', coarse_par_edges[2:end]')
             shares_c = @inferred leaf_pigment_shares(leaf_pro, coarse_par_edges)
             α_band_flat = band_average(α_direct, edges_pro, coarse_as_bands, FlatWeight())
-            f_chl_expected = band_average(α_direct .* f_chl_indep, edges_pro, coarse_as_bands, FlatWeight()) ./ α_band_flat
-            f_car_expected = band_average(α_direct .* f_car_indep, edges_pro, coarse_as_bands, FlatWeight()) ./ α_band_flat
+            f_chl_expected =
+                band_average(
+                    α_direct .* f_chl_indep, edges_pro, coarse_as_bands, FlatWeight(),
+                ) ./ α_band_flat
+            f_car_expected =
+                band_average(
+                    α_direct .* f_car_indep, edges_pro, coarse_as_bands, FlatWeight(),
+                ) ./ α_band_flat
             @test all(shares_c.carotenoids[2:3] .> FT(0.15))
             @test isapprox(shares_c.chlorophyll, f_chl_expected; rtol = rtol)
             @test isapprox(shares_c.carotenoids, f_car_expected; rtol = rtol)
@@ -931,8 +1052,11 @@ end
         @test sh_weak_coarse.carotenoids[2] > 0.25
         sol_vis = ReferenceSolar(400.0:1.0:800.0, fill(1.5, 401))
         weak_bands = [14500.0 18500.0; 15000.0 20500.0]
-        f_car_weak_sol = band_average(α_weak_nu .* sh_weak_fine.carotenoids, edges_w64, weak_bands, sol_vis) ./
-                         band_average(α_weak_nu, edges_w64, weak_bands, sol_vis)
+        f_car_weak_sol =
+            band_average(
+                α_weak_nu .* sh_weak_fine.carotenoids, edges_w64, weak_bands, sol_vis,
+            ) ./
+            band_average(α_weak_nu, edges_w64, weak_bands, sol_vis)
         @test all(isfinite, f_car_weak_sol) && f_car_weak_sol[2] > 0.35
 
         # Photon-count pigment share recipe check: exact 1/ν integral on broad bin, zero-absorptance guard, and 550 nm conversion
@@ -940,28 +1064,37 @@ end
         umol_per_joule_550 = 1.0e6 / (n_avogadro * 6.62607015e-34 * 299792458.0 / 550.0e-9)
         @test isapprox(umol_per_joule_550, 4.59764; rtol = 5e-4)
 
-        photon_shares_recipe = (α_in, sh_in, edges_in, bands_in, w_in) -> begin
-            h_planck, c_light = 6.62607015e-34, 299792458.0
-            w_lo, w_hi = first(w_in.edges), last(w_in.edges)
-            ν_u = sort!(unique!(vcat(
-                w_in.edges,
-                filter(ν -> w_lo < ν < w_hi, edges_in),
-                filter(ν -> w_lo < ν < w_hi, vec(bands_in)),
-            )))
-            w_u = band_average(w_in.w, w_in.edges, vcat(ν_u[1:end-1]', ν_u[2:end]'), FlatWeight())
-            q_u = [
-                iszero(wk) ? zero(wk) :
-                (wk / (100.0 * h_planck * c_light)) * log(ν_u[k + 1] / ν_u[k]) / (ν_u[k + 1] - ν_u[k])
-                for (k, wk) in enumerate(w_u)
-            ]
-            w_photon     = TabulatedWeight(ν_u, q_u)
-            α_photon     = band_average(α_in, edges_in, bands_in, w_photon)
-            α_chl_photon = band_average(α_in .* sh_in.chlorophyll, edges_in, bands_in, w_photon)
-            α_car_photon = band_average(α_in .* sh_in.carotenoids, edges_in, bands_in, w_photon)
-            f_chl_photon = ifelse.(α_photon .> 0, α_chl_photon ./ α_photon, zero.(α_photon))
-            f_car_photon = ifelse.(α_photon .> 0, α_car_photon ./ α_photon, zero.(α_photon))
-            return f_chl_photon, f_car_photon
-        end
+        photon_shares_recipe =
+            (α_in, sh_in, edges_in, bands_in, w_in) -> begin
+                h_planck, c_light = 6.62607015e-34, 299792458.0
+                w_lo, w_hi = first(w_in.edges), last(w_in.edges)
+                ν_u = sort!(unique!(vcat(
+                    w_in.edges,
+                    filter(ν -> w_lo < ν < w_hi, edges_in),
+                    filter(ν -> w_lo < ν < w_hi, vec(bands_in)),
+                )))
+                w_u = band_average(
+                    w_in.w,
+                    w_in.edges,
+                    vcat(ν_u[1:(end - 1)]', ν_u[2:end]'),
+                    FlatWeight(),
+                )
+                q_u = [
+                    iszero(wk) ? zero(wk) :
+                    (wk / (100.0 * h_planck * c_light)) * log(ν_u[k + 1] / ν_u[k]) /
+                    (ν_u[k + 1] - ν_u[k])
+                    for (k, wk) in enumerate(w_u)
+                ]
+                w_photon = TabulatedWeight(ν_u, q_u)
+                α_photon = band_average(α_in, edges_in, bands_in, w_photon)
+                α_chl_photon =
+                    band_average(α_in .* sh_in.chlorophyll, edges_in, bands_in, w_photon)
+                α_car_photon =
+                    band_average(α_in .* sh_in.carotenoids, edges_in, bands_in, w_photon)
+                f_chl_photon = ifelse.(α_photon .> 0, α_chl_photon ./ α_photon, zero.(α_photon))
+                f_car_photon = ifelse.(α_photon .> 0, α_car_photon ./ α_photon, zero.(α_photon))
+                return f_chl_photon, f_car_photon
+            end
 
         # Broad single-bin weight [12500, 25000] cm⁻¹ with step pigment share at midpoint 18750 cm⁻¹:
         # exact ∫ (1/ν) dν gives log(1.5)/log(2) ≈ 0.5849625 (not 0.500!)
@@ -969,17 +1102,24 @@ end
         edges_broad = [12500.0, 18750.0, 25000.0]
         sh_broad = (chlorophyll = [1.0, 0.0], carotenoids = [0.0, 1.0])
         band_broad = [12500.0; 25000.0;;]
-        f_chl_ph_b, f_car_ph_b = photon_shares_recipe([1.0, 1.0], sh_broad, edges_broad, band_broad, w_broad)
+        f_chl_ph_b, f_car_ph_b = photon_shares_recipe(
+            [1.0, 1.0], sh_broad, edges_broad, band_broad, w_broad,
+        )
         @test isapprox(only(f_chl_ph_b), log(1.5) / log(2.0); rtol = 1e-13)
         @test isapprox(only(f_car_ph_b), log(4.0 / 3.0) / log(2.0); rtol = 1e-13)
 
         # Zero absorptance returns 0.0 photon shares (no NaN)
-        f_chl_ph_z, f_car_ph_z = photon_shares_recipe([0.0, 0.0], (chlorophyll = [0.0, 0.0], carotenoids = [0.0, 0.0]), edges_broad, band_broad, w_broad)
+        f_chl_ph_z, f_car_ph_z = photon_shares_recipe(
+            [0.0, 0.0], (chlorophyll = [0.0, 0.0], carotenoids = [0.0, 0.0]), edges_broad,
+            band_broad, w_broad,
+        )
         @test iszero(only(f_chl_ph_z)) && iszero(only(f_car_ph_z))
 
         # Realistic PROSPECT leaf across PAR 400–700 nm
         leaf_ph = LeafProspectProProperties()
-        edges_ph, α_ph = wavelength_to_wavenumber(400.0:1.0:2500.0, prospect_budget(leaf_ph, opt64).absorptance)
+        edges_ph, α_ph = wavelength_to_wavenumber(
+            400.0:1.0:2500.0, prospect_budget(leaf_ph, opt64).absorptance,
+        )
         sh_ph = leaf_pigment_shares(leaf_ph, edges_ph)
         par_400_700 = [1.0e7 / 700.0; 1.0e7 / 400.0;;]
         f_chl_par, f_car_par = photon_shares_recipe(α_ph, sh_ph, edges_ph, par_400_700, sol_vis)
@@ -996,16 +1136,23 @@ end
             par_b = FT[1500; 4500;;]
             dest = zeros(FT, size(bands, 2))
             w_dest = zeros(FT, 3)
-            tw = TabulatedWeight(collect(FT(1500):FT(15):FT(4500)), fill(FT(1.3), length(FT(1500):FT(15):FT(4500)) - 1))
+            tw = TabulatedWeight(
+                collect(FT(1500):FT(15):FT(4500)),
+                fill(FT(1.3), length(FT(1500):FT(15):FT(4500)) - 1),
+            )
 
             for wt in (FlatWeight(), PlanckWeight(FT(300)), tw)
                 ret = @inferred band_average!(dest, vals, edges, bands, wt)
                 @test ret === dest
                 @test check_band_average_zero_alloc!(dest, vals, edges, bands, wt) == 0
 
-                ret_sub = @inferred band_average!(w_dest, vals, edges, sub_b, wt; parent_band = par_b)
+                ret_sub = @inferred band_average!(
+                    w_dest, vals, edges, sub_b, wt; parent_band = par_b,
+                )
                 @test ret_sub === w_dest
-                @test check_band_average_zero_alloc!(w_dest, vals, edges, sub_b, wt; parent_band = par_b) == 0
+                @test check_band_average_zero_alloc!(
+                    w_dest, vals, edges, sub_b, wt; parent_band = par_b,
+                ) == 0
 
                 sh_ret = @inferred subband_weights!(w_dest, sub_b, par_b, wt)
                 @test sh_ret === w_dest
@@ -1024,7 +1171,9 @@ end
             res_gen = band_average(vals_z, edges_z, bands_o, tw)
             @test axes(res_gen) == (axes(bands_o, 2),)
             @test collect(res_gen) == res_ref
-            @test band_average(@view(vals[1:end]), @view(edges[1:end]), @view(bands[:, :]), PlanckWeight(FT(300))) ==
+            @test band_average(
+                @view(vals[1:end]), @view(edges[1:end]), @view(bands[:, :]), PlanckWeight(FT(300)),
+            ) ==
                   band_average(vals, edges, bands, PlanckWeight(FT(300)))
         end
 
@@ -1033,7 +1182,10 @@ end
             (FlatWeight(), FlatWeight()),
             (PlanckWeight(300.0), PlanckWeight(300.0f0)),
             (TabulatedWeight([0.0, 200.0], [0.0]), TabulatedWeight([-0.0, 200.0], [-0.0])),
-            (TabulatedLeaf([0.0, 200.0], [0.2], [0.0]), TabulatedLeaf([-0.0, 200.0], [0.2], [-0.0])),
+            (
+                TabulatedLeaf([0.0, 200.0], [0.2], [0.0]),
+                TabulatedLeaf([-0.0, 200.0], [0.2], [-0.0]),
+            ),
             (ConstantLeaf(0.04, 0.0), ConstantLeaf(0.04, -0.0)),
             (ConstantLeaf(0.25, 0.0), ConstantLeaf(0.25f0, -0.0f0)),
             (CompositeLeaf(ConstantLeaf(0.25, 0.0)), CompositeLeaf(ConstantLeaf(0.25f0, -0.0f0))),
@@ -1065,10 +1217,13 @@ end
 
         edges_wien_ad = [12000.0, 15000.0, 18000.0]
         vals_wien_ad = [0.10, 0.40]
-        f_T_wien(T) = only(band_average(vals_wien_ad, edges_wien_ad, [12000.0; 18000.0;;], PlanckWeight(T)))
+        f_T_wien(T) =
+            only(band_average(vals_wien_ad, edges_wien_ad, [12000.0; 18000.0;;], PlanckWeight(T)))
         d_T_wien = ForwardDiff.derivative(f_T_wien, 300.0)
         @test isfinite(d_T_wien) && d_T_wien > 0.0
-        @test isapprox(d_T_wien, (f_T_wien(300.0 + 1e-3) - f_T_wien(300.0 - 1e-3)) / 2e-3; rtol = 1e-6)
+        @test isapprox(
+            d_T_wien, (f_T_wien(300.0 + 1e-3) - f_T_wien(300.0 - 1e-3)) / 2e-3; rtol = 1e-6,
+        )
 
         # ForwardDiff at exact TabulatedWeight & fine-bin knot boundaries: verify BOTH value AND non-zero tangent!
         tw_knot = TabulatedWeight([1000.0, 1400.0, 2000.0], [1.0, 3.0])
@@ -1081,17 +1236,25 @@ end
         # Analytic left-derivative at hi = 2000: (2.4*2000 - 1300*3.0) / 2000^2 = 900 / 4e6 = 2.25e-4,
         # so with Dual step -1.0, partial == -2.25e-4 (non-zero; fails if endpoint tangent is dropped!)
         @test isapprox(ForwardDiff.partials(got_dual, 1), -2.25e-4; rtol = 1e-13)
-        @test isapprox(ForwardDiff.partials(got_dual, 1), (f_hi_tw(2000.0 - 1e-6) - f_hi_tw(2000.0)) / 1e-6; rtol = 1e-5)
+        @test isapprox(
+            ForwardDiff.partials(got_dual, 1), (f_hi_tw(2000.0 - 1e-6) - f_hi_tw(2000.0)) / 1e-6;
+            rtol = 1e-5,
+        )
 
         f_lo_tw(lo) = only(band_average(vals_k, edges_k, [lo; 1800.0;;], tw_knot))
         d_lo = ForwardDiff.Dual(1000.0, 1.0)
         got_dual_lo = f_lo_tw(d_lo)
         @test ForwardDiff.value(got_dual_lo) ≈ f_lo_tw(1000.0)
         @test ForwardDiff.partials(got_dual_lo, 1) > 0.0
-        @test isapprox(ForwardDiff.partials(got_dual_lo, 1), (f_lo_tw(1000.0 + 1e-6) - f_lo_tw(1000.0)) / 1e-6; rtol = 1e-5)
+        @test isapprox(
+            ForwardDiff.partials(got_dual_lo, 1), (f_lo_tw(1000.0 + 1e-6) - f_lo_tw(1000.0)) / 1e-6;
+            rtol = 1e-5,
+        )
 
         f_lo_knot(lo) = only(band_average(vals_k, edges_k, [lo; 1800.0;;], FlatWeight()))
         d_lo_knot = ForwardDiff.derivative(f_lo_knot, 1000.0)
-        @test isapprox(d_lo_knot, (f_lo_knot(1000.0 + 1e-6) - f_lo_knot(1000.0)) / 1e-6; rtol = 1e-5)
+        @test isapprox(
+            d_lo_knot, (f_lo_knot(1000.0 + 1e-6) - f_lo_knot(1000.0)) / 1e-6; rtol = 1e-5,
+        )
     end
 end

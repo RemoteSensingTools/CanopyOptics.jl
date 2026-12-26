@@ -35,7 +35,9 @@ function synthetic_emission_sources(::Type{FT}) where {FT}
         DorsiventralBirthProfile(FT(0.7), FT(0.3), a, one(FT), FT(0.1), a / 2, one(FT), FT(0.3))
         for a in FT[3, 1.5, 0.8, 0.2, 0]
     ]
-    return (; emission, excitation, first, second, third, regular, regular_birth, layered, layered_birth)
+    return (;
+        emission, excitation, first, second, third, regular, regular_birth, layered, layered_birth,
+    )
 end
 
 # Independent explicit accumulation: scalar fates per element, BigFloat sums.
@@ -77,9 +79,17 @@ end
         @test all(x -> x isa Matrix{FT} && size(x) == size(p1), ops1)
         # Both accepted fate forms give identical operators.
         @test emission_operators(p2, fates2_nt) == ops2
-        @test emission_operators(p1, map(k -> getproperty.(fates1, k), (front = :front, back = :back, reabsorbed = :reabsorbed))) == ops1
+        @test emission_operators(
+            p1,
+            map(
+                k -> getproperty.(fates1, k),
+                (front = :front, back = :back, reabsorbed = :reabsorbed),
+            ),
+        ) == ops1
         # Element definition M = p .* fate, checked with independent scalar loops.
-        for (p, ops, escape, birth) in ((p1, ops1, s.regular, s.regular_birth), (p2, ops2, s.layered, s.layered_birth))
+        for (p, ops, escape, birth) in (
+            (p1, ops1, s.regular, s.regular_birth), (p2, ops2, s.layered, s.layered_birth),
+        )
             for e in axes(p, 2), m in axes(p, 1)
                 fate = leaf_emission_fates(escape[m], birth[e])
                 @test ops.front[m, e] === p[m, e] * fate.front
@@ -96,8 +106,9 @@ end
             @test all(abs.(residual) .<= 16eps(FT))
             @test all(iszero, residual[dark])
             for e in axes(p, 2)
-                column = sum(BigFloat, ops.front[:, e]) + sum(BigFloat, ops.back[:, e]) +
-                         sum(BigFloat, ops.reabsorbed[:, e])
+                column =
+                    sum(BigFloat, ops.front[:, e]) + sum(BigFloat, ops.back[:, e]) +
+                    sum(BigFloat, ops.reabsorbed[:, e])
                 @test column ≈ (dark[e] ? 0 : 1) atol = 16eps(FT)
                 dark[e] && @test all(x -> iszero(x[:, e]), ops)
             end
@@ -130,9 +141,9 @@ end
         dark_of(p) = iszero.(vec(sum(p; dims = 1)))
         @test dark_of(p1) == dark1 && dark_of(p2) == dark2
         unmasked = (psii = yields.psii .* getproperty.(allocated, :psii),
-                    psi = yields.psi .* getproperty.(allocated, :psi))
+            psi = yields.psi .* getproperty.(allocated, :psi))
         produced = (psii = ifelse.(dark1, zero(FT), unmasked.psii),
-                    psi = ifelse.(dark2, zero(FT), unmasked.psi))
+            psi = ifelse.(dark2, zero(FT), unmasked.psi))
         @test all(iszero, produced.psii[dark_of(p1)]) && all(iszero, produced.psi[dark_of(p2)])
         reference1 = accumulated_faces(p1, s.regular, s.regular_birth, produced.psii)
         reference2 = accumulated_faces(p2, s.layered, s.layered_birth, produced.psi)
@@ -144,7 +155,8 @@ end
         # Closure against ALL produced photons, for each source and combined, from the
         # independent accumulation and from the operators themselves.
         outcome(ref) = sum(sum(BigFloat, getproperty(ref, f)) for f in (:front, :back, :reabsorbed))
-        applied(ops, q) = sum(sum(BigFloat, getproperty(ops, f) * q) for f in (:front, :back, :reabsorbed))
+        applied(ops, q) =
+            sum(sum(BigFloat, getproperty(ops, f) * q) for f in (:front, :back, :reabsorbed))
         @test outcome(reference1) ≈ sum(BigFloat, produced.psii) rtol = 16eps(FT)
         @test outcome(reference2) ≈ sum(BigFloat, produced.psi) rtol = 16eps(FT)
         @test applied(ops1, produced.psii) ≈ sum(BigFloat, produced.psii) rtol = 32eps(FT)
@@ -198,7 +210,9 @@ end
             p2, (front = fates2.front, back = other.(fates2.back), reabsorbed = fates2.reabsorbed))
         @test_throws ArgumentError emission_operators(
             p2, (front = fates2.front, back = fates2.back, absorbed = fates2.reabsorbed))
-        @test_throws ArgumentError emission_operators(p2, (front = fates2.front, back = fates2.back))
+        @test_throws ArgumentError emission_operators(
+            p2, (front = fates2.front, back = fates2.back),
+        )
         @test_throws ArgumentError emission_operators(p2, fates2.front)
         @test_throws ArgumentError emission_operators(round.(Int, p1), fates1)
         @test_throws DimensionMismatch emission_closure_residual(ops1, p1[:, 1:4])
@@ -248,15 +262,23 @@ end
         src = synthetic_emission_sources(FT)
         p = conditional_matrix(src.first, StrictStokes(), src.excitation)
         fates = leaf_emission_fates.(reshape(src.regular, :, 1), reshape(src.regular_birth, 1, :))
-        hand = map(field -> p .* getproperty.(fates, field), (front = :front, back = :back, reabsorbed = :reabsorbed))
+        hand = map(
+            field -> p .* getproperty.(fates, field),
+            (front = :front, back = :back, reabsorbed = :reabsorbed),
+        )
         ops = emission_operators(p, fates)
         @test ops == hand
         coefficients = (chlorophyll = FT(0.6), carotenoids = FT(0.3), water = FT(0.1))
         absorbed = FT[100, 250, 400, 60, 30]
         antenna = antenna_excitation.(Ref(CarotenoidAntenna(FT(0.7))),
-                                      partition_absorption.(Ref(HomogeneousAbsorption()), absorbed, Ref(coefficients)))
+            partition_absorption.(
+                Ref(HomogeneousAbsorption()), absorbed, Ref(coefficients),
+            ))
         q2 = FT(0.03) .* photosystem_excitation.(antenna, FT(0.55))
-        q2_joint = FT(0.03) .* [allocate_excitation(a, (psii = FT(0.55),)).sinks.psii for a in antenna]
+        q2_joint =
+            FT(0.03) .* [allocate_excitation(
+                a, (psii = FT(0.55),),
+            ).sinks.psii for a in antenna]
         @test q2_joint == q2
         # Contract: no production in this source's dark excitation column (800 nm).
         dark = iszero.(vec(sum(p; dims = 1)))
@@ -266,8 +288,9 @@ end
         for face in (:front, :back, :reabsorbed)
             observed = band_signal(band, getproperty(ops, face), q2)
             @test observed === dot(band, getproperty(hand, face) * q2)
-            reference = sum(BigFloat(band[m]) * BigFloat(getproperty(hand, face)[m, e]) * BigFloat(q2[e])
-                            for m in eachindex(band), e in eachindex(q2))
+            reference =
+                sum(BigFloat(band[m]) * BigFloat(getproperty(hand, face)[m, e]) * BigFloat(q2[e])
+                    for m in eachindex(band), e in eachindex(q2))
             @test observed ≈ FT(reference) rtol = 16eps(FT)
         end
     end

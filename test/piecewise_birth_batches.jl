@@ -14,7 +14,7 @@ function piecewise_plate_reference(weights, b, t)
         iszero(b) && return (front = BigFloat(1) / 2, back = BigFloat(1) / 2, reabsorbed = zero(b))
         first_front = zero(b)
         first_back = zero(b)
-        for k = 1:N
+        for k in 1:N
             z0, z1 = BigFloat(k - 1) / N, BigFloat(k) / N
             first_front += w[k] * (exp(-b * z0) - exp(-b * z1)) / (2b * (z1 - z0))
             first_back += w[k] * (exp(-b * (1 - z1)) - exp(-b * (1 - z0))) / (2b * (z1 - z0))
@@ -34,7 +34,9 @@ end
 # shared reflection closure divided by about t (the exponential path has it too).
 function piecewise_tolerance(reference, b::FT, t::FT, N, field) where {FT}
     u = nextfloat(zero(FT))
-    closure = field === :reabsorbed && b < floatmin(FT) && one(FT) - t != one(FT) ? u / (2t) : zero(FT)
+    closure =
+        field === :reabsorbed && b < floatmin(FT) &&
+        one(FT) - t != one(FT) ? u / (2t) : zero(FT)
     return 8 * (1 + b) * eps(FT) * abs(reference) + (N + 3) * u + closure
 end
 piecewise_close(value::FT, reference, b::FT, t::FT, N, field) where {FT} =
@@ -42,7 +44,7 @@ piecewise_close(value::FT, reference, b::FT, t::FT, N, field) where {FT} =
 
 function piecewise_birth_batch_cases(::Type{FT}) where {FT}
     escapes = RegularPlateEscape{FT}[]
-    births = PiecewiseUniformBirthProfile{4,FT}[]
+    births = PiecewiseUniformBirthProfile{4, FT}[]
     weight_sets = (
         FT.((1, 1, 1, 1)),
         FT.((4, 3, 2, 1)),
@@ -106,7 +108,7 @@ function check_piecewise_birth_batches(to_device, synchronize)
             end
         end
         # One thousand layers on the device, against the 2048-bit closed form.
-        many = [PiecewiseUniformBirthProfile(ntuple(k -> FT(1 + (k % 7)), 1000)) for _ = 1:4]
+        many = [PiecewiseUniformBirthProfile(ntuple(k -> FT(1 + (k % 7)), 1000)) for _ in 1:4]
         many_escapes = [RegularPlateEscape(b, FT(0.6)) for b in FT.((1e-12, 0.01, 1, 30))]
         result = Array(leaf_emission_fates.(to_device(many_escapes), to_device(many)))
         synchronize()
@@ -115,7 +117,7 @@ function check_piecewise_birth_batches(to_device, synchronize)
             @test isapprox(sum(values(result[i])), one(FT); atol = 4eps(FT), rtol = 0)
             for field in (:front, :back, :reabsorbed)
                 @test piecewise_close(getproperty(result[i], field), getproperty(ref, field),
-                                      escape.emission_depth, FT(0.6), 1000, field)
+                    escape.emission_depth, FT(0.6), 1000, field)
             end
         end
         # Layer fractions of exponential profiles broadcast over a device array.
@@ -126,8 +128,10 @@ function check_piecewise_birth_batches(to_device, synchronize)
         fractions = Array(birth_layer_fractions.(to_device(exponential), Ref(Val(4))))
         synchronize()
         for (k, p) in enumerate(exponential)
-            @test fractions[k] isa NTuple{4,FT}
-            @test all(isapprox.(fractions[k], birth_layer_fractions(p, Val(4)); rtol = 4eps(FT), atol = 0))
+            @test fractions[k] isa NTuple{4, FT}
+            @test all(isapprox.(
+                fractions[k], birth_layer_fractions(p, Val(4)); rtol = 4eps(FT), atol = 0,
+            ))
             @test isapprox(sum(fractions[k]), one(FT); atol = 4eps(FT), rtol = 0)
         end
     end

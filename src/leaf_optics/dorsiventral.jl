@@ -2,7 +2,7 @@
 # Every operator tracks direct zone absorptance (palisade & spongy) without
 # 1 - R - T subtraction, preserving conservation into the k -> 0 limit.
 
-struct _TwoSidedTwoZoneLayer{FT<:Real}
+struct _TwoSidedTwoZoneLayer{FT <: Real}
     t_dn::FT
     r_top::FT
     a1_dn::FT
@@ -13,7 +13,9 @@ struct _TwoSidedTwoZoneLayer{FT<:Real}
     a2_up::FT
 end
 
-@inline function _star_two_zone(L1::_TwoSidedTwoZoneLayer{FT}, L2::_TwoSidedTwoZoneLayer{FT}) where {FT<:Real}
+@inline function _star_two_zone(
+    L1::_TwoSidedTwoZoneLayer{FT}, L2::_TwoSidedTwoZoneLayer{FT},
+) where {FT <: Real}
     c = one(FT) - L1.r_bot * L2.r_top
     inv_c = inv(c)
 
@@ -45,7 +47,7 @@ excluding first-surface `1 - t_in` reflection).
     t_bot_in::FT,
     t_bot_out::FT,
     zone::Int,
-) where {FT<:Real}
+) where {FT <: Real}
     att = prospect_internal_attenuation(k)
     τ, a = att.transmission, att.absorptance
     r_top_ext = one(FT) - t_top_in
@@ -92,7 +94,7 @@ preserving smoothness across all `N >= 1` (`N = 1.0`, `1.4`, `3.0`).
     t_ext::FT,
     t_top_out::FT,
     nr::FT,
-) where {FT<:Real}
+) where {FT <: Real}
     t_hem_surf = t_top_out * (nr * nr)
     p_sym, _, _ = _single_bounded_plate(k_unit, t_hem_surf, t_top_out, t_hem_surf, t_top_out, 1)
     p_top, r_vol_top, _ = _single_bounded_plate(k_unit, t_ext, t_top_out, t_hem_surf, t_top_out, 1)
@@ -105,7 +107,8 @@ preserving smoothness across all `N >= 1` (`N = 1.0`, `1.4`, `3.0`).
     r_vol_coupled = p_top.t_dn * rem.reflectance * p_top.t_up * inv_c
     reflectance_volume = r_vol_top + r_vol_coupled
     reflectance = (one(FT) - t_ext) + reflectance_volume
-    absorptance = p_top.a1_dn + p_top.t_dn * (rem.absorptance + rem.reflectance * p_top.a1_up) * inv_c
+    absorptance =
+        p_top.a1_dn + p_top.t_dn * (rem.absorptance + rem.reflectance * p_top.a1_up) * inv_c
     return (; transmission, reflectance, absorptance, reflectance_volume)
 end
 
@@ -114,7 +117,7 @@ end
     r_med_dn::FT, t_med_dn::FT, a_med_dn::FT,
     r_med_up::FT, t_med_up::FT, a_med_up::FT,
     r_bot_int::FT, t_bot_out::FT,
-) where {FT<:Real}
+) where {FT <: Real}
     z = zero(FT)
     I_top = _TwoSidedTwoZoneLayer{FT}(t_top_in, r_top_ext, z, z, t_top_out, r_top_int, z, z)
     M = _TwoSidedTwoZoneLayer{FT}(t_med_dn, r_med_dn, a_med_dn, z, t_med_up, r_med_up, a_med_up, z)
@@ -128,7 +131,7 @@ end
     )
 end
 
-@inline function _sublayer_chord_split(k1::FT, k2::FT) where {FT<:Real}
+@inline function _sublayer_chord_split(k1::FT, k2::FT) where {FT <: Real}
     BFT = _leaf_base_float(FT)
     k12 = k1 + k2
     att1 = prospect_internal_attenuation(k1)
@@ -136,7 +139,9 @@ end
     a1 = att1.absorptance
     # Avoid 1 - 1 subtraction when k1 > 1: a12 - a1 == τ1 - τ12, while preserving
     # ForwardDiff tangents at k2 == 0 (where diff == 0 with positive Dual derivative)
-    diff = prospect_primal(k1) > one(BFT) ? (att1.transmission - att12.transmission) : (att12.absorptance - a1)
+    diff =
+        prospect_primal(k1) > one(BFT) ? (att1.transmission - att12.transmission) :
+        (att12.absorptance - a1)
     a2_rem = prospect_primal(diff) < zero(BFT) ? zero(FT) : diff
     return att12.transmission, a1, a2_rem
 end
@@ -146,7 +151,7 @@ end
     k_spo::FT,
     s_ad,
     s_ab,
-) where {FT<:Real}
+) where {FT <: Real}
     τ_12, a1_dn, a2_dn = _sublayer_chord_split(k_pal, k_spo)
     _, a2_up, a1_up = _sublayer_chord_split(k_spo, k_pal)
     a_tot = a1_dn + a2_dn
@@ -154,7 +159,8 @@ end
 
     r_ad_int = s_ad.r_int_diffuse
     r_ab_int = s_ab.r_int_diffuse
-    d = (s_ad.t_int_diffuse + s_ab.t_int_diffuse * r_ad_int) +
+    d =
+        (s_ad.t_int_diffuse + s_ab.t_int_diffuse * r_ad_int) +
         r_ad_int * r_ab_int * a_tot * (two - a_tot)
     inv_d = inv(d)
 
@@ -210,7 +216,7 @@ without an artificial internal air gap or ``(2 E_3(k/2))^2`` chord-splitting err
     hemispherical::Bool = false,
     n_surface_adaxial::Real = nr_in,
     n_surface_abaxial::Real = nr_in,
-) where {FT1<:Real,FT2<:Real,FT3<:Real,FTS1<:Real,FTS2<:Real}
+) where {FT1 <: Real, FT2 <: Real, FT3 <: Real, FTS1 <: Real, FTS2 <: Real}
     FT = float(promote_type(
         FT1, FT2, FT3, FTS1, FTS2,
         typeof(μ_ad), typeof(μ_ab),
@@ -220,8 +226,12 @@ without an artificial internal air gap or ``(2 E_3(k/2))^2`` chord-splitting err
     k_spo = FT(k_spo_in)
     nr = FT(nr_in)
 
-    s_ad = surface_interface_optics(surf_ad, FT(μ_ad), nr; hemispherical, n_surface = FT(n_surface_adaxial))
-    s_ab = surface_interface_optics(surf_ab, FT(μ_ab), nr; hemispherical, n_surface = FT(n_surface_abaxial))
+    s_ad = surface_interface_optics(
+        surf_ad, FT(μ_ad), nr; hemispherical, n_surface = FT(n_surface_adaxial),
+    )
+    s_ab = surface_interface_optics(
+        surf_ab, FT(μ_ab), nr; hemispherical, n_surface = FT(n_surface_abaxial),
+    )
     return _single_slab_dorsiventral_from_surfaces(k_pal, k_spo, s_ad, s_ab)
 end
 
@@ -233,7 +243,7 @@ end
     nr::FT,
     s_ad,
     s_ab,
-) where {FT<:Real}
+) where {FT <: Real}
     t12_int = calctav_smooth(FT(90), nr)
     t21_int = t12_int / (nr * nr)
     z = zero(FT)
@@ -246,7 +256,9 @@ end
     P_pal_int, _, _ = _single_bounded_plate(
         k_pal_unit, t12_int, t21_int, t12_int, t21_int, 1,
     )
-    rem_pal = prospect_plate_stack(P_pal_int.r_top, P_pal_int.t_dn, P_pal_int.a1_dn, N_pal - one(FT))
+    rem_pal = prospect_plate_stack(
+        P_pal_int.r_top, P_pal_int.t_dn, P_pal_int.a1_dn, N_pal - one(FT),
+    )
     L_pal_rem = _TwoSidedTwoZoneLayer{FT}(
         rem_pal.transmission, rem_pal.reflectance, rem_pal.absorptance, z,
         rem_pal.transmission, rem_pal.reflectance, rem_pal.absorptance, z,
@@ -256,7 +268,9 @@ end
     P_spo_int, _, _ = _single_bounded_plate(
         k_spo_unit, t12_int, t21_int, t12_int, t21_int, 2,
     )
-    rem_spo = prospect_plate_stack(P_spo_int.r_top, P_spo_int.t_dn, P_spo_int.a2_dn, N_spo - one(FT))
+    rem_spo = prospect_plate_stack(
+        P_spo_int.r_top, P_spo_int.t_dn, P_spo_int.a2_dn, N_spo - one(FT),
+    )
     L_spo_rem = _TwoSidedTwoZoneLayer{FT}(
         rem_spo.transmission, rem_spo.reflectance, z, rem_spo.absorptance,
         rem_spo.transmission, rem_spo.reflectance, z, rem_spo.absorptance,
@@ -311,13 +325,15 @@ end
     hemispherical::Bool,
     n_surf_ad::FT = nr,
     n_surf_ab::FT = nr,
-) where {FT<:Real}
+) where {FT <: Real}
     s_ad = surface_interface_optics(surf_ad, μ_ad, nr; hemispherical, n_surface = n_surf_ad)
     s_ab = surface_interface_optics(surf_ab, μ_ab, nr; hemispherical, n_surface = n_surf_ab)
-    return _two_zone_dorsiventral_from_surfaces(k_pal_unit, N_pal, k_spo_unit, N_spo, nr, s_ad, s_ab)
+    return _two_zone_dorsiventral_from_surfaces(
+        k_pal_unit, N_pal, k_spo_unit, N_spo, nr, s_ad, s_ab,
+    )
 end
 
-@inline function _blend_dorsiventral_face(f1, f2, w1::FT, w2::FT) where {FT<:Real}
+@inline function _blend_dorsiventral_face(f1, f2, w1::FT, w2::FT) where {FT <: Real}
     ap = w1 * f1.absorptance_palisade + w2 * f2.absorptance_palisade
     as = w1 * f1.absorptance_spongy + w2 * f2.absorptance_spongy
     return (;
@@ -330,7 +346,7 @@ end
     )
 end
 
-@inline function _blend_dorsiventral_result(res1, res2, α::FT) where {FT<:Real}
+@inline function _blend_dorsiventral_result(res1, res2, α::FT) where {FT <: Real}
     w1 = one(FT) - α
     w2 = α
     return (;
@@ -377,10 +393,10 @@ See [`dorsiventral_from_traits`](@ref) to construct a dorsiventral leaf smoothly
 from whole-leaf traits across all ``N_{\mathrm{tot}} \ge 1``.
 """
 struct DorsiventralLeafProperties{
-    LP<:AbstractLeafProperties,
-    LS<:AbstractLeafProperties,
-    SAd<:AbstractLeafSurface,
-    SAb<:AbstractLeafSurface,
+    LP <: AbstractLeafProperties,
+    LS <: AbstractLeafProperties,
+    SAd <: AbstractLeafSurface,
+    SAb <: AbstractLeafSurface,
 } <: AbstractLeafProperties
     palisade::LP
     spongy::LS
@@ -395,19 +411,20 @@ struct DorsiventralLeafProperties{
         surface_abaxial::SAb = ConeSurface(one(_leaf_base_float(typeof(spongy.N))) * 40),
         single_slab::Bool = false,
     ) where {
-        LP<:Union{LeafProspectProProperties,LeafMultiPigmentProperties},
-        LS<:Union{LeafProspectProProperties,LeafMultiPigmentProperties},
-        SAd<:AbstractLeafSurface,
-        SAb<:AbstractLeafSurface,
+        LP <: Union{LeafProspectProProperties, LeafMultiPigmentProperties},
+        LS <: Union{LeafProspectProProperties, LeafMultiPigmentProperties},
+        SAd <: AbstractLeafSurface,
+        SAb <: AbstractLeafSurface,
     }
         np = prospect_primal(palisade.N)
         ns = prospect_primal(spongy.N)
         if !single_slab
             n_sum = np + ns
             valid_ge2 = isfinite(np) && np >= one(np) && isfinite(ns) && ns >= one(ns)
-            valid_sub2 = isfinite(np) && zero(np) < np <= one(np) &&
-                         isfinite(ns) && zero(ns) < ns <= one(ns) &&
-                         one(n_sum) <= n_sum < (one(n_sum) + one(n_sum))
+            valid_sub2 =
+                isfinite(np) && zero(np) < np <= one(np) &&
+                isfinite(ns) && zero(ns) < ns <= one(ns) &&
+                one(n_sum) <= n_sum < (one(n_sum) + one(n_sum))
             (valid_ge2 || valid_sub2) || throw(ArgumentError(
                 "Two-zone DorsiventralLeafProperties requires either (N_pal >= 1 and N_spo >= 1) or (0 < N_pal, N_spo <= 1 with 1 <= N_pal + N_spo < 2), or single_slab = true",
             ))
@@ -415,7 +432,13 @@ struct DorsiventralLeafProperties{
             (isfinite(np) && np > zero(np) && isfinite(ns) && ns > zero(ns)) ||
                 throw(ArgumentError("single_slab DorsiventralLeafProperties requires finite positive N"))
         end
-        return new{LP,LS,SAd,SAb}(palisade, spongy, surface_adaxial, surface_abaxial, single_slab)
+        return new{LP, LS, SAd, SAb}(
+            palisade,
+            spongy,
+            surface_adaxial,
+            surface_abaxial,
+            single_slab,
+        )
     end
 end
 
@@ -447,16 +470,17 @@ over all continuous total plate counts ``N_{\mathrm{tot}} \ge 1``:
   ```
 """
 function dorsiventral_from_traits(
-    whole_leaf::Union{LeafProspectProProperties{FTL},LeafMultiPigmentProperties{FTL}};
+    whole_leaf::Union{LeafProspectProProperties{FTL}, LeafMultiPigmentProperties{FTL}};
     N_tot::Real = whole_leaf.N,
     mesophyll_fraction_palisade::Real = _leaf_base_float(FTL)(0.45),
     pigment_fraction_palisade::Real = _leaf_base_float(FTL)(0.75),
     surface_adaxial::AbstractLeafSurface = ConeSurface(one(_leaf_base_float(FTL)) * 40),
     surface_abaxial::AbstractLeafSurface = ConeSurface(one(_leaf_base_float(FTL)) * 40),
     single_slab::Bool = false,
-) where {FTL<:Real}
+) where {FTL <: Real}
     FT = float(promote_type(
-        FTL, typeof(N_tot), typeof(mesophyll_fraction_palisade), typeof(pigment_fraction_palisade),
+        FTL, typeof(N_tot), typeof(mesophyll_fraction_palisade),
+        typeof(pigment_fraction_palisade),
     ))
     BFT = _leaf_base_float(FT)
     nt = FT(N_tot)
@@ -552,9 +576,9 @@ distinct adaxial and abaxial dielectric surfaces ([`ConeSurface`](@ref) or
 [`RoughDielectricSurface`](@ref)).
 """
 struct AsymmetricSurfaceLeafProperties{
-    L<:Union{LeafProspectProProperties,LeafMultiPigmentProperties},
-    SAd<:AbstractLeafSurface,
-    SAb<:AbstractLeafSurface,
+    L <: Union{LeafProspectProProperties, LeafMultiPigmentProperties},
+    SAd <: AbstractLeafSurface,
+    SAb <: AbstractLeafSurface,
 } <: AbstractLeafProperties
     leaf::L
     surface_adaxial::SAd
@@ -565,19 +589,19 @@ struct AsymmetricSurfaceLeafProperties{
         surface_adaxial::SAd,
         surface_abaxial::SAb,
     ) where {
-        L<:Union{LeafProspectProProperties,LeafMultiPigmentProperties},
-        SAd<:AbstractLeafSurface,
-        SAb<:AbstractLeafSurface,
+        L <: Union{LeafProspectProProperties, LeafMultiPigmentProperties},
+        SAd <: AbstractLeafSurface,
+        SAb <: AbstractLeafSurface,
     }
         nv = prospect_primal(leaf.N)
         isfinite(nv) && nv >= one(nv) ||
             throw(ArgumentError("AsymmetricSurfaceLeafProperties requires finite N >= 1"))
-        return new{L,SAd,SAb}(leaf, surface_adaxial, surface_abaxial)
+        return new{L, SAd, SAb}(leaf, surface_adaxial, surface_abaxial)
     end
 end
 
 function AsymmetricSurfaceLeafProperties(
-    leaf::Union{LeafProspectProProperties,LeafMultiPigmentProperties};
+    leaf::Union{LeafProspectProProperties, LeafMultiPigmentProperties};
     surface_adaxial::AbstractLeafSurface = ConeSurface(one(_leaf_base_float(typeof(leaf.N))) * 40),
     surface_abaxial::AbstractLeafSurface = ConeSurface(one(_leaf_base_float(typeof(leaf.N))) * 40),
 )
@@ -636,9 +660,9 @@ function dorsiventral_budget(
     μ_ad::Real = one(_leaf_base_float(eltype(optics.nᵣ))),
     μ_ab::Real = one(_leaf_base_float(eltype(optics.nᵣ))),
     hemispherical::Bool = false,
-    n_surface::Union{Nothing,AbstractVector{<:Real}} = nothing,
-    n_surface_adaxial::Union{Nothing,AbstractVector{<:Real}} = n_surface,
-    n_surface_abaxial::Union{Nothing,AbstractVector{<:Real}} = n_surface,
+    n_surface::Union{Nothing, AbstractVector{<:Real}} = nothing,
+    n_surface_adaxial::Union{Nothing, AbstractVector{<:Real}} = n_surface,
+    n_surface_abaxial::Union{Nothing, AbstractVector{<:Real}} = n_surface,
 )
     _validate_single_zone_leaf(leaf.palisade)
     _validate_single_zone_leaf(leaf.spongy)
@@ -665,10 +689,18 @@ function dorsiventral_budget(
             throw(ArgumentError("μ_ad and μ_ab must lie in (0, 1]"))
     end
 
-    T_ad = Vector{FT}(undef, nλ); R_ad = Vector{FT}(undef, nλ); A_ad = Vector{FT}(undef, nλ)
-    Ap_ad = Vector{FT}(undef, nλ); As_ad = Vector{FT}(undef, nλ); Rv_ad = Vector{FT}(undef, nλ)
-    T_ab = Vector{FT}(undef, nλ); R_ab = Vector{FT}(undef, nλ); A_ab = Vector{FT}(undef, nλ)
-    Ap_ab = Vector{FT}(undef, nλ); As_ab = Vector{FT}(undef, nλ); Rv_ab = Vector{FT}(undef, nλ)
+    T_ad = Vector{FT}(undef, nλ)
+    R_ad = Vector{FT}(undef, nλ)
+    A_ad = Vector{FT}(undef, nλ)
+    Ap_ad = Vector{FT}(undef, nλ)
+    As_ad = Vector{FT}(undef, nλ)
+    Rv_ad = Vector{FT}(undef, nλ)
+    T_ab = Vector{FT}(undef, nλ)
+    R_ab = Vector{FT}(undef, nλ)
+    A_ab = Vector{FT}(undef, nλ)
+    Ap_ab = Vector{FT}(undef, nλ)
+    As_ab = Vector{FT}(undef, nλ)
+    Rv_ab = Vector{FT}(undef, nλ)
 
     N_pal = FT(leaf.palisade.N)
     N_spo = FT(leaf.spongy.N)
@@ -687,8 +719,12 @@ function dorsiventral_budget(
         nr = FT(optics.nᵣ[idx])
         ns_ad = n_surface_adaxial === nothing ? nr : FT(n_surface_adaxial[ns_ad_off + idx])
         ns_ab = n_surface_abaxial === nothing ? nr : FT(n_surface_abaxial[ns_ab_off + idx])
-        s_ad = _eval_prepared_surface(leaf.surface_adaxial, prep_ad, μ_ad_ft, nr, ns_ad, hemispherical)
-        s_ab = _eval_prepared_surface(leaf.surface_abaxial, prep_ab, μ_ab_ft, nr, ns_ab, hemispherical)
+        s_ad = _eval_prepared_surface(
+            leaf.surface_adaxial, prep_ad, μ_ad_ft, nr, ns_ad, hemispherical,
+        )
+        s_ab = _eval_prepared_surface(
+            leaf.surface_abaxial, prep_ab, μ_ab_ft, nr, ns_ab, hemispherical,
+        )
         Kp = FT(K_pal_vec[idx])
         Ks = FT(K_spo_vec[idx])
 
@@ -696,7 +732,8 @@ function dorsiventral_budget(
             _single_slab_dorsiventral_from_surfaces(Kp, Ks, s_ad, s_ab)
         elseif sub_two
             bd_1 = _single_slab_dorsiventral_from_surfaces(Kp, Ks, s_ad, s_ab)
-            bd_2 = _two_zone_dorsiventral_from_surfaces(Kp, one(FT), Ks, one(FT), nr, s_ad, s_ab)
+            bd_2 =
+                _two_zone_dorsiventral_from_surfaces(Kp, one(FT), Ks, one(FT), nr, s_ad, s_ab)
             _blend_dorsiventral_result(bd_1, bd_2, N_tot - one(FT))
         else
             _two_zone_dorsiventral_from_surfaces(
@@ -704,10 +741,18 @@ function dorsiventral_budget(
             )
         end
         ad, ab = res.adaxial, res.abaxial
-        T_ad[idx] = ad.transmission; R_ad[idx] = ad.reflectance; A_ad[idx] = ad.absorptance
-        Ap_ad[idx] = ad.absorptance_palisade; As_ad[idx] = ad.absorptance_spongy; Rv_ad[idx] = ad.reflectance_volume
-        T_ab[idx] = ab.transmission; R_ab[idx] = ab.reflectance; A_ab[idx] = ab.absorptance
-        Ap_ab[idx] = ab.absorptance_palisade; As_ab[idx] = ab.absorptance_spongy; Rv_ab[idx] = ab.reflectance_volume
+        T_ad[idx] = ad.transmission
+        R_ad[idx] = ad.reflectance
+        A_ad[idx] = ad.absorptance
+        Ap_ad[idx] = ad.absorptance_palisade
+        As_ad[idx] = ad.absorptance_spongy
+        Rv_ad[idx] = ad.reflectance_volume
+        T_ab[idx] = ab.transmission
+        R_ab[idx] = ab.reflectance
+        A_ab[idx] = ab.absorptance
+        Ap_ab[idx] = ab.absorptance_palisade
+        As_ab[idx] = ab.absorptance_spongy
+        Rv_ab[idx] = ab.reflectance_volume
     end
 
     return (;
@@ -728,9 +773,9 @@ function dorsiventral_budget(
     μ_ad::Real = one(_leaf_base_float(eltype(optics.nᵣ))),
     μ_ab::Real = one(_leaf_base_float(eltype(optics.nᵣ))),
     hemispherical::Bool = false,
-    n_surface::Union{Nothing,AbstractVector{<:Real}} = nothing,
-    n_surface_adaxial::Union{Nothing,AbstractVector{<:Real}} = n_surface,
-    n_surface_abaxial::Union{Nothing,AbstractVector{<:Real}} = n_surface,
+    n_surface::Union{Nothing, AbstractVector{<:Real}} = nothing,
+    n_surface_adaxial::Union{Nothing, AbstractVector{<:Real}} = n_surface,
+    n_surface_abaxial::Union{Nothing, AbstractVector{<:Real}} = n_surface,
 )
     _validate_single_zone_leaf(asym.leaf)
     _validate_optics_arrays(optics)
@@ -762,8 +807,18 @@ function dorsiventral_budget(
     μ_ad_ft = FT(μ_ad)
     μ_ab_ft = FT(μ_ab)
 
-    T_ad = Vector{FT}(undef, nλ); R_ad = Vector{FT}(undef, nλ); A_ad = Vector{FT}(undef, nλ); Rv_ad = Vector{FT}(undef, nλ)
-    T_ab = Vector{FT}(undef, nλ); R_ab = Vector{FT}(undef, nλ); A_ab = Vector{FT}(undef, nλ); Rv_ab = Vector{FT}(undef, nλ)
+    T_ad = Vector{FT}(
+        undef, nλ,
+    )
+    R_ad = Vector{FT}(undef, nλ)
+    A_ad = Vector{FT}(undef, nλ)
+    Rv_ad = Vector{FT}(undef, nλ)
+    T_ab = Vector{FT}(
+        undef, nλ,
+    )
+    R_ab = Vector{FT}(undef, nλ)
+    A_ab = Vector{FT}(undef, nλ)
+    Rv_ab = Vector{FT}(undef, nλ)
 
     prep_ad = _prepare_surface_cheb(FT, asym.surface_adaxial, μ_ad_ft, hemispherical)
     prep_ab = _prepare_surface_cheb(FT, asym.surface_abaxial, μ_ab_ft, hemispherical)
@@ -774,28 +829,42 @@ function dorsiventral_budget(
         nr = FT(optics.nᵣ[idx])
         ns_ad = n_surface_adaxial === nothing ? nr : FT(n_surface_adaxial[ns_ad_off + idx])
         ns_ab = n_surface_abaxial === nothing ? nr : FT(n_surface_abaxial[ns_ab_off + idx])
-        s_ad = _eval_prepared_surface(asym.surface_adaxial, prep_ad, μ_ad_ft, nr, ns_ad, hemispherical)
-        s_ab = _eval_prepared_surface(asym.surface_abaxial, prep_ab, μ_ab_ft, nr, ns_ab, hemispherical)
+        s_ad = _eval_prepared_surface(
+            asym.surface_adaxial, prep_ad, μ_ad_ft, nr, ns_ad, hemispherical,
+        )
+        s_ab = _eval_prepared_surface(
+            asym.surface_abaxial, prep_ab, μ_ab_ft, nr, ns_ab, hemispherical,
+        )
         K = FT(K_tot[idx])
         res = if exact_one
             _single_slab_dorsiventral_from_surfaces(K * half, K * half, s_ad, s_ab)
         elseif sub_two
             bd_1 = _single_slab_dorsiventral_from_surfaces(K * half, K * half, s_ad, s_ab)
-            bd_2 = _two_zone_dorsiventral_from_surfaces(K * half, one(FT), K * half, one(FT), nr, s_ad, s_ab)
+            bd_2 = _two_zone_dorsiventral_from_surfaces(
+                K * half, one(FT), K * half, one(FT), nr, s_ad, s_ab,
+            )
             _blend_dorsiventral_result(bd_1, bd_2, N_ft - one(FT))
         else
             N_half = N_ft * half
             k_unit = K / N_ft
             _two_zone_dorsiventral_from_surfaces(k_unit, N_half, k_unit, N_half, nr, s_ad, s_ab)
         end
-        T_ad[idx] = res.adaxial.transmission; R_ad[idx] = res.adaxial.reflectance
-        A_ad[idx] = res.adaxial.absorptance; Rv_ad[idx] = res.adaxial.reflectance_volume
-        T_ab[idx] = res.abaxial.transmission; R_ab[idx] = res.abaxial.reflectance
-        A_ab[idx] = res.abaxial.absorptance; Rv_ab[idx] = res.abaxial.reflectance_volume
+        T_ad[idx] = res.adaxial.transmission
+        R_ad[idx] = res.adaxial.reflectance
+        A_ad[idx] = res.adaxial.absorptance
+        Rv_ad[idx] = res.adaxial.reflectance_volume
+        T_ab[idx] = res.abaxial.transmission
+        R_ab[idx] = res.abaxial.reflectance
+        A_ab[idx] = res.abaxial.absorptance
+        Rv_ab[idx] = res.abaxial.reflectance_volume
     end
 
     return (;
-        adaxial = (; transmission = T_ad, reflectance = R_ad, absorptance = A_ad, reflectance_volume = Rv_ad),
-        abaxial = (; transmission = T_ab, reflectance = R_ab, absorptance = A_ab, reflectance_volume = Rv_ab),
+        adaxial = (;
+            transmission = T_ad, reflectance = R_ad, absorptance = A_ad, reflectance_volume = Rv_ad,
+        ),
+        abaxial = (;
+            transmission = T_ab, reflectance = R_ab, absorptance = A_ab, reflectance_volume = Rv_ab,
+        ),
     )
 end

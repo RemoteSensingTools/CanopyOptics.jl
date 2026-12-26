@@ -22,7 +22,9 @@ using Unitful
             @test check_no_implicit_imports(CanopyOptics) === nothing
             # LazyArtifacts must be bound in CanopyOptics module scope so @artifact_str
             # can trigger on-demand artifact downloads on clean depots.
-            @test check_no_stale_explicit_imports(CanopyOptics; ignore = (:LazyArtifacts,)) === nothing
+            @test check_no_stale_explicit_imports(CanopyOptics; ignore = (
+                :LazyArtifacts,
+            )) === nothing
             @test check_all_explicit_imports_via_owners(CanopyOptics) === nothing
             @test check_all_qualified_accesses_via_owners(CanopyOptics) === nothing
             @test check_no_self_qualified_accesses(CanopyOptics) === nothing
@@ -59,9 +61,15 @@ using Unitful
         end
 
         # AD wrt material struct parameters
-        @test isfinite(ForwardDiff.derivative(s -> imag(dielectric(LiquidSaltWater(s), 285.0, 1.4)), 35.0))
-        @test isfinite(ForwardDiff.derivative(mv -> real(dielectric(SoilMW(0.4, 0.3, mv, 1.5), 290.0, 1.4)), 0.2))
-        @test isfinite(ForwardDiff.derivative(mg -> real(dielectric(LeafUlabyElRayes1987(mg, 0.02), 295.0, 5.0)), 0.6))
+        @test isfinite(ForwardDiff.derivative(
+            s -> imag(dielectric(LiquidSaltWater(s), 285.0, 1.4)), 35.0,
+        ))
+        @test isfinite(ForwardDiff.derivative(
+            mv -> real(dielectric(SoilMW(0.4, 0.3, mv, 1.5), 290.0, 1.4)), 0.2,
+        ))
+        @test isfinite(ForwardDiff.derivative(
+            mg -> real(dielectric(LeafUlabyElRayes1987(mg, 0.02), 295.0, 5.0)), 0.6,
+        ))
 
         # Concrete LeafDistribution & rectangular Γ
         lad = @inferred planophile_leaves(Float64)
@@ -69,7 +77,7 @@ using Unitful
         @inferred ((l) -> l.LD)(lad)
 
         μ16, _ = CanopyOptics.gauleg(16, 0.0, 1.0)
-        μ8, _  = CanopyOptics.gauleg(8, 0.0, 1.0)
+        μ8, _ = CanopyOptics.gauleg(8, 0.0, 1.0)
         g16 = @inferred G(μ16, lad)
         @test eltype(g16) === Float64
         Γ_rect = @inferred CanopyOptics.compute_lambertian_Γ(μ16, μ8, 0.42, 0.40, lad)
@@ -82,7 +90,9 @@ using Unitful
         dv_clamp = DirectionCosine(1.0 + 1e-15, 0.25)
         @test CanopyOptics._unit_sin_from_cos(dv_clamp.μ) == 0.0
         @test isfinite(dot(dv_clamp, DirectionCosine(0.5, 0.8)))
-        @test isfinite(ForwardDiff.derivative(μ -> dot(DirectionCosine(μ, 0.25), DirectionCosine(0.5, 0.8)), 0.75))
+        @test isfinite(ForwardDiff.derivative(
+            μ -> dot(DirectionCosine(μ, 0.25), DirectionCosine(0.5, 0.8)), 0.75,
+        ))
 
         # DirectionCosine constructors, direction_from_angles, and deprecations
         @test DirectionCosine(1, 0) === DirectionCosine{Float64}(1.0, 0.0)
@@ -109,14 +119,22 @@ using Unitful
         mp32 = MultiPigmentOpticalProperties{Float32}(bnds_short)
         @test mp32 isa MultiPigmentOpticalProperties{Float32}
         @test MultiPigmentOpticalProperties(bnds_short; FT = Float32) == mp32
-        @test (@test_deprecated createLeafOpticalStruct(bnds_short)) == LeafOpticalProperties(bnds_short)
-        @test (@test_deprecated createMultiPigmentOpticalStruct(bnds_short)) == MultiPigmentOpticalProperties(bnds_short)
+        @test (@test_deprecated createLeafOpticalStruct(bnds_short)) ==
+              LeafOpticalProperties(bnds_short)
+        @test (@test_deprecated createMultiPigmentOpticalStruct(bnds_short)) ==
+              MultiPigmentOpticalProperties(bnds_short)
         @test_throws ArgumentError LeafOpticalProperties(Float64[])
         @test_throws ArgumentError MultiPigmentOpticalProperties(Float64[])
         @test_throws ArgumentError load_wax_refractive_index(Float64[])
-        @test LeafProspectProProperties(2, 40.0, 10, 0.5, 0, 0.012, 0, 0.001, 0.009) isa LeafProspectProProperties{Float64}
-        @test LeafMultiPigmentProperties(2, 30.0, 10, 10, 0.5, 0, 0.012, 0, 0.001, 0.009) isa LeafMultiPigmentProperties{Float64}
-        @test LeafSIPProperties(40, 0, 0, 10.0, 0.5, 0, 0.012, 0.008, 0, 0, 600, 2765.0, 102.8) isa LeafSIPProperties{Float64}
+        @test LeafProspectProProperties(
+            2, 40.0, 10, 0.5, 0, 0.012, 0, 0.001, 0.009,
+        ) isa LeafProspectProProperties{Float64}
+        @test LeafMultiPigmentProperties(
+            2, 30.0, 10, 10, 0.5, 0, 0.012, 0, 0.001, 0.009,
+        ) isa LeafMultiPigmentProperties{Float64}
+        @test LeafSIPProperties(
+            40, 0, 0, 10.0, 0.5, 0, 0.012, 0.008, 0, 0, 600, 2765.0, 102.8,
+        ) isa LeafSIPProperties{Float64}
 
         # Mixed-precision DiscreteAngularNormalization{Float32} with Float64 / Dual BiLambertianCanopyScattering
         μ32, w32 = CanopyOptics.gauleg(6, 0.0f0, 1.0f0)
@@ -181,38 +199,65 @@ using Unitful
                 prepare_leaf_bsdf(
                     CoupledLeafBSDF(
                         dorsiventral_from_traits(
-                            LeafMultiPigmentProperties();
-                            surface_adaxial = RoughDielectricSurface(0.12, 1.0),
-                            surface_abaxial = RoughDielectricSurface(0.25, 1.0),
-                        ),
+                        LeafMultiPigmentProperties();
+                        surface_adaxial = RoughDielectricSurface(0.12, 1.0),
+                        surface_abaxial = RoughDielectricSurface(0.25, 1.0),
+                    ),
                     ),
                     MultiPigmentOpticalProperties(bnds),
                 ),
                 prepare_leaf_bsdf(
                     CoupledLeafBSDF(
                         dorsiventral_from_traits(
-                            LeafMultiPigmentProperties();
-                            surface_adaxial = RoughDielectricSurface(0.12, 1.0),
-                            surface_abaxial = RoughDielectricSurface(0.25, 1.0),
-                        ),
+                        LeafMultiPigmentProperties();
+                        surface_adaxial = RoughDielectricSurface(0.12, 1.0),
+                        surface_abaxial = RoughDielectricSurface(0.25, 1.0),
+                    ),
                     ),
                     MultiPigmentOpticalProperties(bnds),
                 ),
             ),
-            (LUTWoodReflectance([400.0, 800.0], [0.1, 0.3]), LUTWoodReflectance([400.0, 800.0], [0.1, 0.3])),
+            (
+                LUTWoodReflectance([400.0, 800.0], [0.1, 0.3]),
+                LUTWoodReflectance([400.0, 800.0], [0.1, 0.3]),
+            ),
             (PolynomialWoodReflectance([0.2, 0.05]), PolynomialWoodReflectance([0.2, 0.05])),
             (
-                FourSAILGeometrySet(spherical_leaves(); sza_deg = [30.0, 45.0], vza_deg = [0.0, 20.0], raa_deg = 90.0),
-                FourSAILGeometrySet(spherical_leaves(); sza_deg = [30.0, 45.0], vza_deg = [0.0, 20.0], raa_deg = 90.0),
+                FourSAILGeometrySet(
+                    spherical_leaves(); sza_deg = [30.0, 45.0], vza_deg = [0.0, 20.0],
+                    raa_deg = 90.0,
+                ),
+                FourSAILGeometrySet(
+                    spherical_leaves(); sza_deg = [30.0, 45.0], vza_deg = [0.0, 20.0],
+                    raa_deg = 90.0,
+                ),
             ),
             (
-                foursail([0.1, 0.4], [0.05, 0.4], 0.15, FourSAILGeometry(spherical_leaves(); sza_deg = 30.0, vza_deg = 10.0, raa_deg = 45.0), 3.0),
-                foursail([0.1, 0.4], [0.05, 0.4], 0.15, FourSAILGeometry(spherical_leaves(); sza_deg = 30.0, vza_deg = 10.0, raa_deg = 45.0), 3.0),
+                foursail(
+                    [0.1, 0.4], [0.05, 0.4], 0.15,
+                    FourSAILGeometry(
+                        spherical_leaves(); sza_deg = 30.0, vza_deg = 10.0, raa_deg = 45.0,
+                    ),
+                    3.0,
+                ),
+                foursail(
+                    [0.1, 0.4], [0.05, 0.4], 0.15,
+                    FourSAILGeometry(
+                        spherical_leaves(); sza_deg = 30.0, vza_deg = 10.0, raa_deg = 45.0,
+                    ),
+                    3.0,
+                ),
             ),
-            (TabulatedPhotonSpectrum([650.0, 700.0, 740.0], [0.1, 0.6, 0.3]), TabulatedPhotonSpectrum([650.0, 700.0, 740.0], [0.1, 0.6, 0.3])),
+            (
+                TabulatedPhotonSpectrum([650.0, 700.0, 740.0], [0.1, 0.6, 0.3]),
+                TabulatedPhotonSpectrum([650.0, 700.0, 740.0], [0.1, 0.6, 0.3]),
+            ),
             (PlanckWeight(300.0), PlanckWeight(300.0f0)),
             (TabulatedWeight([1000.0, 2000.0], [0.0]), TabulatedWeight([1000.0, 2000.0], [-0.0])),
-            (TabulatedLeaf([1000.0, 2000.0], [0.2], [0.0]), TabulatedLeaf([1000.0, 2000.0], [0.2], [-0.0])),
+            (
+                TabulatedLeaf([1000.0, 2000.0], [0.2], [0.0]),
+                TabulatedLeaf([1000.0, 2000.0], [0.2], [-0.0]),
+            ),
             (ConstantLeaf(0.25, 0.0), ConstantLeaf(0.25f0, -0.0f0)),
             (CompositeLeaf(ConstantLeaf(0.25, 0.0)), CompositeLeaf(ConstantLeaf(0.25f0, -0.0f0))),
         ]
@@ -227,7 +272,7 @@ using Unitful
     @testset "OffsetArrays and @view generic indexing contracts" begin
         bnds_vec = collect((400.0:200.0:2400.0)u"nm")
         bnds_off = OffsetArray(bnds_vec, -3)
-        bnds_vw  = @view bnds_vec[1:end]
+        bnds_vw = @view bnds_vec[1:end]
 
         opti_ref = LeafOpticalProperties(bnds_vec)
         @test LeafOpticalProperties(bnds_off) == opti_ref
@@ -239,20 +284,28 @@ using Unitful
 
         μ_dn, w_dn = CanopyOptics.gauleg(6, 0.0, 1.0)
         norm_ref = DiscreteAngularNormalization(μ_dn, w_dn; atol = 1e-12)
-        norm_off = DiscreteAngularNormalization(OffsetArray(μ_dn, -2), OffsetArray(w_dn, 5); atol = 1e-12)
+        norm_off = DiscreteAngularNormalization(
+            OffsetArray(μ_dn, -2), OffsetArray(w_dn, 5); atol = 1e-12,
+        )
         @test norm_off == norm_ref
-        @test compute_Z_matrices(BiLambertianCanopyScattering(0.4, 0.3), OffsetArray(μ_dn, -4), spherical_leaves(), 0; angular_normalization = norm_ref) ==
-              compute_Z_matrices(BiLambertianCanopyScattering(0.4, 0.3), μ_dn, spherical_leaves(), 0; angular_normalization = norm_ref)
+        @test compute_Z_matrices(
+            BiLambertianCanopyScattering(0.4, 0.3), OffsetArray(μ_dn, -4), spherical_leaves(), 0;
+            angular_normalization = norm_ref,
+        ) ==
+              compute_Z_matrices(
+            BiLambertianCanopyScattering(0.4, 0.3), μ_dn, spherical_leaves(), 0;
+            angular_normalization = norm_ref,
+        )
 
         nwax = load_wax_refractive_index(bnds_vec)
         @test load_wax_refractive_index(bnds_off) == nwax
         nwax_off = OffsetArray(nwax, 10)
-        nwax_vw  = @view nwax[1:end]
+        nwax_vw = @view nwax[1:end]
 
         leaf_mp = LeafMultiPigmentProperties(Cchla = 30.0, Cchlb = 10.0)
         bud_ref = prospect_budget(leaf_mp, opti_mp; n_surface = nwax)
         bud_off = prospect_budget(leaf_mp, opti_mp; n_surface = nwax_off)
-        bud_vw  = prospect_budget(leaf_mp, opti_mp; n_surface = nwax_vw)
+        bud_vw = prospect_budget(leaf_mp, opti_mp; n_surface = nwax_vw)
         @test bud_off.reflectance ≈ bud_ref.reflectance && bud_vw.reflectance ≈ bud_ref.reflectance
 
         sip = LeafSIPProperties(Cchla = 30.0, Cchlb = 10.0)
@@ -264,14 +317,22 @@ using Unitful
             surface_adaxial = RoughDielectricSurface(0.12, 1.0),
             surface_abaxial = RoughDielectricSurface(0.25, 1.0),
         )
-        dv_ref = dorsiventral_budget(dors, opti_mp; n_surface_adaxial = nwax, n_surface_abaxial = nwax)
-        dv_off = dorsiventral_budget(dors, opti_mp; n_surface_adaxial = nwax_off, n_surface_abaxial = nwax_off)
+        dv_ref = dorsiventral_budget(
+            dors, opti_mp; n_surface_adaxial = nwax, n_surface_abaxial = nwax,
+        )
+        dv_off = dorsiventral_budget(
+            dors, opti_mp; n_surface_adaxial = nwax_off, n_surface_abaxial = nwax_off,
+        )
         @test dv_off.adaxial.reflectance ≈ dv_ref.adaxial.reflectance &&
               dv_off.adaxial.transmission ≈ dv_ref.adaxial.transmission
 
         # Wood reflectance preserves OffsetArray axes
-        lut = LUTWoodReflectance(OffsetArray([400.0, 800.0, 1600.0], -2), OffsetArray([0.1, 0.25, 0.4], 5))
-        poly = PolynomialWoodReflectance(OffsetArray([0.15, 0.05], -1); x_offset = 400.0, x_scale = 1000.0)
+        lut = LUTWoodReflectance(
+            OffsetArray([400.0, 800.0, 1600.0], -2), OffsetArray([0.1, 0.25, 0.4], 5),
+        )
+        poly = PolynomialWoodReflectance(
+            OffsetArray([0.15, 0.05], -1); x_offset = 400.0, x_scale = 1000.0,
+        )
         grid_off = OffsetArray([500.0, 1000.0, 1500.0], -4)
         r_lut_off = wood_reflectance(lut, grid_off)
         r_poly_off = wood_reflectance(poly, grid_off)
@@ -284,7 +345,7 @@ using Unitful
         μ_full, _ = CanopyOptics.gauleg(12, 0.0, 1.0)
         μ8 = collect(μ_full[1:8])
         μ8_off = OffsetArray(μ8, -5)
-        μ8_vw  = @view μ_full[1:8]
+        μ8_vw = @view μ_full[1:8]
 
         g_off = G(μ8_off, lad)
         @test axes(g_off) == axes(μ8_off)
@@ -311,35 +372,62 @@ using Unitful
         @test collect(Γ_off) ≈ CanopyOptics.compute_lambertian_Γ(μ8, μ4, 0.4, 0.35, lad)
 
         bilam = BiLambertianCanopyScattering(0.4, 0.35)
-        spec  = SpecularCanopyScattering(1.45, 0.2)
+        spec = SpecularCanopyScattering(1.45, 0.2)
         dors_sc = DorsiventralBiLambertianCanopyScattering(0.38, 0.40, 0.44, 0.40)
-        @test compute_Z_matrices(bilam, μ8_off, lad, 0:3)[1] ≈ compute_Z_matrices(bilam, μ8, lad, 0:3)[1]
-        @test compute_Z_matrices(spec, μ8_off, lad, 1; npol = 4)[1] ≈ compute_Z_matrices(spec, μ8, lad, 1; npol = 4)[1]
-        @test compute_Z_matrices(spec, μ8_vw, lad, 1; npol = 4)[2] ≈ compute_Z_matrices(spec, μ8, lad, 1; npol = 4)[2]
+        @test compute_Z_matrices(
+            bilam, μ8_off, lad, 0:3,
+        )[1] ≈ compute_Z_matrices(bilam, μ8, lad, 0:3)[1]
+        @test compute_Z_matrices(
+            spec, μ8_off, lad, 1; npol = 4,
+        )[1] ≈ compute_Z_matrices(spec, μ8, lad, 1; npol = 4)[1]
+        @test compute_Z_matrices(
+            spec, μ8_vw, lad, 1; npol = 4,
+        )[2] ≈ compute_Z_matrices(spec, μ8, lad, 1; npol = 4)[2]
         @test compute_Z_matrices(tree, μ8_off, 0:2)[1] ≈ compute_Z_matrices(tree, μ8, 0:2)[1]
         @test compute_Z_matrices_directional(dors_sc, μ8_off, lad, 3).Zmp ≈
               compute_Z_matrices_directional(dors_sc, μ8, lad, 3).Zmp
 
-        prep_bsdf = prepare_leaf_bsdf(CoupledLeafBSDF(dors; η_t = 0.2, γ_t = 3.0), opti_mp; n_surface = nwax_off)
-        zc_ref = compute_Z_matrices_coupled_bsdf(prep_bsdf, 1, μ4, lad, 2; quadrature = CanopyQuadrature(n_leaf = 8, n_azimuth = 12))
-        zc_off = compute_Z_matrices_coupled_bsdf(prep_bsdf, 1, μ4_off, lad, 2; quadrature = CanopyQuadrature(n_leaf = 8, n_azimuth = 12))
+        prep_bsdf = prepare_leaf_bsdf(
+            CoupledLeafBSDF(dors; η_t = 0.2, γ_t = 3.0), opti_mp; n_surface = nwax_off,
+        )
+        zc_ref = compute_Z_matrices_coupled_bsdf(
+            prep_bsdf, 1, μ4, lad, 2; quadrature = CanopyQuadrature(n_leaf = 8, n_azimuth = 12),
+        )
+        zc_off = compute_Z_matrices_coupled_bsdf(
+            prep_bsdf, 1, μ4_off, lad, 2;
+            quadrature = CanopyQuadrature(n_leaf = 8, n_azimuth = 12),
+        )
         @test zc_off.Zpp ≈ zc_ref.Zpp && zc_off.Zmp ≈ zc_ref.Zmp
 
         # 4SAIL supports OffsetArray angle inputs on FourSAILGeometrySet and enforces 1-based indexing on kernel arrays
-        gs_off = FourSAILGeometrySet(lad; sza_deg = OffsetArray([25.0, 40.0], -2), vza_deg = OffsetArray([10.0, 30.0], 4), raa_deg = 45.0)
-        gs_ref = FourSAILGeometrySet(lad; sza_deg = [25.0, 40.0], vza_deg = [10.0, 30.0], raa_deg = 45.0)
+        gs_off = FourSAILGeometrySet(
+            lad; sza_deg = OffsetArray([25.0, 40.0], -2),
+            vza_deg = OffsetArray([10.0, 30.0], 4),
+            raa_deg = 45.0,
+        )
+        gs_ref = FourSAILGeometrySet(
+            lad; sza_deg = [25.0, 40.0], vza_deg = [10.0, 30.0], raa_deg = 45.0,
+        )
         @test gs_off == gs_ref
         geom1 = gs_ref[1]
-        @test_throws ArgumentError foursail(OffsetArray([0.1, 0.4], -1), [0.05, 0.4], 0.15, geom1, 3.0)
+        @test_throws ArgumentError foursail(
+            OffsetArray([0.1, 0.4], -1), [0.05, 0.4], 0.15, geom1, 3.0,
+        )
         res1 = foursail([0.1, 0.4], [0.05, 0.4], 0.15, geom1, 3.0)
-        @test_throws ArgumentError foursail!(res1, [0.1, 0.4], OffsetArray([0.05, 0.4], 2), 0.15, geom1, 3.0)
+        @test_throws ArgumentError foursail!(
+            res1, [0.1, 0.4], OffsetArray([0.05, 0.4], 2), 0.15, geom1, 3.0,
+        )
 
         # Spectral band aggregation & leaf spectrum OffsetArray and @view contracts
         λ_ba = collect(410.0:10.0:800.0)
         irr_ba = fill(1.2, length(λ_ba))
-        edges_ba, irr_nu_ba = wavelength_to_wavenumber(OffsetArray(λ_ba, -3), OffsetArray(irr_ba, 4); density = true)
+        edges_ba, irr_nu_ba = wavelength_to_wavenumber(
+            OffsetArray(λ_ba, -3), OffsetArray(irr_ba, 4); density = true,
+        )
         @test (edges_ba, irr_nu_ba) == wavelength_to_wavenumber(λ_ba, irr_ba; density = true)
-        @test wavenumber_to_wavelength(OffsetArray(edges_ba, -2), OffsetArray(irr_nu_ba, 5); density = true) ==
+        @test wavenumber_to_wavelength(
+            OffsetArray(edges_ba, -2), OffsetArray(irr_nu_ba, 5); density = true,
+        ) ==
               wavenumber_to_wavelength(edges_ba, irr_nu_ba; density = true)
         sol_ba = ReferenceSolar(OffsetArray(λ_ba, -4), OffsetArray(irr_ba, 2))
         @test sol_ba == ReferenceSolar(λ_ba, irr_ba)
@@ -364,13 +452,19 @@ using Unitful
             cheb_hem = CanopyOptics._prepare_surface_cheb(Float64, surf, μ, true)
             for n_eff in (1.32, 1.45, 1.54)
                 s_exact = surface_interface_optics(surf, μ, n_eff; hemispherical = false)
-                s_cheb  = CanopyOptics._eval_prepared_surface(surf, cheb_dir, μ, n_eff, n_eff, false)
+                s_cheb = CanopyOptics._eval_prepared_surface(
+                    surf, cheb_dir, μ, n_eff, n_eff, false,
+                )
                 @test isapprox(s_cheb.r_ext, s_exact.r_ext; atol = 1e-14, rtol = 1e-14)
                 @test isapprox(s_cheb.t_ext, s_exact.t_ext; atol = 1e-14, rtol = 1e-14)
-                @test isapprox(s_cheb.r_int_diffuse, s_exact.r_int_diffuse; atol = 1e-14, rtol = 1e-14)
+                @test isapprox(
+                    s_cheb.r_int_diffuse, s_exact.r_int_diffuse; atol = 1e-14, rtol = 1e-14,
+                )
 
                 sh_exact = surface_interface_optics(surf, μ, n_eff; hemispherical = true)
-                sh_cheb  = CanopyOptics._eval_prepared_surface(surf, cheb_hem, μ, n_eff, n_eff, true)
+                sh_cheb = CanopyOptics._eval_prepared_surface(
+                    surf, cheb_hem, μ, n_eff, n_eff, true,
+                )
                 @test isapprox(sh_cheb.r_ext, sh_exact.r_ext; atol = 1e-14, rtol = 1e-14)
             end
         end
@@ -394,8 +488,10 @@ using Unitful
         @test all(isfinite, g_ad)
         h_fd = 1e-6
         for k in eachindex(x0)
-            xp = copy(x0); xp[k] += h_fd
-            xm = copy(x0); xm[k] -= h_fd
+            xp = copy(x0)
+            xp[k] += h_fd
+            xm = copy(x0)
+            xm[k] -= h_fd
             # μ_ad ∈ (0, 1] is at the upper boundary 1.0, so use backward step for k == 5
             fd_k = k == 5 ? (f_dv(x0) - f_dv(xm)) / h_fd : (f_dv(xp) - f_dv(xm)) / (2 * h_fd)
             @test isapprox(g_ad[k], fd_k; rtol = 1e-4, atol = 1e-6)
@@ -421,8 +517,10 @@ using Unitful
         g_zc = ForwardDiff.gradient(f_zc, σ0)
         @test all(isfinite, g_zc)
         for k in 1:2
-            sp = copy(σ0); sp[k] += h_fd
-            sm = copy(σ0); sm[k] -= h_fd
+            sp = copy(σ0)
+            sp[k] += h_fd
+            sm = copy(σ0)
+            sm[k] -= h_fd
             fd_zc = (f_zc(sp) - f_zc(sm)) / (2 * h_fd)
             @test isapprox(g_zc[k], fd_zc; rtol = 1e-4, atol = 1e-6)
         end
@@ -430,7 +528,9 @@ using Unitful
         # ForwardDiff at exact nadir (μ = 1 / 0°) & hotspot (sza == vza, raa == 0) in Z, hotspot, and 4SAIL
         g_zb = ForwardDiff.gradient(
             rt -> begin
-                Zpp, Zmp = compute_Z_matrices(BiLambertianCanopyScattering(rt[1], rt[2]), μ_nadir, lad_z, 0:2)
+                Zpp, Zmp = compute_Z_matrices(
+                    BiLambertianCanopyScattering(rt[1], rt[2]), μ_nadir, lad_z, 0:2,
+                )
                 sum(Zpp) + sum(Zmp)
             end,
             [0.42, 0.38],
@@ -459,7 +559,10 @@ using Unitful
         @test all(isfinite, g_sail_hs)
 
         # MultiPigmentOpticalProperties from OffsetArray spectral vectors, dry SoilMW mᵥ = 0, & mixed-FT LeafDistribution hash
-        mp_off = MultiPigmentOpticalProperties(LeafOpticalProperties(bnds); Kchla = OffsetArray(opti_mp.Kchla, -3), nᵣ = OffsetArray(opti_mp.nᵣ, 4))
+        mp_off = MultiPigmentOpticalProperties(
+            LeafOpticalProperties(bnds); Kchla = OffsetArray(opti_mp.Kchla, -3),
+            nᵣ = OffsetArray(opti_mp.nᵣ, 4),
+        )
         @test mp_off.Kchla == opti_mp.Kchla && mp_off.nᵣ == opti_mp.nᵣ
         ε_dry = dielectric(SoilMW(0.4, 0.3, 0.0, 1.5), 290.0, 1.4)
         @test isfinite(real(ε_dry)) && iszero(imag(ε_dry))
@@ -474,16 +577,26 @@ using Unitful
         g_mu_fn = μ0 -> sum(G([μ0, 1.0], lad_z))
         d_g_mu = ForwardDiff.derivative(g_mu_fn, 0.5)
         @test isfinite(d_g_mu)
-        @test isapprox(d_g_mu, (g_mu_fn(0.5 + h_fd) - g_mu_fn(0.5 - h_fd)) / (2 * h_fd); rtol = 1e-5, atol = 1e-7)
+        @test isapprox(
+            d_g_mu, (g_mu_fn(0.5 + h_fd) - g_mu_fn(0.5 - h_fd)) / (2 * h_fd); rtol = 1e-5,
+            atol = 1e-7,
+        )
 
         for npol_spec in (1, 4)
-            spec_mu_fn = μ0 -> begin
-                Zpp_s, Zmp_s = compute_Z_matrices(SpecularCanopyScattering(1.45, 0.2), [μ0, 1.0], lad_z, 1; npol = npol_spec)
-                sum(Zpp_s) + sum(Zmp_s)
-            end
+            spec_mu_fn =
+                μ0 -> begin
+                    Zpp_s, Zmp_s = compute_Z_matrices(
+                        SpecularCanopyScattering(1.45, 0.2), [μ0, 1.0], lad_z, 1;
+                        npol = npol_spec,
+                    )
+                    sum(Zpp_s) + sum(Zmp_s)
+                end
             d_spec_mu = ForwardDiff.derivative(spec_mu_fn, 0.5)
             @test isfinite(d_spec_mu)
-            @test isapprox(d_spec_mu, (spec_mu_fn(0.5 + h_fd) - spec_mu_fn(0.5 - h_fd)) / (2 * h_fd); rtol = 1e-5, atol = 1e-7)
+            @test isapprox(
+                d_spec_mu, (spec_mu_fn(0.5 + h_fd) - spec_mu_fn(0.5 - h_fd)) / (2 * h_fd);
+                rtol = 1e-5, atol = 1e-7,
+            )
         end
     end
 end

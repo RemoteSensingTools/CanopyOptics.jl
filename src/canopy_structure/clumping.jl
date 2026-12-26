@@ -13,7 +13,7 @@ G_{eff}(μ) = Ω(μ) G(μ).
 It does not change the leaf or wood scattering matrix `Z`; it changes how often
 canopy elements are encountered along a path.
 """
-abstract type AbstractClumping{FT<:Real} end
+abstract type AbstractClumping{FT <: Real} end
 
 _clumping_parameter_type(args...) = float(promote_type(map(typeof, args)...))
 
@@ -23,7 +23,7 @@ _clumping_parameter_type(args...) = float(promote_type(map(typeof, args)...))
 
 Default clumping model with `Ω(μ) = 1`.
 """
-struct NoClumping{FT<:Real} <: AbstractClumping{FT} end
+struct NoClumping{FT <: Real} <: AbstractClumping{FT} end
 
 NoClumping() = NoClumping{Float64}()
 
@@ -37,7 +37,7 @@ Values `Ω < 1` reduce effective extinction relative to a random leaf
 distribution. `Ω = 1` preserves the unclumped Beer-Lambert limit. Values above
 one represent more regular spacing and are allowed for completeness.
 """
-struct ConstantClumping{FT<:Real} <: AbstractClumping{FT}
+struct ConstantClumping{FT <: Real} <: AbstractClumping{FT}
     Ω₀::FT
 end
 
@@ -47,7 +47,7 @@ function ConstantClumping(; Ω = nothing, Ω₀ = nothing)
     return ConstantClumping{FT}(FT(value))
 end
 
-ConstantClumping{FT}(; Ω = nothing, Ω₀ = nothing) where {FT<:Real} = begin
+ConstantClumping{FT}(; Ω = nothing, Ω₀ = nothing) where {FT <: Real} = begin
     value = Ω === nothing ? (Ω₀ === nothing ? one(FT) : Ω₀) : Ω
     ConstantClumping{FT}(FT(value))
 end
@@ -69,7 +69,7 @@ This is the form of Campbell & Norman (1998), with `θ` in radians. They use
 (as cited in Cammalleri et al. 2010, Hydrol. Earth Syst. Sci. 14, 2643–2659,
 Eqs. 8–10); the defaults here are rounder values.
 """
-struct EmpiricalDirectionalClumping{FT<:Real} <: AbstractClumping{FT}
+struct EmpiricalDirectionalClumping{FT <: Real} <: AbstractClumping{FT}
     Ω₀::FT
     c::FT
     e::FT
@@ -80,7 +80,7 @@ function EmpiricalDirectionalClumping(; Ω₀ = 0.7, c = 2.0, e = 2.0)
     return EmpiricalDirectionalClumping{FT}(FT(Ω₀), FT(c), FT(e))
 end
 
-EmpiricalDirectionalClumping{FT}(; Ω₀ = FT(0.7), c = FT(2), e = FT(2)) where {FT<:Real} =
+EmpiricalDirectionalClumping{FT}(; Ω₀ = FT(0.7), c = FT(2), e = FT(2)) where {FT <: Real} =
     EmpiricalDirectionalClumping{FT}(FT(Ω₀), FT(c), FT(e))
 
 const ChenLeblancClumping = EmpiricalDirectionalClumping
@@ -110,7 +110,7 @@ function clumping_index(model::EmpiricalDirectionalClumping, μ::Real)
     μ_clamped = min(max(μₚ, -oneμ), oneμ)
     θ = acos(abs(μ_clamped))
     return model.Ω₀ / (model.Ω₀ + (one(model.Ω₀) - model.Ω₀) *
-                       exp(-model.c * θ^model.e))
+                                  exp(-model.c * θ^model.e))
 end
 
 clumping_index(model::AbstractClumping, μ::AbstractArray) =
@@ -165,7 +165,7 @@ hemispheric_clumping(::NoClumping{FT}, projection; kwargs...) where {FT} = one(F
 hemispheric_clumping(model::ConstantClumping, projection; kwargs...) = model.Ω₀
 
 function hemispheric_clumping(model::AbstractClumping{FT}, projection;
-                              quadrature::CanopyQuadrature = CanopyQuadrature()) where {FT}
+    quadrature::CanopyQuadrature = CanopyQuadrature()) where {FT}
     BFT = _leaf_base_float(FT)
     θ, w = gauleg(quadrature.n_leaf, zero(BFT), BFT(π) / 2)
     μ = cos.(θ)

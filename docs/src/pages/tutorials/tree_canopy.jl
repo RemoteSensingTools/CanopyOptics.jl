@@ -17,8 +17,8 @@
 
 using CanopyOptics
 using CanopyOptics: bulk_G, G, LeafComponent, StemComponent, BranchComponent,
-                    TreeCanopy, spherical_leaves, erectophile_leaves,
-                    plagiophile_leaves
+    TreeCanopy, spherical_leaves, erectophile_leaves,
+    plagiophile_leaves
 
 # ## A leaf-only canopy (the default)
 
@@ -93,16 +93,16 @@ length(full_canopy.components)
 # bark reflectance via a lookup table:
 
 bark_LUT = CanopyOptics.LUTWoodReflectance(
-    grid      = [400.0, 800.0, 2500.0],
-    R         = [0.10,  0.20,  0.45],
+    grid = [400.0, 800.0, 2500.0],
+    R = [0.10, 0.20, 0.45],
     grid_unit = :nm,
 )
 
 #-
 
 canopy_LUT_bark = TreeCanopy(LAI = 4.0, SAI = 0.9,
-                             stem_kwargs = (; R = bark_LUT))
-stem_component  = canopy_LUT_bark.components[2]
+    stem_kwargs = (; R = bark_LUT))
+stem_component = canopy_LUT_bark.components[2]
 CanopyOptics.wood_reflectance(stem_component.scatterer, 800.0)
 
 # ## What this plugs into

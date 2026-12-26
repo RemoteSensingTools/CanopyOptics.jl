@@ -13,16 +13,16 @@ include(joinpath(@__DIR__, "..", "..", "..", "d3_plots.jl")) # hide
 # Geometry and leaf-angle integration are wavelength-independent; build
 # them once with [`FourSAILGeometry`](@ref) and reuse across wavelengths
 # or moisture/structure sweeps.
-LD   = spherical_leaves()
+LD = spherical_leaves()
 geom = FourSAILGeometry(LD; sza_deg = 30.0, vza_deg = 20.0, raa_deg = 40.0)
 
 # Use a small synthetic spectrum (red, NIR, SWIR1) so the table fits in
 # one screen. In practice you would feed in a full PROSPECT-PRO leaf.
-λ      = ["red 670 nm", "NIR 800 nm", "SWIR 1.6 µm"]
+λ = ["red 670 nm", "NIR 800 nm", "SWIR 1.6 µm"]
 leaf_R = [0.06, 0.45, 0.30]      # leaf reflectance ρ
 leaf_T = [0.02, 0.45, 0.25]      # leaf transmittance τ
 soil_R = [0.10, 0.18, 0.30]
-lai    = 3.0
+lai = 3.0
 
 result = foursail(leaf_R, leaf_T, soil_R, geom, lai; hotspot = 0.05)
 
@@ -52,9 +52,9 @@ end
 println("\nrsost (direct/direct) vs rsodt (diffuse) vs rsot (full):")
 for (name, rost, rodt, rot) in zip(λ, result.rsost, result.rsodt, result.rsot)
     println("  ", rpad(name, 12),
-            "  rsost=", round(rost, digits = 4),
-            "  rsodt=", round(rodt, digits = 4),
-            "  rsot=",  round(rot,  digits = 4))
+        "  rsost=", round(rost, digits = 4),
+        "  rsodt=", round(rodt, digits = 4),
+        "  rsot=", round(rot, digits = 4))
 end
 
 # Confirm the decomposition holds to machine precision.
@@ -66,9 +66,9 @@ maximum(abs, result.rsot .- (result.rsost .+ result.rsodt))
 # absorption regime through the NIR plateau. The gap between `rsost`
 # (the "if everything were single-scattering" curve) and `rsot` is the
 # diffuse contribution `rsodt`.
-λs    = range(0.4, 2.5, length = 80)
-ρ_λ   = @. 0.04 + 0.42 / (1 + exp(-(λs - 0.72) * 25))  # red dip → NIR plateau
-τ_λ   = 0.9 .* ρ_λ                                     # τ tracks ρ in this toy example
+λs = range(0.4, 2.5, length = 80)
+ρ_λ = @. 0.04 + 0.42 / (1 + exp(-(λs - 0.72) * 25))  # red dip → NIR plateau
+τ_λ = 0.9 .* ρ_λ                                     # τ tracks ρ in this toy example
 soil_λ = fill(0.20, length(λs))
 
 sweep = foursail(ρ_λ, τ_λ, soil_λ, geom, lai; hotspot = 0.05)
@@ -78,15 +78,21 @@ D3Figure(
     rowHeight = 320,
     panels = [
         d3_cartesian(
-            title = "4SAIL BRF and its decomposition (LAI = 3, sza/vza/raa = 30°/20°/40°)",
-            xlabel = "wavelength (µm)",
-            ylabel = "reflectance",
-            series = [
-                d3_line(λs, sweep.rsost; label = "rsost (direct/direct)", color = "#ff7f0e", dash = "dash", width = 2.0),
-                d3_line(λs, sweep.rsodt; label = "rsodt (diffuse)", color = "#2ca02c", dash = "dot", width = 2.0),
-                d3_line(λs, sweep.rsot;  label = "rsot (full BRF)", color = "#1f77b4", width = 2.5),
-            ],
-        ),
+        title = "4SAIL BRF and its decomposition (LAI = 3, sza/vza/raa = 30°/20°/40°)",
+        xlabel = "wavelength (µm)",
+        ylabel = "reflectance",
+        series = [
+            d3_line(
+                λs, sweep.rsost; label = "rsost (direct/direct)", color = "#ff7f0e",
+                dash = "dash", width = 2.0,
+            ),
+            d3_line(
+                λs, sweep.rsodt; label = "rsodt (diffuse)", color = "#2ca02c", dash = "dot",
+                width = 2.0,
+            ),
+            d3_line(λs, sweep.rsot; label = "rsot (full BRF)", color = "#1f77b4", width = 2.5),
+        ],
+    ),
     ],
 )
 
@@ -96,10 +102,10 @@ D3Figure(
 # single geometry: 4SAIL evaluates all (wavelength × angle) combinations
 # in one batched pass (CPU or GPU via KernelAbstractions, depending on
 # the array backend).
-vzas  = collect(0.0:5.0:60.0)
-raas  = fill(40.0, length(vzas))
+vzas = collect(0.0:5.0:60.0)
+raas = fill(40.0, length(vzas))
 geoms = FourSAILGeometrySet(LD; sza_deg = 30.0, vza_deg = vzas, raa_deg = raas)
-brdf  = foursail(leaf_R, leaf_T, soil_R, geoms, lai; hotspot = 0.05)
+brdf = foursail(leaf_R, leaf_T, soil_R, geoms, lai; hotspot = 0.05)
 
 # `brdf.rsot` is now a (n_wavelength × n_angle) matrix.
 size(brdf.rsot)

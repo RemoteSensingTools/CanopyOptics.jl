@@ -50,12 +50,12 @@ julia> LiquidSaltWater(S = 35.0)
 LiquidSaltWater{Float64}(35.0)
 ```
 """
-struct LiquidSaltWater{FT<:Real} <: AbstractWater
+struct LiquidSaltWater{FT <: Real} <: AbstractWater
     S::FT
 end
 
 LiquidSaltWater(; S::Real = 10.0) = LiquidSaltWater{typeof(float(S))}(float(S))
-LiquidSaltWater{FT}(; S::Real = FT(10)) where {FT<:Real} = LiquidSaltWater{FT}(FT(S))
+LiquidSaltWater{FT}(; S::Real = FT(10)) where {FT <: Real} = LiquidSaltWater{FT}(FT(S))
 
 """
     PureIce()
@@ -85,7 +85,7 @@ julia> s.mᵥ
 0.25
 ```
 """
-struct SoilMW{FT<:Real} <: AbstractSoil
+struct SoilMW{FT <: Real} <: AbstractSoil
     sand_frac::FT
     clay_frac::FT
     mᵥ::FT
@@ -106,7 +106,7 @@ function SoilMW{FT}(;
     clay_frac::Real = FT(0.1),
     mᵥ::Real = FT(0.35),
     ρ::Real = FT(1.7),
-) where {FT<:Real}
+) where {FT <: Real}
     return SoilMW{FT}(FT(sand_frac), FT(clay_frac), FT(mᵥ), FT(ρ))
 end
 
@@ -130,7 +130,7 @@ Ulaby, F. T. & El-Rayes, M. A. (1987). *Microwave Dielectric Spectrum of
 Vegetation – Part II: Dual-Dispersion Model.* IEEE TGRS 25(5), 550–557;
 Ulaby & Long (2014), Chapter 11, Section 11-9.
 """
-struct LeafUlabyElRayes1987{FT<:Real} <: AbstractVegetation
+struct LeafUlabyElRayes1987{FT <: Real} <: AbstractVegetation
     M_g::FT
     σ::FT
 end
@@ -142,6 +142,6 @@ end
 
 LeafUlabyElRayes1987(; M_g::Real = 0.5, σ::Real = 1.27) = LeafUlabyElRayes1987(M_g, σ)
 
-function LeafUlabyElRayes1987{FT}(; M_g::Real = FT(0.5), σ::Real = FT(1.27)) where {FT<:Real}
+function LeafUlabyElRayes1987{FT}(; M_g::Real = FT(0.5), σ::Real = FT(1.27)) where {FT <: Real}
     return LeafUlabyElRayes1987{FT}(FT(M_g), FT(σ))
 end

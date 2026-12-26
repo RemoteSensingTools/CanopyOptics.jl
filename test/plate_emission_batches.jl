@@ -19,7 +19,7 @@ function plate_emission_batch_cases(::Type{FT}) where {FT}
     bs = FT.((0, 1e-20, prevfloat(switch), switch, nextfloat(switch), 1, 30, floatmax(FT)))
     escapes = RegularPlateEscape{FT}[]
     births = ExponentialBirthProfile{FT}[]
-    expected = NamedTuple{(:front, :back, :reabsorbed),Tuple{FT,FT,FT}}[]
+    expected = NamedTuple{(:front, :back, :reabsorbed), Tuple{FT, FT, FT}}[]
     for a in depths,
         b in bs,
         t in FT.((1, 0.6, 1e-20, floatmin(FT))),

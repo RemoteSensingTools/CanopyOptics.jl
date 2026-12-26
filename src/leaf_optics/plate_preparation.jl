@@ -29,7 +29,7 @@ No plate count, material composition, wavelength grid, intrinsic spectrum,
 physiological yield or source normalization is chosen here. In particular, this
 does not reconstruct a fractional PROSPECT remainder's internal interfaces.
 """
-function diffuse_plate_optics(k::FT, nr::FT) where {FT<:_EmissionScalar}
+function diffuse_plate_optics(k::FT, nr::FT) where {FT <: _EmissionScalar}
     isfinite(prospect_primal(k)) && prospect_primal(k) >= 0 ||
         throw(ArgumentError("material optical depth must be finite and nonnegative"))
     isfinite(prospect_primal(nr)) && prospect_primal(nr) > 1 ||
@@ -38,9 +38,9 @@ function diffuse_plate_optics(k::FT, nr::FT) where {FT<:_EmissionScalar}
     tau, loss = attenuation.transmission, attenuation.absorptance
     isfinite(prospect_primal(tau)) && 0 < prospect_primal(tau) <= 1 || throw(
         DomainError(
-            k,
-            "unresolved traversal transmission; use higher precision or an independently resolved effective depth",
-        ),
+        k,
+        "unresolved traversal transmission; use higher precision or an independently resolved effective depth",
+    ),
     )
     isfinite(prospect_primal(loss)) && 0 <= prospect_primal(loss) <= 1 ||
         throw(DomainError(k, "invalid direct traversal absorption"))
@@ -52,9 +52,9 @@ function diffuse_plate_optics(k::FT, nr::FT) where {FT<:_EmissionScalar}
     isfinite(prospect_primal(exit)) &&
     0 < prospect_primal(exit) <= 1 || throw(
         DomainError(
-            nr,
-            "invalid legacy Fresnel interface transmission; nearly matched indices are unsupported",
-        ),
+        nr,
+        "invalid legacy Fresnel interface transmission; nearly matched indices are unsupported",
+    ),
     )
     return (;
         traversal_transmission = tau,
@@ -65,5 +65,5 @@ function diffuse_plate_optics(k::FT, nr::FT) where {FT<:_EmissionScalar}
     )
 end
 
-diffuse_plate_optics(k::_EmissionScalar,nr::_EmissionScalar) =
-    diffuse_plate_optics(_emission_promote(diffuse_plate_optics,k,nr)...)
+diffuse_plate_optics(k::_EmissionScalar, nr::_EmissionScalar) =
+    diffuse_plate_optics(_emission_promote(diffuse_plate_optics, k, nr)...)

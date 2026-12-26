@@ -30,8 +30,8 @@ hemispheric face totals in photons; see [`emission_closure_residual`](@ref).
 """
 function emission_operators(
     probabilities::AbstractMatrix{FT},
-    fates::NamedTuple{Names,<:Tuple{AbstractMatrix,AbstractMatrix,AbstractMatrix}},
-) where {FT<:AbstractFloat,Names}
+    fates::NamedTuple{Names, <:Tuple{AbstractMatrix, AbstractMatrix, AbstractMatrix}},
+) where {FT <: AbstractFloat, Names}
     all(name -> name in Names, EMISSION_FATE_NAMES) ||
         throw(ArgumentError("fates must be named front, back and reabsorbed"))
     F, B, A = fates.front, fates.back, fates.reabsorbed
@@ -44,8 +44,8 @@ end
 
 function emission_operators(
     probabilities::AbstractMatrix{FT},
-    fates::AbstractMatrix{NamedTuple{EMISSION_FATE_NAMES,NTuple{3,FT}}},
-) where {FT<:AbstractFloat}
+    fates::AbstractMatrix{NamedTuple{EMISSION_FATE_NAMES, NTuple{3, FT}}},
+) where {FT <: AbstractFloat}
     size(fates) == size(probabilities) ||
         throw(DimensionMismatch("fates and probabilities must share the (emission, excitation) grid"))
     return (
@@ -77,9 +77,9 @@ even if photons are produced there, which would be lost. Dark columns are allowe
 only where production is zero (see [`emission_operators`](@ref)).
 """
 function emission_closure_residual(
-    operators::NamedTuple{Names,<:Tuple{AbstractMatrix,AbstractMatrix,AbstractMatrix}},
+    operators::NamedTuple{Names, <:Tuple{AbstractMatrix, AbstractMatrix, AbstractMatrix}},
     probabilities::AbstractMatrix{FT},
-) where {FT<:AbstractFloat,Names}
+) where {FT <: AbstractFloat, Names}
     all(name -> name in Names, EMISSION_FATE_NAMES) ||
         throw(ArgumentError("operators must be named front, back and reabsorbed"))
     F, B, A = operators.front, operators.back, operators.reabsorbed
@@ -118,7 +118,7 @@ function band_signal(
     response::AbstractVector{FT},
     operator::AbstractMatrix{FT},
     produced_photons::AbstractVector{FT},
-) where {FT<:AbstractFloat}
+) where {FT <: AbstractFloat}
     size(operator) == (length(response), length(produced_photons)) || throw(DimensionMismatch(
         "operator size $(size(operator)) does not match response length $(length(response)) " *
         "and produced-photon length $(length(produced_photons))",

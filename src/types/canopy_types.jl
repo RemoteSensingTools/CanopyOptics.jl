@@ -13,9 +13,10 @@ julia> CanopyOptics.prospect_primal(1.42)
 @inline prospect_primal(x) = x
 @inline prospect_primal(x::ForwardDiff.Dual) = prospect_primal(ForwardDiff.value(x))
 
-@inline _leaf_base_float(::Type{T}) where {T<:AbstractFloat} = T
-@inline _leaf_base_float(::Type{ForwardDiff.Dual{Tag,V,N}}) where {Tag,V,N} = _leaf_base_float(V)
-@inline _leaf_base_float(::Type{T}) where {T<:Real} = float(T)
+@inline _leaf_base_float(::Type{T}) where {T <: AbstractFloat} = T
+@inline _leaf_base_float(::Type{ForwardDiff.Dual{Tag, V, N}}) where {Tag, V, N} =
+    _leaf_base_float(V)
+@inline _leaf_base_float(::Type{T}) where {T <: Real} = float(T)
 @inline _leaf_base_float(x::Real) = _leaf_base_float(typeof(x))
 
 struct _UnsetLeafKw end
@@ -23,7 +24,9 @@ const _UNSET_LEAF_KW = _UnsetLeafKw()
 @inline _kw_type(::_UnsetLeafKw) = Union{}
 @inline _kw_type(x::Real) = typeof(x)
 
-@inline function _resolve_pro_dry_matter(::Type{FT}, Cm, Cprot, Ccbc, ::AbstractString) where {FT<:Real}
+@inline function _resolve_pro_dry_matter(
+    ::Type{FT}, Cm, Cprot, Ccbc, ::AbstractString,
+) where {FT <: Real}
     BFT = _leaf_base_float(FT)
     if Cm === _UNSET_LEAF_KW
         cm_v = zero(FT)
@@ -49,7 +52,7 @@ end
 Supertype for leaf, wood, composite, and multi-component canopy angular
 scattering models projected onto discrete-ordinate Fourier `Z` matrices.
 """
-abstract type AbstractCanopyScatteringType{FT<:Real} end
+abstract type AbstractCanopyScatteringType{FT <: Real} end
 
 """
     CanopyQuadrature(n_leaf, n_azimuth = 48)
@@ -82,8 +85,8 @@ end
 CanopyQuadrature(n_leaf::Integer) = CanopyQuadrature(n_leaf, 48)
 
 function CanopyQuadrature(; n_leaf::Integer = 64,
-                          n_azimuth::Integer = 48,
-                          nQuad = nothing)
+    n_azimuth::Integer = 48,
+    nQuad = nothing)
     if nQuad !== nothing
         n_leaf = nQuad
         n_azimuth = nQuad
@@ -122,7 +125,7 @@ julia> BiLambertianCanopyScattering(0.42, 0.38)
 BiLambertianCanopyScattering{Float64}(0.42, 0.38)
 ```
 """
-struct BiLambertianCanopyScattering{FT<:Real} <: AbstractCanopyScatteringType{FT}
+struct BiLambertianCanopyScattering{FT <: Real} <: AbstractCanopyScatteringType{FT}
     R::FT
     T::FT
 end
@@ -138,7 +141,7 @@ function BiLambertianCanopyScattering(; R = 0.3, T = 0.1, nQuad = nothing)
 end
 
 function BiLambertianCanopyScattering{FT}(; R = FT(0.3), T = FT(0.1),
-                                          nQuad = nothing) where {FT<:Real}
+    nQuad = nothing) where {FT <: Real}
     return BiLambertianCanopyScattering{FT}(FT(R), FT(T))
 end
 
@@ -159,7 +162,7 @@ julia> SpecularCanopyScattering(nᵣ = 1.45, κ = 0.2)
 SpecularCanopyScattering{Float64}(1.45, 0.2)
 ```
 """
-struct SpecularCanopyScattering{FT<:Real} <: AbstractCanopyScatteringType{FT}
+struct SpecularCanopyScattering{FT <: Real} <: AbstractCanopyScatteringType{FT}
     nᵣ::FT
     κ::FT
 end
@@ -175,7 +178,7 @@ function SpecularCanopyScattering(; nᵣ = 1.5, κ = 0.5, nQuad = nothing)
 end
 
 function SpecularCanopyScattering{FT}(; nᵣ = FT(1.5), κ = FT(0.5),
-                                      nQuad = nothing) where {FT<:Real}
+    nQuad = nothing) where {FT <: Real}
     return SpecularCanopyScattering{FT}(FT(nᵣ), FT(κ))
 end
 
@@ -186,7 +189,7 @@ Combine multiple [`AbstractCanopyScatteringType`](@ref) models additively on a
 shared leaf-angle distribution. Components are evaluated independently and their
 `Z` matrices are summed; `a + b` constructs `CompositeCanopyScattering(a, b)`.
 """
-struct CompositeCanopyScattering{FT<:Real,T<:Tuple} <: AbstractCanopyScatteringType{FT}
+struct CompositeCanopyScattering{FT <: Real, T <: Tuple} <: AbstractCanopyScatteringType{FT}
     components::T
 end
 
@@ -195,13 +198,14 @@ _flatten_component(c::CompositeCanopyScattering) = c.components
 _flatten_component(c::AbstractCanopyScatteringType) = (c,)
 
 function CompositeCanopyScattering(components::AbstractCanopyScatteringType...)
-    isempty(components) && throw(ArgumentError("CompositeCanopyScattering needs at least one component"))
+    isempty(components) &&
+        throw(ArgumentError("CompositeCanopyScattering needs at least one component"))
     flat = ()
     for component in components
         flat = (flat..., _flatten_component(component)...)
     end
     FT = promote_type(map(_canopy_scattering_ft, flat)...)
-    return CompositeCanopyScattering{FT,typeof(flat)}(flat)
+    return CompositeCanopyScattering{FT, typeof(flat)}(flat)
 end
 
 Base.:+(a::AbstractCanopyScatteringType, b::AbstractCanopyScatteringType) =
@@ -212,7 +216,7 @@ Base.:+(a::AbstractCanopyScatteringType, b::AbstractCanopyScatteringType) =
 
 Supertype for canopy element inclination angle distributions over `[0, π/2]`.
 """
-abstract type AbstractLeafDistribution{FT<:Real} end
+abstract type AbstractLeafDistribution{FT <: Real} end
 
 @doc raw"""
     LeafDistribution{FT<:Real,D<:UnivariateDistribution}(LD, scaling)
@@ -227,13 +231,13 @@ Represent a leaf inclination angle distribution ``g_L(\theta_L)`` on
 - `LD::D`: univariate probability distribution on ``[0, 1]``.
 - `scaling::FT`: density normalization factor mapping ``[0, 1]`` to ``[0, \pi/2]``.
 """
-struct LeafDistribution{FT<:Real,D<:UnivariateDistribution} <: AbstractLeafDistribution{FT}
+struct LeafDistribution{FT <: Real, D <: UnivariateDistribution} <: AbstractLeafDistribution{FT}
     LD::D
     scaling::FT
 end
 
-function LeafDistribution{FT}(LD::D, scaling::Real) where {FT<:Real,D<:UnivariateDistribution}
-    return LeafDistribution{FT,D}(LD, FT(scaling))
+function LeafDistribution{FT}(LD::D, scaling::Real) where {FT <: Real, D <: UnivariateDistribution}
+    return LeafDistribution{FT, D}(LD, FT(scaling))
 end
 
 Base.:(==)(a::LeafDistribution, b::LeafDistribution) =
@@ -295,7 +299,7 @@ julia> (leaf.Cm, leaf.Cprot, leaf.Ccbc)
 (0.008, 0.0, 0.0)
 ```
 """
-struct LeafProspectProProperties{FT<:Real} <: AbstractLeafProperties
+struct LeafProspectProProperties{FT <: Real} <: AbstractLeafProperties
     N::FT
     Ccab::FT
     Ccar::FT
@@ -308,7 +312,7 @@ struct LeafProspectProProperties{FT<:Real} <: AbstractLeafProperties
 
     function LeafProspectProProperties{FT}(
         N, Ccab, Ccar, Canth, Cbrown, Cw, Cm, Cprot, Ccbc,
-    ) where {FT<:Real}
+    ) where {FT <: Real}
         return new{FT}(
             FT(N), FT(Ccab), FT(Ccar), FT(Canth), FT(Cbrown),
             FT(Cw), FT(Cm), FT(Cprot), FT(Ccbc),
@@ -344,7 +348,9 @@ function LeafProspectProProperties{FT}(;
     ant_v = Canth === _UNSET_LEAF_KW ? FT(BFT(0.5)) : FT(Canth)
     brn_v = Cbrown === _UNSET_LEAF_KW ? zero(FT) : FT(Cbrown)
     cw_v = Cw === _UNSET_LEAF_KW ? FT(BFT(0.012)) : FT(Cw)
-    cm_v, cprot_v, ccbc_v = _resolve_pro_dry_matter(FT, Cm, Cprot, Ccbc, "LeafProspectProProperties")
+    cm_v, cprot_v, ccbc_v = _resolve_pro_dry_matter(
+        FT, Cm, Cprot, Ccbc, "LeafProspectProProperties",
+    )
     return LeafProspectProProperties{FT}(
         n_v, cab_v, car_v, ant_v, brn_v, cw_v, cm_v, cprot_v, ccbc_v,
     )
@@ -415,7 +421,7 @@ julia> length(opti.nᵣ)
 20
 ```
 """
-struct LeafOpticalProperties{FT,FT2} <: AbstractProspectProperties
+struct LeafOpticalProperties{FT, FT2} <: AbstractProspectProperties
     λ::FT2
     nᵣ::Vector{FT}
     Kcab::Vector{FT}
@@ -427,7 +433,7 @@ struct LeafOpticalProperties{FT,FT2} <: AbstractProspectProperties
     Kp::Vector{FT}
     Kcbc::Vector{FT}
 
-    function LeafOpticalProperties{FT,FT2}(
+    function LeafOpticalProperties{FT, FT2}(
         λ::FT2,
         nᵣ::AbstractVector,
         Kcab::AbstractVector,
@@ -438,13 +444,14 @@ struct LeafOpticalProperties{FT,FT2} <: AbstractProspectProperties
         Km::AbstractVector,
         Kp::AbstractVector,
         Kcbc::AbstractVector,
-    ) where {FT,FT2}
+    ) where {FT, FT2}
         n = length(nᵣ)
         (length(λ) == n && length(Kcab) == n && length(Kcar) == n && length(Kant) == n &&
-         length(Kb) == n && length(Kw) == n && length(Km) == n && length(Kp) == n && length(Kcbc) == n) ||
+         length(Kb) == n && length(Kw) == n && length(Km) == n && length(Kp) == n &&
+         length(Kcbc) == n) ||
             throw(DimensionMismatch("All LeafOpticalProperties spectral vectors must match length(nᵣ) = $n"))
         conv(v) = v isa Vector{FT} ? v : copyto!(Vector{FT}(undef, length(v)), v)
-        return new{FT,FT2}(
+        return new{FT, FT2}(
             λ, conv(nᵣ), conv(Kcab), conv(Kcar), conv(Kant),
             conv(Kb), conv(Kw), conv(Km), conv(Kp), conv(Kcbc),
         )
@@ -467,7 +474,7 @@ function LeafOpticalProperties(
         eltype(nᵣ), eltype(Kcab), eltype(Kcar), eltype(Kant),
         eltype(Kb), eltype(Kw), eltype(Km), eltype(Kp), eltype(Kcbc),
     ))
-    return LeafOpticalProperties{FT,FT2}(λ, nᵣ, Kcab, Kcar, Kant, Kb, Kw, Km, Kp, Kcbc)
+    return LeafOpticalProperties{FT, FT2}(λ, nᵣ, Kcab, Kcar, Kant, Kb, Kw, Km, Kp, Kcbc)
 end
 
 function Base.:(==)(a::LeafOpticalProperties, b::LeafOpticalProperties)

@@ -69,7 +69,9 @@ all_nan(result) = isnan(result.unallocated) && all(isnan, values(result.sinks))
         r1 = allocate_excitation(FT(7), fractions)
         r2 = allocate_excitation(FT(7), reordered)
         @test keys(r2.sinks) == (:other, :psii, :psi)
-        @test all(name -> getproperty(r1.sinks, name) === getproperty(r2.sinks, name), keys(fractions))
+        @test all(
+            name -> getproperty(r1.sinks, name) === getproperty(r2.sinks, name), keys(fractions),
+        )
         @test r1.unallocated ≈ r2.unallocated rtol = 2eps(FT)
 
         # Fractions summing exactly to one leave nothing unallocated.
@@ -161,7 +163,8 @@ end
                       getproperty(antenna_route.sinks, name) rtol = 8eps(FT)
             end
             # The absorbed-photon remainder also contains the non-antenna photons.
-            @test absorbed_route.unallocated ≈ (q - antenna) + antenna_route.unallocated rtol = 16eps(FT)
+            @test absorbed_route.unallocated ≈ (q - antenna) + antenna_route.unallocated rtol =
+                16eps(FT)
             # Pitfalls: a after antenna selection counts the transfer loss twice;
             # f on total absorption omits it.
             double = allocate_excitation(antenna, a)

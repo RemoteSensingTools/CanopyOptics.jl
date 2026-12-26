@@ -18,11 +18,11 @@ julia> DirectionCosine(0.8, 0.0)
 DirectionCosine{Float64}(0.8, 0.0)
 ```
 """
-struct DirectionCosine{FT<:Real}
+struct DirectionCosine{FT <: Real}
     μ::FT
     ϕ::FT
 
-    DirectionCosine{FT}(μ, ϕ) where {FT<:Real} = new{FT}(FT(μ), FT(ϕ))
+    DirectionCosine{FT}(μ, ϕ) where {FT <: Real} = new{FT}(FT(μ), FT(ϕ))
 end
 
 function DirectionCosine(μ::Real, ϕ::Real)
@@ -63,7 +63,7 @@ Base.Docs.doc!(
 
         Deprecated alias for [`DirectionCosine`](@ref).
         """,
-        Dict{Symbol,Any}(:path => @__FILE__, :linenumber => @__LINE__, :module => @__MODULE__),
+        Dict{Symbol, Any}(:path => @__FILE__, :linenumber => @__LINE__, :module => @__MODULE__),
     ),
 )
 
@@ -74,17 +74,19 @@ Deprecated constructor from polar angle `θ` and azimuth `ϕ`; use
 [`direction_from_angles`](@ref) instead.
 """
 function dirVector(θ::Real, ϕ::Real)
-    Base.depwarn("`dirVector(θ, ϕ)` is deprecated, use `direction_from_angles(θ, ϕ)` instead.", :dirVector)
+    Base.depwarn(
+        "`dirVector(θ, ϕ)` is deprecated, use `direction_from_angles(θ, ϕ)` instead.", :dirVector,
+    )
     return direction_from_angles(θ, ϕ)
 end
 
-@inline function _unit_sin_from_cos(μ::FT) where {FT<:Real}
+@inline function _unit_sin_from_cos(μ::FT) where {FT <: Real}
     BFT = _leaf_base_float(FT)
     u = (one(FT) - μ) * (one(FT) + μ)
     return prospect_primal(u) <= zero(BFT) ? zero(FT) : sqrt(u)
 end
 
-@inline function _planar_tan_distance(tan_s::FT, tan_o::FT, dϕ::FT) where {FT<:Real}
+@inline function _planar_tan_distance(tan_s::FT, tan_o::FT, dϕ::FT) where {FT <: Real}
     BFT = _leaf_base_float(FT)
     s_dϕ = sin(dϕ)
     s_half = sin(dϕ / (one(FT) + one(FT)))

@@ -23,7 +23,9 @@ mean over the hemisphere of normals is one (one everywhere for isotropic normals
 ``ε`` = `_SPECULAR_MIN_LEAF_INCLINATION` it is the mean density of the leaves in that cap,
 ``\\int_0^ε g_L\\,dθ_L / (1 - \\cos ε)``, which keeps their area.
 """
-@inline function _leaf_normal_density(LD::AbstractLeafDistribution, μ_leaf::Real, ::Type{FT}) where {FT<:Real}
+@inline function _leaf_normal_density(
+    LD::AbstractLeafDistribution, μ_leaf::Real, ::Type{FT},
+) where {FT <: Real}
     BFT = _leaf_base_float(FT)
     u_L = one(FT) - FT(μ_leaf) * FT(μ_leaf)
     s_L = prospect_primal(u_L) <= zero(BFT) ? zero(FT) : sqrt(u_L)
@@ -69,7 +71,7 @@ function compute_reflection(
     Ωⁱⁿ::DirectionCosine{FT1},
     Ωᵒᵘᵗ::DirectionCosine{FT2},
     LD::AbstractLeafDistribution,
-) where {FT1<:Real,FT2<:Real}
+) where {FT1 <: Real, FT2 <: Real}
     (; nᵣ, κ) = mod
     Ωstar, αstar = getSpecularΩ(Ωⁱⁿ, Ωᵒᵘᵗ)
     FT = float(promote_type(typeof(αstar), _lad_ft(LD)))
@@ -78,10 +80,10 @@ function compute_reflection(
 end
 
 function _normalise_specular_projected_area!(Z⁺⁺::AbstractMatrix{FT},
-                                             Z⁻⁺::AbstractMatrix{FT},
-                                             G_vec::AbstractVector,
-                                             m::Int,
-                                             npol::Int) where {FT}
+    Z⁻⁺::AbstractMatrix{FT},
+    G_vec::AbstractVector,
+    m::Int,
+    npol::Int) where {FT}
     # compute_reflection returns Γ; the light scattered per solid angle is Γ/π.
     ff = (m == 0 ? FT(2) : FT(4)) / FT(π)
     nμ = length(G_vec)
@@ -136,12 +138,12 @@ streams and with 800 azimuth nodes, as
 | 192 | 1.00 to 1.00 | 0.97 to 1.05 |
 """
 function compute_Z_matrices(mod::SpecularCanopyScattering,
-                            μ::AbstractVector{FT},
-                            LD::AbstractLeafDistribution,
-                            m::Integer;
-                            quadrature::CanopyQuadrature = CanopyQuadrature(),
-                            nQuad = nothing,
-                            npol::Integer = 1) where {FT<:Real}
+    μ::AbstractVector{FT},
+    LD::AbstractLeafDistribution,
+    m::Integer;
+    quadrature::CanopyQuadrature = CanopyQuadrature(),
+    nQuad = nothing,
+    npol::Integer = 1) where {FT <: Real}
     (; nᵣ, κ) = mod
     m_int = Int(m)
     q = _resolve_quadrature(quadrature, nQuad)
@@ -201,13 +203,27 @@ function compute_Z_matrices(mod::SpecularCanopyScattering,
         col4 = _stokes_index(j, 4, n)
         for i in 1:nμ
             μ_i = DFT(μ_vec[i])
-            pp11 = zero(ZFT); pp12 = zero(ZFT); pp13 = zero(ZFT)
-            pp21 = zero(ZFT); pp22 = zero(ZFT); pp23 = zero(ZFT)
-            pp31 = zero(ZFT); pp32 = zero(ZFT); pp33 = zero(ZFT); pp44 = zero(ZFT)
+            pp11 = zero(ZFT)
+            pp12 = zero(ZFT)
+            pp13 = zero(ZFT)
+            pp21 = zero(ZFT)
+            pp22 = zero(ZFT)
+            pp23 = zero(ZFT)
+            pp31 = zero(ZFT)
+            pp32 = zero(ZFT)
+            pp33 = zero(ZFT)
+            pp44 = zero(ZFT)
 
-            mp11 = zero(ZFT); mp12 = zero(ZFT); mp13 = zero(ZFT)
-            mp21 = zero(ZFT); mp22 = zero(ZFT); mp23 = zero(ZFT)
-            mp31 = zero(ZFT); mp32 = zero(ZFT); mp33 = zero(ZFT); mp44 = zero(ZFT)
+            mp11 = zero(ZFT)
+            mp12 = zero(ZFT)
+            mp13 = zero(ZFT)
+            mp21 = zero(ZFT)
+            mp22 = zero(ZFT)
+            mp23 = zero(ZFT)
+            mp31 = zero(ZFT)
+            mp32 = zero(ZFT)
+            mp33 = zero(ZFT)
+            mp44 = zero(ZFT)
 
             for ia in eachindex(ϕ)
                 dϕ = DFT(ϕ[ia])
@@ -216,16 +232,28 @@ function compute_Z_matrices(mod::SpecularCanopyScattering,
 
                 a11, a12, a13, a21, a22, a23, a31, a32, a33, a44 =
                     _specular_mueller_elements(mod, Ωⁱⁿ, DirectionCosine(μ_i, dϕ), LD)
-                pp11 += cw * a11; pp12 += cw * a12; pp13 += sw * a13
-                pp21 += cw * a21; pp22 += cw * a22; pp23 += sw * a23
-                pp31 += sw * a31; pp32 += sw * a32; pp33 += cw * a33
+                pp11 += cw * a11
+                pp12 += cw * a12
+                pp13 += sw * a13
+                pp21 += cw * a21
+                pp22 += cw * a22
+                pp23 += sw * a23
+                pp31 += sw * a31
+                pp32 += sw * a32
+                pp33 += cw * a33
                 pp44 += cw * a44
 
                 b11, b12, b13, b21, b22, b23, b31, b32, b33, b44 =
                     _specular_mueller_elements(mod, Ωⁱⁿ, DirectionCosine(-μ_i, dϕ), LD)
-                mp11 += cw * b11; mp12 += cw * b12; mp13 += sw * b13
-                mp21 += cw * b21; mp22 += cw * b22; mp23 += sw * b23
-                mp31 += sw * b31; mp32 += sw * b32; mp33 += cw * b33
+                mp11 += cw * b11
+                mp12 += cw * b12
+                mp13 += sw * b13
+                mp21 += cw * b21
+                mp22 += cw * b22
+                mp23 += sw * b23
+                mp31 += sw * b31
+                mp32 += sw * b32
+                mp33 += cw * b33
                 mp44 += cw * b44
             end
 
@@ -233,13 +261,25 @@ function compute_Z_matrices(mod::SpecularCanopyScattering,
             row2 = _stokes_index(i, 2, n)
             row3 = _stokes_index(i, 3, n)
 
-            𝐙⁺⁺[row1, col1] = pp11; 𝐙⁺⁺[row1, col2] = pp12; 𝐙⁺⁺[row1, col3] = pp13
-            𝐙⁺⁺[row2, col1] = pp21; 𝐙⁺⁺[row2, col2] = pp22; 𝐙⁺⁺[row2, col3] = pp23
-            𝐙⁺⁺[row3, col1] = pp31; 𝐙⁺⁺[row3, col2] = pp32; 𝐙⁺⁺[row3, col3] = pp33
+            𝐙⁺⁺[row1, col1] = pp11
+            𝐙⁺⁺[row1, col2] = pp12
+            𝐙⁺⁺[row1, col3] = pp13
+            𝐙⁺⁺[row2, col1] = pp21
+            𝐙⁺⁺[row2, col2] = pp22
+            𝐙⁺⁺[row2, col3] = pp23
+            𝐙⁺⁺[row3, col1] = pp31
+            𝐙⁺⁺[row3, col2] = pp32
+            𝐙⁺⁺[row3, col3] = pp33
 
-            𝐙⁻⁺[row1, col1] = mp11; 𝐙⁻⁺[row1, col2] = mp12; 𝐙⁻⁺[row1, col3] = mp13
-            𝐙⁻⁺[row2, col1] = mp21; 𝐙⁻⁺[row2, col2] = mp22; 𝐙⁻⁺[row2, col3] = mp23
-            𝐙⁻⁺[row3, col1] = mp31; 𝐙⁻⁺[row3, col2] = mp32; 𝐙⁻⁺[row3, col3] = mp33
+            𝐙⁻⁺[row1, col1] = mp11
+            𝐙⁻⁺[row1, col2] = mp12
+            𝐙⁻⁺[row1, col3] = mp13
+            𝐙⁻⁺[row2, col1] = mp21
+            𝐙⁻⁺[row2, col2] = mp22
+            𝐙⁻⁺[row2, col3] = mp23
+            𝐙⁻⁺[row3, col1] = mp31
+            𝐙⁻⁺[row3, col2] = mp32
+            𝐙⁻⁺[row3, col3] = mp33
 
             if n == 4
                 row4 = _stokes_index(i, 4, n)
@@ -266,7 +306,7 @@ K(\kappa, \alpha) = e^{-\kappa \tan |\alpha|} .
 
 Used in [`compute_reflection`](@ref) to attenuate specular reflectance for rough leaves.
 """
-function K(κ::FTκ, α::FTα) where {FTκ<:Real,FTα<:Real}
+function K(κ::FTκ, α::FTα) where {FTκ <: Real, FTα <: Real}
     FT = float(promote_type(FTκ, FTα))
     BFT = _leaf_base_float(FT)
     roughness, angle = FT(κ), abs(FT(α))

@@ -1,9 +1,9 @@
 # Preserve existing AbstractFloat support; add CPU ForwardDiff scalar inputs.
-const _EmissionScalar = Union{AbstractFloat,ForwardDiff.Dual}
+const _EmissionScalar = Union{AbstractFloat, ForwardDiff.Dual}
 
 function _emission_promote(f, args...)
     base = typeof(prospect_primal(first(args)))
-    all(x -> typeof(prospect_primal(x)) === base, args) || throw(MethodError(f,args))
+    all(x -> typeof(prospect_primal(x)) === base, args) || throw(MethodError(f, args))
     return promote(args...)
 end
 
@@ -41,7 +41,7 @@ For a homogeneous, front-illuminated regular plate, the relative amplitudes are
 depth-independent pigment allocation and physiological yield cancel on conditioning.
 This effective exponential closure is not an exact angular solution inside a leaf.
 """
-struct ExponentialBirthProfile{FT<:_EmissionScalar} <: AbstractLeafBirthProfile
+struct ExponentialBirthProfile{FT <: _EmissionScalar} <: AbstractLeafBirthProfile
     excitation_depth::FT
     forward_fraction::FT
     backward_fraction::FT
@@ -49,10 +49,11 @@ struct ExponentialBirthProfile{FT<:_EmissionScalar} <: AbstractLeafBirthProfile
         a::FT,
         forward::FT,
         backward::FT,
-    ) where {FT<:_EmissionScalar}
+    ) where {FT <: _EmissionScalar}
         isfinite(prospect_primal(a)) && prospect_primal(a) >= 0 ||
             throw(ArgumentError("excitation depth must be finite and nonnegative"))
-        isfinite(prospect_primal(forward)) && isfinite(prospect_primal(backward)) && min(prospect_primal(forward), prospect_primal(backward)) >= 0 ||
+        isfinite(prospect_primal(forward)) && isfinite(prospect_primal(backward)) &&
+        min(prospect_primal(forward), prospect_primal(backward)) >= 0 ||
             throw(ArgumentError("birth amplitudes must be finite and nonnegative"))
         scale = max(forward, backward)
         prospect_primal(scale) > 0 ||
@@ -62,7 +63,7 @@ struct ExponentialBirthProfile{FT<:_EmissionScalar} <: AbstractLeafBirthProfile
         new{FT}(a, f / total, b / total)
     end
 end
-ExponentialBirthProfile(a::FT, f::FT, b::FT) where {FT<:_EmissionScalar} =
+ExponentialBirthProfile(a::FT, f::FT, b::FT) where {FT <: _EmissionScalar} =
     ExponentialBirthProfile{FT}(a, f, b)
 
 """
@@ -79,10 +80,10 @@ Preparation/validation occurs on the host. The scalar application is allocation
 free and supports Float32/Float64 CPU/CUDA and CPU first derivatives; no optical database, intrinsic emission
 spectrum, physiological yield, grid or device is owned by this object.
 """
-struct RegularPlateEscape{FT<:_EmissionScalar}
+struct RegularPlateEscape{FT <: _EmissionScalar}
     emission_depth::FT
     interface_transmission::FT
-    function RegularPlateEscape{FT}(b::FT, t::FT) where {FT<:_EmissionScalar}
+    function RegularPlateEscape{FT}(b::FT, t::FT) where {FT <: _EmissionScalar}
         isfinite(prospect_primal(b)) && prospect_primal(b) >= 0 ||
             throw(ArgumentError("emission depth must be finite and nonnegative"))
         isfinite(prospect_primal(t)) && 0 < prospect_primal(t) <= 1 ||
@@ -90,14 +91,16 @@ struct RegularPlateEscape{FT<:_EmissionScalar}
         new{FT}(b, t)
     end
 end
-RegularPlateEscape(b::FT, t::FT) where {FT<:_EmissionScalar} = RegularPlateEscape{FT}(b, t)
+RegularPlateEscape(b::FT, t::FT) where {FT <: _EmissionScalar} = RegularPlateEscape{FT}(b, t)
 
 # Integral of exp(-x*z) on the unit interval, including the removable singularity.
 @inline function emission_depth_integral(x)
     # Retain L′(0)=-1/2; the constant limit alone loses active depth tangents.
     if abs(prospect_primal(x)) <= sqrt(sqrt(eps(_leaf_base_float(typeof(x)))))
-        return one(x) + x*(-one(x)/2 + x*(one(x)/6 + x*(-one(x)/24 +
-            x*(one(x)/120 + x*(-one(x)/720 + x/5040)))))
+        return one(x) +
+               x*(-one(x)/2 +
+                  x*(one(x)/6 + x*(-one(x)/24 +
+                                   x*(one(x)/120 + x*(-one(x)/720 + x/5040)))))
     end
     return -expm1(-x)/x
 end
@@ -111,12 +114,12 @@ end
     # takes the general continuation and retains the independent a derivative.
     if iszero(a)
         overlap=emission_depth_integral(b)
-        return overlap,overlap
+        return overlap, overlap
     end
     if prospect_primal(a) <= 1 && prospect_primal(b) <= 1
         normalization = emission_depth_integral(a)
         return emission_depth_integral(a+b)/normalization,
-            exp(-b)*emission_depth_integral(a-b)/normalization
+        exp(-b)*emission_depth_integral(a-b)/normalization
     end
     scale = max(a, b)
     scaled_sum = a / scale + b / scale
@@ -154,7 +157,7 @@ end
     end
     term = (inv(FT(2)), inv(FT(3)), inv(FT(4)), inv(FT(5)))
     total = term
-    for j = 1:64
+    for j in 1:64
         term = (
             term[1] * a / FT(j + 2),
             term[2] * a / FT(j + 3),
@@ -209,7 +212,7 @@ function leaf_emission_fates end
     half = inv(FT(2))
     # Preserve the exact primal lossless contract. Active zero depth must take
     # the smooth formula below so its absorption/escape slopes survive.
-    b isa AbstractFloat && iszero(b) && return (front=half,back=half,reabsorbed=zero(FT))
+    b isa AbstractFloat && iszero(b) && return (front = half, back = half, reabsorbed = zero(FT))
     same, opposite = emission_overlaps(a, b)
     first_front = (f * same + g * opposite) * half
     first_back = (g * same + f * opposite) * half
@@ -265,12 +268,13 @@ end
 
 # Promote primal and active inputs only within one base precision. The same-type
 # methods above remain the allocation-free path used by prepared CPU/CUDA batches.
-RegularPlateEscape(b::_EmissionScalar,t::_EmissionScalar) =
-    RegularPlateEscape(_emission_promote(RegularPlateEscape,b,t)...)
-ExponentialBirthProfile(a::_EmissionScalar,f::_EmissionScalar,g::_EmissionScalar) =
-    ExponentialBirthProfile(_emission_promote(ExponentialBirthProfile,a,f,g)...)
+RegularPlateEscape(b::_EmissionScalar, t::_EmissionScalar) =
+    RegularPlateEscape(_emission_promote(RegularPlateEscape, b, t)...)
+ExponentialBirthProfile(a::_EmissionScalar, f::_EmissionScalar, g::_EmissionScalar) =
+    ExponentialBirthProfile(_emission_promote(ExponentialBirthProfile, a, f, g)...)
 function leaf_emission_fates(escape::RegularPlateEscape, birth::ExponentialBirthProfile)
-    b,t,a,f,g = _emission_promote(leaf_emission_fates,escape.emission_depth,
-        escape.interface_transmission,birth.excitation_depth,birth.forward_fraction,birth.backward_fraction)
-    regular_plate_fates(RegularPlateEscape(b,t),a,f,g)
+    b, t, a, f, g = _emission_promote(leaf_emission_fates, escape.emission_depth,
+        escape.interface_transmission, birth.excitation_depth, birth.forward_fraction,
+        birth.backward_fraction)
+    regular_plate_fates(RegularPlateEscape(b, t), a, f, g)
 end

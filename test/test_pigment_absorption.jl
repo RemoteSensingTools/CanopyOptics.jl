@@ -12,7 +12,7 @@ function path_absorption_reference(coefficients, incident)
             for (length, weight) in zip(lengths, weights)
                 term=length
                 integral=term
-                for n = 1:256
+                for n in 1:256
                     term *= -total*length/BigFloat(n+1)
                     integral += term
                 end
@@ -150,9 +150,9 @@ end
         @test partition_absorption(model, zero(FT), k).status==AbsorptionPartitionValid
         @test isnan(
             antenna_excitation(
-                ChlorophyllOnly(),
-                partition_absorption(model, zero(FT), NamedTuple()),
-            ),
+            ChlorophyllOnly(),
+            partition_absorption(model, zero(FT), NamedTuple()),
+        ),
         )
         @test antenna_excitation(
             ChlorophyllOnly(),
@@ -160,15 +160,15 @@ end
         )===FT(3)
         @test isnan(
             antenna_excitation(
-                CarotenoidAntenna(one(FT)),
-                partition_absorption(model, FT(3), (chlorophyll = one(FT),)),
-            ),
+            CarotenoidAntenna(one(FT)),
+            partition_absorption(model, FT(3), (chlorophyll = one(FT),)),
+        ),
         )
         @test isnan(
             antenna_excitation(
-                ChlorophyllOnly(),
-                partition_absorption(model, FT(3), (extra = one(FT),)),
-            ),
+            ChlorophyllOnly(),
+            partition_absorption(model, FT(3), (extra = one(FT),)),
+        ),
         )
         for bad in FT.([-1, NaN, Inf, -Inf])
             invalid=@inferred partition_absorption(model, bad, k)

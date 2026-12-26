@@ -12,7 +12,7 @@ When constructed with keywords:
   defaulting `Cprot = 0, Ccbc = 0` without double-counting dry mass.
 - Setting both `Cm > 0` and `Cprot > 0` (or `Ccbc > 0`) throws an `ArgumentError`.
 """
-struct LeafMultiPigmentProperties{FT<:Real} <: AbstractLeafProperties
+struct LeafMultiPigmentProperties{FT <: Real} <: AbstractLeafProperties
     "Leaf structure parameter N >= 1 (fractional plate count)"
     N::FT
     "Chlorophyll a content `[µg cm⁻²]`"
@@ -36,7 +36,7 @@ struct LeafMultiPigmentProperties{FT<:Real} <: AbstractLeafProperties
 
     function LeafMultiPigmentProperties{FT}(
         N, Cchla, Cchlb, Ccar, Canth, Cbrown, Cw, Cm, Cprot, Ccbc,
-    ) where {FT<:Real}
+    ) where {FT <: Real}
         return new{FT}(
             FT(N), FT(Cchla), FT(Cchlb), FT(Ccar), FT(Canth),
             FT(Cbrown), FT(Cw), FT(Cm), FT(Cprot), FT(Ccbc),
@@ -67,7 +67,7 @@ function LeafMultiPigmentProperties{FT}(;
     Cm = _UNSET_LEAF_KW,
     Cprot = _UNSET_LEAF_KW,
     Ccbc = _UNSET_LEAF_KW,
-) where {FT<:Real}
+) where {FT <: Real}
     BFT = _leaf_base_float(FT)
     n_v = N === _UNSET_LEAF_KW ? FT(BFT(1.4)) : FT(N)
     ca_v = Cchla === _UNSET_LEAF_KW ? FT(BFT(30.0)) : FT(Cchla)
@@ -76,7 +76,9 @@ function LeafMultiPigmentProperties{FT}(;
     ant_v = Canth === _UNSET_LEAF_KW ? FT(BFT(0.5)) : FT(Canth)
     brn_v = Cbrown === _UNSET_LEAF_KW ? zero(FT) : FT(Cbrown)
     cw_v = Cw === _UNSET_LEAF_KW ? FT(BFT(0.012)) : FT(Cw)
-    cm_v, cprot_v, ccbc_v = _resolve_pro_dry_matter(FT, Cm, Cprot, Ccbc, "LeafMultiPigmentProperties")
+    cm_v, cprot_v, ccbc_v = _resolve_pro_dry_matter(
+        FT, Cm, Cprot, Ccbc, "LeafMultiPigmentProperties",
+    )
     return LeafMultiPigmentProperties{FT}(
         n_v, ca_v, cb_v, car_v, ant_v, brn_v, cw_v, cm_v, cprot_v, ccbc_v,
     )
@@ -124,7 +126,7 @@ Supported `basis` options when loading from bundled data:
   `Kchla, Kchlb, Kcar, Kant` on `400–800 nm`, spliced to `OPTI_2021` for `λ > 800 nm`.
 - `:prospect_pro_pooled`: baseline control with `Kchla == Kchlb == Kcab` from `OPTI_2021`.
 """
-struct MultiPigmentOpticalProperties{FT<:Real,FT2} <: AbstractProspectProperties
+struct MultiPigmentOpticalProperties{FT <: Real, FT2} <: AbstractProspectProperties
     "Wavelength grid"
     λ::FT2
     "Refractive index of aqueous leaf interior (> 1)"
@@ -148,7 +150,7 @@ struct MultiPigmentOpticalProperties{FT<:Real,FT2} <: AbstractProspectProperties
     "Specific absorption coefficient of carbon-based constituents `[cm² g⁻¹]`"
     Kcbc::Vector{FT}
 
-    function MultiPigmentOpticalProperties{FT,FT2}(
+    function MultiPigmentOpticalProperties{FT, FT2}(
         λ::FT2,
         nᵣ::AbstractVector,
         Kchla::AbstractVector,
@@ -160,7 +162,7 @@ struct MultiPigmentOpticalProperties{FT<:Real,FT2} <: AbstractProspectProperties
         Km::AbstractVector,
         Kp::AbstractVector,
         Kcbc::AbstractVector,
-    ) where {FT<:Real,FT2}
+    ) where {FT <: Real, FT2}
         nλ = length(nᵣ)
         nλ > 0 || throw(ArgumentError("MultiPigmentOpticalProperties requires non-empty spectra"))
         all(v -> length(v) == nλ, (Kchla, Kchlb, Kcar, Kant, Kb, Kw, Km, Kp, Kcbc)) ||
@@ -168,7 +170,7 @@ struct MultiPigmentOpticalProperties{FT<:Real,FT2} <: AbstractProspectProperties
         length(λ) == nλ ||
             throw(DimensionMismatch("Wavelength grid length $(length(λ)) must match optical vectors $(nλ)"))
         conv(v) = v isa Vector{FT} ? v : copyto!(Vector{FT}(undef, nλ), v)
-        return new{FT,FT2}(
+        return new{FT, FT2}(
             λ, conv(nᵣ), conv(Kchla), conv(Kchlb), conv(Kcar),
             conv(Kant), conv(Kb), conv(Kw), conv(Km), conv(Kp), conv(Kcbc),
         )
@@ -192,13 +194,13 @@ function MultiPigmentOpticalProperties(
         eltype(nᵣ), eltype(Kchla), eltype(Kchlb), eltype(Kcar), eltype(Kant),
         eltype(Kb), eltype(Kw), eltype(Km), eltype(Kp), eltype(Kcbc),
     ))
-    return MultiPigmentOpticalProperties{FT,typeof(λ)}(
+    return MultiPigmentOpticalProperties{FT, typeof(λ)}(
         λ, nᵣ, Kchla, Kchlb, Kcar, Kant, Kb, Kw, Km, Kp, Kcbc,
     )
 end
 
 function MultiPigmentOpticalProperties(
-    base::LeafOpticalProperties{FT,FT2};
+    base::LeafOpticalProperties{FT, FT2};
     Kchla::AbstractVector = base.Kcab,
     Kchlb::AbstractVector = base.Kcab,
     Kcar::AbstractVector = base.Kcar,
@@ -209,12 +211,12 @@ function MultiPigmentOpticalProperties(
     Kp::AbstractVector = base.Kp,
     Kcbc::AbstractVector = base.Kcbc,
     nᵣ::AbstractVector = base.nᵣ,
-) where {FT<:Real,FT2}
+) where {FT <: Real, FT2}
     OFT = float(promote_type(
         FT, eltype(nᵣ), eltype(Kchla), eltype(Kchlb), eltype(Kcar), eltype(Kant),
         eltype(Kb), eltype(Kw), eltype(Km), eltype(Kp), eltype(Kcbc),
     ))
-    return MultiPigmentOpticalProperties{OFT,FT2}(
+    return MultiPigmentOpticalProperties{OFT, FT2}(
         base.λ, nᵣ, Kchla, Kchlb, Kcar, Kant, Kb, Kw, Km, Kp, Kcbc,
     )
 end
@@ -287,7 +289,7 @@ Scalar concentration × specific-absorption optical depths at wavelength index
     leaf::LeafProspectProProperties{FTL},
     optics::LeafOpticalProperties{FTO},
     idx::Integer,
-) where {FTL<:Real,FTO<:Real}
+) where {FTL <: Real, FTO <: Real}
     FT = promote_type(FTL, FTO)
     @boundscheck checkbounds(optics.nᵣ, idx)
     @inbounds return (;
@@ -316,7 +318,7 @@ end
     leaf::LeafMultiPigmentProperties{FTL},
     optics::MultiPigmentOpticalProperties{FTO},
     idx::Integer,
-) where {FTL<:Real,FTO<:Real}
+) where {FTL <: Real, FTO <: Real}
     FT = promote_type(FTL, FTO)
     @boundscheck checkbounds(optics.nᵣ, idx)
     @inbounds return (;
@@ -336,7 +338,7 @@ end
     leaf::LeafMultiPigmentProperties{FTL},
     optics::LeafOpticalProperties{FTO},
     idx::Integer,
-) where {FTL<:Real,FTO<:Real}
+) where {FTL <: Real, FTO <: Real}
     FT = promote_type(FTL, FTO)
     @boundscheck checkbounds(optics.nᵣ, idx)
     @inbounds return (;
@@ -360,11 +362,11 @@ containing `:chlorophyll_a` and `:chlorophyll_b` (and `:carotenoids` when
 `carotenoid_transfer > 0`). Uses `complementary_excitation` to preserve
 exact total-selection and zero-pigment limits.
 """
-struct MultiChlorophyllAntenna{FT<:Real} <: AbstractAntennaSelection
+struct MultiChlorophyllAntenna{FT <: Real} <: AbstractAntennaSelection
     chlb_transfer::FT
     carotenoid_transfer::FT
 
-    function MultiChlorophyllAntenna{FT}(chlb::FT, car::FT) where {FT<:Real}
+    function MultiChlorophyllAntenna{FT}(chlb::FT, car::FT) where {FT <: Real}
         b_val = prospect_primal(chlb)
         c_val = prospect_primal(car)
         BFT = typeof(b_val)
@@ -387,7 +389,7 @@ end
 function MultiChlorophyllAntenna{FT}(;
     chlb_transfer = one(FT),
     carotenoid_transfer = zero(FT),
-) where {FT<:Real}
+) where {FT <: Real}
     return MultiChlorophyllAntenna{FT}(FT(chlb_transfer), FT(carotenoid_transfer))
 end
 
@@ -412,14 +414,15 @@ end
     prospect_primal(f_car) > zero(prospect_primal(f_car)) && !has_car && return FT(NaN)
     partition.status == AbsorptionNoMaterial && return zero(FT)
 
-    selected = fractions.chlorophyll_a + f_b * fractions.chlorophyll_b +
-               (has_car ? f_car * fractions.carotenoids : zero(FT))
+    selected =
+        fractions.chlorophyll_a + f_b * fractions.chlorophyll_b +
+        (has_car ? f_car * fractions.carotenoids : zero(FT))
     unselected = sum(
         map(keys(fractions), values(fractions)) do name, value
-            name === :chlorophyll_a ? zero(value) :
-            name === :chlorophyll_b ? (one(f_b) - f_b) * value :
-            name === :carotenoids ? (one(f_car) - f_car) * value : value
-        end,
+        name === :chlorophyll_a ? zero(value) :
+        name === :chlorophyll_b ? (one(f_b) - f_b) * value :
+        name === :carotenoids ? (one(f_car) - f_car) * value : value
+    end,
     )
     return complementary_excitation(partition, selected, unselected)
 end
@@ -499,12 +502,12 @@ cell-wall interfaces, see [`DorsiventralLeafProperties`](@ref). Returns
 `(; transmission, reflectance, absorptance, reflectance_volume)`.
 """
 function prospect_budget(
-    leaf::Union{LeafProspectProProperties{FTL},LeafMultiPigmentProperties{FTL}},
+    leaf::Union{LeafProspectProProperties{FTL}, LeafMultiPigmentProperties{FTL}},
     optics::AbstractProspectProperties,
     surface::AbstractLeafSurface{FTS};
     μ_in::Real = one(_leaf_base_float(promote_type(FTL, eltype(optics.nᵣ), FTS))),
-    n_surface::Union{Nothing,AbstractVector{<:Real}} = nothing,
-) where {FTL<:Real,FTS<:Real}
+    n_surface::Union{Nothing, AbstractVector{<:Real}} = nothing,
+) where {FTL <: Real, FTS <: Real}
     n_val = prospect_primal(leaf.N)
     isfinite(n_val) && n_val >= one(n_val) ||
         throw(ArgumentError("PROSPECT requires finite N >= 1"))
@@ -540,7 +543,9 @@ function prospect_budget(
 
     K_total = _total_optical_depth_vector(leaf, optics)
     FTW = n_surface === nothing ? eltype(optics.nᵣ) : eltype(n_surface)
-    FT = float(promote_type(eltype(K_total), typeof(leaf.N), eltype(optics.nᵣ), FTS, typeof(μ_in), FTW))
+    FT = float(promote_type(
+        eltype(K_total), typeof(leaf.N), eltype(optics.nᵣ), FTS, typeof(μ_in), FTW,
+    ))
     BFT = _leaf_base_float(FT)
     μ_val = prospect_primal(μ_in)
     isfinite(μ_val) && zero(BFT) < μ_val <= one(BFT) ||
@@ -602,7 +607,7 @@ function prospect_budget(
     leaf::LeafMultiPigmentProperties{FTL},
     optics::AbstractProspectProperties;
     n_surface = nothing,
-) where {FTL<:Real}
+) where {FTL <: Real}
     FT = float(promote_type(FTL, eltype(optics.nᵣ)))
     b = prospect_budget(leaf, optics, ConeSurface{FT}(FT(40), one(FT)); n_surface = n_surface)
     return (;
@@ -622,7 +627,7 @@ function prospect(
 end
 
 function prospect(
-    leaf::Union{LeafProspectProProperties,LeafMultiPigmentProperties},
+    leaf::Union{LeafProspectProProperties, LeafMultiPigmentProperties},
     optics::AbstractProspectProperties,
     surface::AbstractLeafSurface;
     kwargs...,
@@ -643,7 +648,7 @@ When constructed with keywords, supplying `Cprot` or `Ccbc` without `Cm` default
 `Cm = 0`, and supplying `Cchla` or `Cchlb` without `Ccab` defaults `Ccab = 0`,
 avoiding double-counting dry mass or chlorophyll.
 """
-struct LeafSIPProperties{FT<:Real} <: AbstractLeafProperties
+struct LeafSIPProperties{FT <: Real} <: AbstractLeafProperties
     "Chlorophyll a+b content `[µg cm⁻²]` (0 when `Cchla/Cchlb` are used)"
     Ccab::FT
     "Optional separate Chlorophyll a content `[µg cm⁻²]` (requires `Ccab == 0`)"
@@ -674,7 +679,7 @@ struct LeafSIPProperties{FT<:Real} <: AbstractLeafProperties
     function LeafSIPProperties{FT}(
         Ccab, Cchla, Cchlb, Ccar, Canth, Cbrown, Cw,
         Cm, Cprot, Ccbc, alpha_lma, f_lma_slope, g_lma_slope,
-    ) where {FT<:Real}
+    ) where {FT <: Real}
         return new{FT}(
             FT(Ccab), FT(Cchla), FT(Cchlb), FT(Ccar), FT(Canth), FT(Cbrown), FT(Cw),
             FT(Cm), FT(Cprot), FT(Ccbc), FT(alpha_lma), FT(f_lma_slope), FT(g_lma_slope),
@@ -710,7 +715,7 @@ function LeafSIPProperties{FT}(;
     alpha_lma = _UNSET_LEAF_KW,
     f_lma_slope = _UNSET_LEAF_KW,
     g_lma_slope = _UNSET_LEAF_KW,
-) where {FT<:Real}
+) where {FT <: Real}
     BFT = _leaf_base_float(FT)
     if Ccab === _UNSET_LEAF_KW && (Cchla !== _UNSET_LEAF_KW || Cchlb !== _UNSET_LEAF_KW)
         cab_v = zero(FT)
@@ -804,10 +809,10 @@ nonabsorbing limit.
 function leaf_sip_budget(
     leaf::LeafSIPProperties{FTL},
     optics::AbstractProspectProperties;
-    surface::Union{Nothing,AbstractLeafSurface} = nothing,
+    surface::Union{Nothing, AbstractLeafSurface} = nothing,
     μ_in::Real = one(_leaf_base_float(promote_type(FTL, eltype(optics.nᵣ)))),
-    n_surface::Union{Nothing,AbstractVector{<:Real}} = nothing,
-) where {FTL<:Real}
+    n_surface::Union{Nothing, AbstractVector{<:Real}} = nothing,
+) where {FTL <: Real}
     _validate_leaf_contents((
         leaf.Ccab, leaf.Cchla, leaf.Cchlb, leaf.Ccar, leaf.Canth, leaf.Cbrown,
         leaf.Cw, leaf.Cm, leaf.Cprot, leaf.Ccbc,
@@ -877,14 +882,15 @@ function leaf_sip_budget(
         else
             (FT(leaf.Ccab) + FT(leaf.Cchla) + FT(leaf.Cchlb)) * FT(optics.Kcab[idx])
         end
-        k_tot = k_chl +
-                FT(leaf.Ccar) * FT(optics.Kcar[idx]) +
-                FT(leaf.Canth) * FT(optics.Kant[idx]) +
-                FT(leaf.Cbrown) * FT(optics.Kb[idx]) +
-                FT(leaf.Cw) * FT(optics.Kw[idx]) +
-                FT(leaf.Cm) * FT(optics.Km[idx]) +
-                FT(leaf.Cprot) * FT(optics.Kp[idx]) +
-                FT(leaf.Ccbc) * FT(optics.Kcbc[idx])
+        k_tot =
+            k_chl +
+            FT(leaf.Ccar) * FT(optics.Kcar[idx]) +
+            FT(leaf.Canth) * FT(optics.Kant[idx]) +
+            FT(leaf.Cbrown) * FT(optics.Kb[idx]) +
+            FT(leaf.Cw) * FT(optics.Kw[idx]) +
+            FT(leaf.Cm) * FT(optics.Km[idx]) +
+            FT(leaf.Cprot) * FT(optics.Kp[idx]) +
+            FT(leaf.Ccbc) * FT(optics.Kcbc[idx])
 
         k_elem = k_tot / elem_scale
         loss0 = -expm1(-k_elem)

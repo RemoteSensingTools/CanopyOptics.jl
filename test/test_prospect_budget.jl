@@ -10,7 +10,7 @@ parse_reference(FT, s) = FT(parse(BigFloat, s))
 function repeated_plate_reference(t, alpha, m::Int)
     r=one(t)-t-alpha
     tm, rm=one(t), zero(t)
-    for _ = 1:m
+    for _ in 1:m
         tm, rm=t*tm/(1-r*rm), r+t*t*rm/(1-r*rm)
     end
     return (; transmission = tm, reflectance = rm, absorptance = one(t)-tm-rm)
@@ -58,13 +58,13 @@ end
                 @test dn isa FT
                 @test isapprox(
                     dk,
-                    parse_reference(FT, row[8+i]);
+                    parse_reference(FT, row[8 + i]);
                     rtol = derivative_rtol,
                     atol = derivative_atol,
                 )
                 @test isapprox(
                     dn,
-                    parse_reference(FT, row[11+i]);
+                    parse_reference(FT, row[11 + i]);
                     rtol = derivative_rtol,
                     atol = derivative_atol,
                 )
@@ -110,7 +110,7 @@ end
                 @test isfinite(getproperty(result, key))
                 @test isapprox(
                     getproperty(result, key),
-                    parse_reference(FT, row[3+i]);
+                    parse_reference(FT, row[3 + i]);
                     rtol,
                     atol = 4nextfloat(zero(FT)),
                 )

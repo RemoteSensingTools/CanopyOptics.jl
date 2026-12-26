@@ -82,10 +82,10 @@ function check_pigment_batches(to_device, synchronize)
         order=vcat(collect(2:length(k)), 1)
         reordered=Array(
             partition_absorption.(
-                Ref(model),
-                to_device(photons[order]),
-                to_device(k[order]),
-            ),
+            Ref(model),
+            to_device(photons[order]),
+            to_device(k[order]),
+        ),
         )
         @test isequal(reordered, actual[order])
         empty_result=partition_absorption.(
@@ -106,7 +106,7 @@ function check_pigment_batches(to_device, synchronize)
         )
         # Same spectral-bin extent, type and reduction on each backend. At eta=1
         # and photosystem fraction=1, the selected arrays must be exactly identical.
-        spectrum=FT[FT(2)^power for power = -30:30]
+        spectrum=FT[FT(2)^power for power in -30:30]
         coefficients=fill(
             (
                 chlorophyll = FT(0.73),

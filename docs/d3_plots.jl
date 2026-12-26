@@ -2,17 +2,27 @@
 # in CanopyOptics.jl documentation (Documenter.jl + Literate.jl).
 
 struct D3Figure
-    spec::Dict{String,Any}
+    spec::Dict{String, Any}
 end
 
-D3Figure(; kwargs...) = D3Figure(Dict{String,Any}(String(k) => v for (k, v) in kwargs))
+D3Figure(; kwargs...) = D3Figure(Dict{String, Any}(String(k) => v for (k, v) in kwargs))
 
-d3_line(x, y; kwargs...) = (; kind = "line", x = collect(Float64, x), y = collect(Float64, y), kwargs...)
-d3_scatter(x, y; kwargs...) = (; kind = "scatter", x = collect(Float64, x), y = collect(Float64, y), kwargs...)
+d3_line(x, y; kwargs...) =
+    (; kind = "line", x = collect(Float64, x), y = collect(Float64, y), kwargs...)
+d3_scatter(x, y; kwargs...) =
+    (; kind = "scatter", x = collect(Float64, x), y = collect(Float64, y), kwargs...)
 d3_bar(y; kwargs...) = (; kind = "bar", y = collect(Float64, y), kwargs...)
 d3_cartesian(; series, kwargs...) = (; type = "cartesian", series, kwargs...)
-d3_heatmap(x, y, z; kwargs...) = (; type = "heatmap", x = collect(Float64, x), y = collect(Float64, y), z = Matrix{Float64}(z), kwargs...)
-d3_polar(vza, vaz, z; kwargs...) = (; type = "polar", vza = collect(Float64, vza), vaz = collect(Float64, vaz), z = Matrix{Float64}(z), kwargs...)
+d3_heatmap(x, y, z; kwargs...) =
+    (;
+        type = "heatmap", x = collect(Float64, x), y = collect(Float64, y), z = Matrix{Float64}(z),
+        kwargs...,
+    )
+d3_polar(vza, vaz, z; kwargs...) =
+    (;
+        type = "polar", vza = collect(Float64, vza), vaz = collect(Float64, vaz),
+        z = Matrix{Float64}(z), kwargs...,
+    )
 
 function _d3_json_escape(io::IO, s::AbstractString)
     write(io, '"')
@@ -55,7 +65,7 @@ end
 _d3_json(io::IO, s::Symbol) = _d3_json_escape(io, String(s))
 _d3_json(io::IO, s::AbstractString) = _d3_json_escape(io, s)
 
-function _d3_json(io::IO, v::Union{AbstractVector,Tuple})
+function _d3_json(io::IO, v::Union{AbstractVector, Tuple})
     write(io, '[')
     first_item = true
     for item in v
@@ -106,7 +116,10 @@ function _d3_json(io::IO, d::AbstractDict)
 end
 
 function Base.show(io::IO, ::MIME"text/html", fig::D3Figure)
-    write(io, "<div class=\"canopy-d3-plot\"><script type=\"application/json\" class=\"canopy-plot-spec\">")
+    write(
+        io,
+        "<div class=\"canopy-d3-plot\"><script type=\"application/json\" class=\"canopy-plot-spec\">",
+    )
     _d3_json(io, fig.spec)
     write(io, "</script></div>")
 end
@@ -116,7 +129,10 @@ struct D3RawFigure
 end
 
 function Base.show(io::IO, ::MIME"text/html", fig::D3RawFigure)
-    write(io, "<div class=\"canopy-d3-plot\"><script type=\"application/json\" class=\"canopy-plot-spec\">")
+    write(
+        io,
+        "<div class=\"canopy-d3-plot\"><script type=\"application/json\" class=\"canopy-plot-spec\">",
+    )
     write(io, replace(fig.json, "</" => "<\\/"))
     write(io, "</script></div>")
 end

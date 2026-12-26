@@ -8,7 +8,7 @@ modify the joint probability that the solar and viewing paths see the same
 canopy gaps.  They should therefore be applied where direct-beam source terms
 are assembled, not inside `compute_Z_matrices`.
 """
-abstract type AbstractHotSpot{FT<:Real} end
+abstract type AbstractHotSpot{FT <: Real} end
 
 _hotspot_parameter_type(args...) = float(promote_type(map(typeof, args)...))
 @inline _hotspot_value(x) = x
@@ -21,7 +21,7 @@ _hotspot_parameter_type(args...) = float(promote_type(map(typeof, args)...))
 Default model with independent sun and view gaps. The joint gap probability is
 ``\exp[-(k_s + k_o)L]``.
 """
-struct NoHotSpot{FT<:Real} <: AbstractHotSpot{FT} end
+struct NoHotSpot{FT <: Real} <: AbstractHotSpot{FT} end
 
 NoHotSpot() = NoHotSpot{Float64}()
 
@@ -43,7 +43,7 @@ angles (Verhoef & Bach 2007, Sect. 2.3.4); the same gap probability follows here
 h = s\,\mathrm{LAI}\,(k_s + k_o)/2 .
 ```
 """
-struct KuuskHotSpot{FT<:Real} <: AbstractHotSpot{FT}
+struct KuuskHotSpot{FT <: Real} <: AbstractHotSpot{FT}
     h::FT
 end
 
@@ -52,7 +52,7 @@ function KuuskHotSpot(; h = 0.1)
     return KuuskHotSpot{FT}(FT(h))
 end
 
-KuuskHotSpot{FT}(; h = FT(0.1)) where {FT<:Real} =
+KuuskHotSpot{FT}(; h = FT(0.1)) where {FT <: Real} =
     KuuskHotSpot{FT}(FT(h))
 
 """
@@ -63,7 +63,7 @@ does not know the leaf area and has no [`hotspot_correction`](@ref) of its own: 
 gives the [`KuuskHotSpot`](@ref) for one sun, view and leaf area. For round leaves of diameter `D` in a canopy of height `H`
 the overlap of two circles is met within about 10 % by `size = 4 D / (3π H)`.
 """
-struct LeafSizeHotSpot{FT<:Real} <: AbstractHotSpot{FT}
+struct LeafSizeHotSpot{FT <: Real} <: AbstractHotSpot{FT}
     size::FT
 end
 
@@ -162,7 +162,7 @@ The consumer then applies `direct_source_scale` to the direct solar source term
 before multiplying by the canopy scattering kernel.
 """
 function joint_gap_probability(model::AbstractHotSpot, k_s, k_o,
-                               μ_s, μ_o, dϕ, L)
+    μ_s, μ_o, dϕ, L)
     FT = _hotspot_parameter_type(k_s, k_o, μ_s, μ_o, dϕ, L)
     ks = FT(k_s)
     ko = FT(k_o)

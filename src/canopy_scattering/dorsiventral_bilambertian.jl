@@ -21,7 +21,7 @@ Because downward and upward streams illuminate opposite faces on average
 use [`compute_Z_matrices_directional`](@ref) to assemble all four scattering blocks
 `(; Zpp, Zmp, Zpm, Zmm, ω_down, ω_up)`.
 """
-struct DorsiventralBiLambertianCanopyScattering{FT<:Real} <: AbstractCanopyScatteringType{FT}
+struct DorsiventralBiLambertianCanopyScattering{FT <: Real} <: AbstractCanopyScatteringType{FT}
     R_ad::FT
     T_ad::FT
     R_ab::FT
@@ -29,7 +29,7 @@ struct DorsiventralBiLambertianCanopyScattering{FT<:Real} <: AbstractCanopyScatt
 
     function DorsiventralBiLambertianCanopyScattering{FT}(
         R_ad::FT, T_ad::FT, R_ab::FT, T_ab::FT,
-    ) where {FT<:Real}
+    ) where {FT <: Real}
         BFT = _leaf_base_float(FT)
         for x in (R_ad, T_ad, R_ab, T_ab)
             v = prospect_primal(x)
@@ -65,7 +65,7 @@ function DorsiventralBiLambertianCanopyScattering{FT}(;
     T_ad = FT(0.10),
     R_ab = FT(0.35),
     T_ab = FT(0.10),
-) where {FT<:Real}
+) where {FT <: Real}
     return DorsiventralBiLambertianCanopyScattering{FT}(FT(R_ad), FT(T_ad), FT(R_ab), FT(T_ab))
 end
 
@@ -95,7 +95,7 @@ function compute_Γ_directional(
     Ωᵒᵘᵗ::DirectionCosine{FT2},
     LD::AbstractLeafDistribution;
     quadrature::CanopyQuadrature = CanopyQuadrature(),
-) where {FT1<:Real,FT2<:Real}
+) where {FT1 <: Real, FT2 <: Real}
     (; R_ad, T_ad, R_ab, T_ab) = mod
     FT = float(promote_type(FT1, FT2))
     QFT = _leaf_base_float(FT)
@@ -123,10 +123,11 @@ function compute_Γ_directional(
             out_ad = d_out < zero(ZFT) ? -d_out : zero(ZFT)
             out_ab = d_out > zero(ZFT) ? d_out : zero(ZFT)
 
-            kern = ZFT(R_ad) * in_ad * out_ad +
-                   ZFT(R_ab) * in_ab * out_ab +
-                   ZFT(T_ad) * in_ad * out_ab +
-                   ZFT(T_ab) * in_ab * out_ad
+            kern =
+                ZFT(R_ad) * in_ad * out_ad +
+                ZFT(R_ab) * in_ab * out_ab +
+                ZFT(T_ad) * in_ad * out_ab +
+                ZFT(T_ab) * in_ab * out_ad
             az_sum += ZFT(w_azi[ia]) * kern
         end
         acc += wl * az_sum * inv_2pi
@@ -137,12 +138,12 @@ end
 @inline function _psi_dorsiventral(
     R_ad::FT, T_ad::FT, R_ab::FT, T_ab::FT,
     P_in::FT, N_in::FT, P_out::FT, N_out::FT,
-) where {FT<:Real}
+) where {FT <: Real}
     two = one(FT) + one(FT)
     return two * (R_ad * P_in * N_out +
-                  R_ab * N_in * P_out +
-                  T_ad * P_in * P_out +
-                  T_ab * N_in * N_out)
+            R_ab * N_in * P_out +
+            T_ad * P_in * P_out +
+            T_ab * N_in * N_out)
 end
 
 @doc raw"""
@@ -179,17 +180,22 @@ function compute_Z_matrices_directional(
     nQuad = nothing,
     npol::Integer = 1,
     normalize_by_ω::Bool = false,
-) where {FT<:Real}
+) where {FT <: Real}
     m_max < 0 && throw(ArgumentError("m_max must be non-negative"))
     n = _validate_npol(npol)
     q = _resolve_quadrature(quadrature, nQuad)
 
-    ZFT = float(promote_type(FT, typeof(mod.R_ad), typeof(mod.T_ad), typeof(mod.R_ab), typeof(mod.T_ab)))
+    ZFT = float(promote_type(
+        FT, typeof(mod.R_ad), typeof(mod.T_ad), typeof(mod.R_ab), typeof(mod.T_ab),
+    ))
     BFT = _leaf_base_float(ZFT)
-    !isempty(μ) && all(x -> (v = prospect_primal(x); isfinite(v) && zero(BFT) < v <= one(BFT)), μ) ||
+    !isempty(μ) &&
+    all(x -> (v = prospect_primal(x); isfinite(v) && zero(BFT) < v <= one(BFT)), μ) ||
         throw(ArgumentError("compute_Z_matrices_directional requires non-empty μ in (0, 1]"))
-    R_ad = ZFT(mod.R_ad); T_ad = ZFT(mod.T_ad)
-    R_ab = ZFT(mod.R_ab); T_ab = ZFT(mod.T_ab)
+    R_ad = ZFT(mod.R_ad)
+    T_ad = ZFT(mod.T_ad)
+    R_ab = ZFT(mod.R_ab)
+    T_ab = ZFT(mod.T_ab)
     ω_ad = R_ad + T_ad
     ω_ab = R_ab + T_ab
 
@@ -245,18 +251,32 @@ function compute_Z_matrices_directional(
                 Nꜛ[i, k] = Nm[k]
             end
             @inbounds ω_down[i] += lw * (ω_ad * P[1] + ω_ab * N[1])
-            @inbounds ω_up[i]   += lw * (ω_ad * Pm[1] + ω_ab * Nm[1])
+            @inbounds ω_up[i] += lw * (ω_ad * Pm[1] + ω_ab * Nm[1])
         end
 
         for k in 1:nm, j in 1:nμ
             @inbounds begin
-                Pd_j = Pꜜ[j, k]; Nd_j = Nꜜ[j, k]
-                Pu_j = Pꜛ[j, k]; Nu_j = Nꜛ[j, k]
+                Pd_j = Pꜜ[j, k]
+                Nd_j = Nꜜ[j, k]
+                Pu_j = Pꜛ[j, k]
+                Nu_j = Nꜛ[j, k]
                 for i in 1:nμ
-                    Zpp[i, j, k] += lw * _psi_dorsiventral(R_ad, T_ad, R_ab, T_ab, Pd_j, Nd_j, Pꜜ[i, k], Nꜜ[i, k])
-                    Zmp[i, j, k] += lw * _psi_dorsiventral(R_ad, T_ad, R_ab, T_ab, Pd_j, Nd_j, Pꜛ[i, k], Nꜛ[i, k])
-                    Zpm[i, j, k] += lw * _psi_dorsiventral(R_ad, T_ad, R_ab, T_ab, Pu_j, Nu_j, Pꜜ[i, k], Nꜜ[i, k])
-                    Zmm[i, j, k] += lw * _psi_dorsiventral(R_ad, T_ad, R_ab, T_ab, Pu_j, Nu_j, Pꜛ[i, k], Nꜛ[i, k])
+                    Zpp[i, j, k] +=
+                        lw * _psi_dorsiventral(
+                            R_ad, T_ad, R_ab, T_ab, Pd_j, Nd_j, Pꜜ[i, k], Nꜜ[i, k],
+                        )
+                    Zmp[i, j, k] +=
+                        lw * _psi_dorsiventral(
+                            R_ad, T_ad, R_ab, T_ab, Pd_j, Nd_j, Pꜛ[i, k], Nꜛ[i, k],
+                        )
+                    Zpm[i, j, k] +=
+                        lw * _psi_dorsiventral(
+                            R_ad, T_ad, R_ab, T_ab, Pu_j, Nu_j, Pꜜ[i, k], Nꜜ[i, k],
+                        )
+                    Zmm[i, j, k] +=
+                        lw * _psi_dorsiventral(
+                            R_ad, T_ad, R_ab, T_ab, Pu_j, Nu_j, Pꜛ[i, k], Nꜛ[i, k],
+                        )
                 end
             end
         end
@@ -266,7 +286,7 @@ function compute_Z_matrices_directional(
         gj = G_vec[j]
         if prospect_primal(gj) > zero(BFT)
             ω_down[j] /= gj
-            ω_up[j]   /= gj
+            ω_up[j] /= gj
         end
     end
 
@@ -277,8 +297,10 @@ function compute_Z_matrices_directional(
         for j in 1:nμ
             gj = G_vec[j]
             if prospect_primal(gj) <= zero(BFT)
-                Zpp[:, j, k] .= zero(ZFT); Zmp[:, j, k] .= zero(ZFT)
-                Zpm[:, j, k] .= zero(ZFT); Zmm[:, j, k] .= zero(ZFT)
+                Zpp[:, j, k] .= zero(ZFT)
+                Zmp[:, j, k] .= zero(ZFT)
+                Zpm[:, j, k] .= zero(ZFT)
+                Zmm[:, j, k] .= zero(ZFT)
             else
                 scale_dn = if normalize_by_ω
                     prospect_primal(ω_down[j]) > zero(BFT) ? ff / (ω_down[j] * gj) : zero(ZFT)
@@ -314,11 +336,11 @@ function compute_Z_matrices(
     mod::DorsiventralBiLambertianCanopyScattering,
     μ::AbstractVector{FT},
     LD::AbstractLeafDistribution,
-    m::Union{Integer,AbstractUnitRange{<:Integer}};
+    m::Union{Integer, AbstractUnitRange{<:Integer}};
     quadrature::CanopyQuadrature = CanopyQuadrature(),
     nQuad = nothing,
     npol::Integer = 1,
-) where {FT<:Real}
+) where {FT <: Real}
     _is_face_symmetric(mod) || throw(ArgumentError(
         "Asymmetric DorsiventralBiLambertianCanopyScattering breaks up/down symmetry (Z⁺⁺ != Z⁻⁻, Z⁻⁺ != Z⁺⁻); call compute_Z_matrices_directional instead",
     ))
@@ -328,13 +350,13 @@ end
 
 function compute_Z_matrices_aniso(
     mod::DorsiventralBiLambertianCanopyScattering,
-    μ::AbstractArray{FT,1},
+    μ::AbstractArray{FT, 1},
     LD::AbstractLeafDistribution,
     m::Int;
     quadrature::CanopyQuadrature = CanopyQuadrature(),
     nQuad = nothing,
     npol::Integer = 1,
-) where {FT<:Real}
+) where {FT <: Real}
     return compute_Z_matrices(mod, μ, LD, m; quadrature, nQuad, npol)
 end
 
@@ -346,7 +368,7 @@ function compute_Z_matrices_aniso_analytic(
     quadrature::CanopyQuadrature = CanopyQuadrature(),
     nQuad = nothing,
     npol::Integer = 1,
-) where {FT<:Real}
+) where {FT <: Real}
     _is_face_symmetric(mod) || throw(ArgumentError(
         "Asymmetric DorsiventralBiLambertianCanopyScattering breaks up/down symmetry; call compute_Z_matrices_directional instead",
     ))
@@ -354,7 +376,7 @@ function compute_Z_matrices_aniso_analytic(
     return compute_Z_matrices_aniso_analytic(sym, μ, LD, m_max; quadrature, nQuad, npol)
 end
 
-@inline function _interp_lut_01(tab::AbstractVector{T}, n_lut::Int, μ_val::T) where {T<:Real}
+@inline function _interp_lut_01(tab::AbstractVector{T}, n_lut::Int, μ_val::T) where {T <: Real}
     u = clamp(μ_val, zero(T), one(T)) * T(n_lut)
     idx = clamp(floor(Int, prospect_primal(u)) + 1, 1, n_lut)
     frac = u - T(idx - 1)
@@ -386,21 +408,26 @@ function compute_Z_matrices_coupled_bsdf(
     LD::AbstractLeafDistribution,
     m_max::Int;
     quadrature::CanopyQuadrature = CanopyQuadrature(n_leaf = 16, n_azimuth = 24),
-) where {FTP<:Real,FT<:Real}
+) where {FTP <: Real, FT <: Real}
     @boundscheck checkbounds(prep.nᵣ, idx_λ)
     m_max < 0 && throw(ArgumentError("m_max must be non-negative"))
 
     ZFT = float(promote_type(FTP, FT))
     BFT = _leaf_base_float(ZFT)
-    !isempty(μ) && all(x -> (v = prospect_primal(x); isfinite(v) && zero(BFT) < v <= one(BFT)), μ) ||
+    !isempty(μ) &&
+    all(x -> (v = prospect_primal(x); isfinite(v) && zero(BFT) < v <= one(BFT)), μ) ||
         throw(ArgumentError("compute_Z_matrices_coupled_bsdf requires non-empty μ in (0, 1]"))
     nμ = length(μ)
     nm = m_max + 1
 
     nsurf_ad = ZFT(prep.n_surf_ad[idx_λ])
     nsurf_ab = ZFT(prep.n_surf_ab[idx_λ])
-    σ_ad = ZFT(prep.σ_ad); ns_ad = ZFT(prep.n_scale_ad); n_eff_ad = ns_ad * nsurf_ad
-    σ_ab = ZFT(prep.σ_ab); ns_ab = ZFT(prep.n_scale_ab); n_eff_ab = ns_ab * nsurf_ab
+    σ_ad = ZFT(prep.σ_ad)
+    ns_ad = ZFT(prep.n_scale_ad)
+    n_eff_ad = ns_ad * nsurf_ad
+    σ_ab = ZFT(prep.σ_ab)
+    ns_ab = ZFT(prep.n_scale_ab)
+    n_eff_ab = ns_ab * nsurf_ab
     th_ad = ZFT(prep.t_hem_ext_ad[idx_λ])
     th_ab = ZFT(prep.t_hem_ext_ab[idx_λ])
     rv_ad = ZFT(prep.r_vol_hem_ad[idx_λ])
@@ -432,26 +459,29 @@ function compute_Z_matrices_coupled_bsdf(
     # using exact slope-cdf directional reflectance and precomputed 12-node GL escape columns.
     e_col_ad = view(prep.e_gl12_ad, :, idx_λ)
     e_col_ab = view(prep.e_gl12_ab, :, idx_λ)
-    same_surf = _same_val_and_partials(σ_ad, σ_ab) &&
-                _same_val_and_partials(n_eff_ad, n_eff_ab) &&
-                _same_val_and_partials(th_ad, th_ab)
+    same_surf =
+        _same_val_and_partials(σ_ad, σ_ab) &&
+        _same_val_and_partials(n_eff_ad, n_eff_ab) &&
+        _same_val_and_partials(th_ad, th_ab)
 
     n_lut = 256
     r_ext_ad_tab = Vector{ZFT}(undef, n_lut + 1)
     r_ext_ab_tab = Vector{ZFT}(undef, n_lut + 1)
-    L_ad_tab     = Vector{ZFT}(undef, n_lut + 1)
-    L_ab_tab     = Vector{ZFT}(undef, n_lut + 1)
-    inv_nlut     = inv(ZFT(n_lut))
+    L_ad_tab = Vector{ZFT}(undef, n_lut + 1)
+    L_ab_tab = Vector{ZFT}(undef, n_lut + 1)
+    inv_nlut = inv(ZFT(n_lut))
     @inbounds for kl in 0:n_lut
         μ_q = max(ZFT(BFT(1e-6)), ZFT(kl) * inv_nlut)
         r_ad = microfacet_directional_reflectance(μ_q, n_eff_ad, σ_ad)
         r_ext_ad_tab[kl + 1] = r_ad
-        r_ext_ab_tab[kl + 1] = same_surf ? r_ad : microfacet_directional_reflectance(μ_q, n_eff_ab, σ_ab)
+        r_ext_ab_tab[kl + 1] =
+            same_surf ? r_ad : microfacet_directional_reflectance(μ_q, n_eff_ab, σ_ab)
         if has_lobe
             s_q = _unit_sin_from_cos(μ_q)
             L_ad = _btdf_lobe_escape_integral_precomp(μ_q, s_q, e_col_ad, γ_t, cn)
             L_ad_tab[kl + 1] = L_ad
-            L_ab_tab[kl + 1] = same_surf ? L_ad : _btdf_lobe_escape_integral_precomp(μ_q, s_q, e_col_ab, γ_t, cn)
+            L_ab_tab[kl + 1] =
+                same_surf ? L_ad : _btdf_lobe_escape_integral_precomp(μ_q, s_q, e_col_ab, γ_t, cn)
         else
             L_ad_tab[kl + 1] = zero(ZFT)
             L_ab_tab[kl + 1] = zero(ZFT)
@@ -501,10 +531,13 @@ function compute_Z_matrices_coupled_bsdf(
     @inbounds for j in 1:nμ
         μj = μ_z[j]
         sj = s_z[j]
-        acc_dn = zero(ZFT); acc_up = zero(ZFT)
-        acc_G_dn = zero(ZFT); acc_G_up = zero(ZFT)
+        acc_dn = zero(ZFT)
+        acc_up = zero(ZFT)
+        acc_G_dn = zero(ZFT)
+        acc_G_up = zero(ZFT)
         for idx_L in 1:nL
-            ox = om_x[idx_L]; oz = om_z[idx_L]
+            ox = om_x[idx_L]
+            oz = om_z[idx_L]
             wL = w_L_vec[idx_L]
             d_dn = sj * ox + μj * oz
             if !iszero(prospect_primal(d_dn))
@@ -537,26 +570,28 @@ function compute_Z_matrices_coupled_bsdf(
 
     # Per-Δϕ ray × leaf scratch buffers (1..nμ = downward +μ, nμ+1..2nμ = upward -μ)
     n_rays = 2 * nμ
-    din_mat    = Matrix{ZFT}(undef, nL, n_rays)
-    μi_mat     = Matrix{ZFT}(undef, nL, n_rays)
-    Ei_mat     = Matrix{ZFT}(undef, nL, n_rays)
-    G1i_mat    = Matrix{ZFT}(undef, nL, n_rays)
+    din_mat = Matrix{ZFT}(undef, nL, n_rays)
+    μi_mat = Matrix{ZFT}(undef, nL, n_rays)
+    Ei_mat = Matrix{ZFT}(undef, nL, n_rays)
+    G1i_mat = Matrix{ZFT}(undef, nL, n_rays)
     omL_tr_mat = Matrix{ZFT}(undef, nL, n_rays)
 
-    dout_mat   = Matrix{ZFT}(undef, nL, n_rays)
-    μo_mat     = Matrix{ZFT}(undef, nL, n_rays)
-    Eo_mat     = Matrix{ZFT}(undef, nL, n_rays)
-    G1o_mat    = Matrix{ZFT}(undef, nL, n_rays)
+    dout_mat = Matrix{ZFT}(undef, nL, n_rays)
+    μo_mat = Matrix{ZFT}(undef, nL, n_rays)
+    Eo_mat = Matrix{ZFT}(undef, nL, n_rays)
+    G1o_mat = Matrix{ZFT}(undef, nL, n_rays)
     omL_in_mat = Matrix{ZFT}(undef, nL, n_rays)
 
-    cos_m_buf  = Vector{ZFT}(undef, nm)
-    rv_ad_pi   = rv_ad * inv_pi
-    rv_ab_pi   = rv_ab * inv_pi
+    cos_m_buf = Vector{ZFT}(undef, nm)
+    rv_ad_pi = rv_ad * inv_pi
+    rv_ab_pi = rv_ab * inv_pi
     closure_scale = has_lobe ? (η_t * inv_pi / d_bar) : zero(ZFT)
-    diff_t_const  = (one(ZFT) - η_t) * inv_pi
+    diff_t_const = (one(ZFT) - η_t) * inv_pi
 
     @inline function eval_pair_sum(s_in::Int, s_out::Int, kin, kout)
-        Hx = kout[1] - kin[1]; Hy = kout[2] - kin[2]; Hz = kout[3] - kin[3]
+        Hx = kout[1] - kin[1]
+        Hy = kout[2] - kin[2]
+        Hz = kout[3] - kin[3]
         H2 = Hx * Hx + Hy * Hy + Hz * Hz
         has_H = prospect_primal(H2) > zero(BFT)
         inv_H2 = has_H ? inv(H2) : zero(ZFT)
@@ -564,7 +599,9 @@ function compute_Z_matrices_coupled_bsdf(
         s_loc2 = max(zero(ZFT), one(ZFT) - c_loc * c_loc)
         F_ad_q = has_H ? fresnel_unpolarized_cos(c_loc, s_loc2, n_eff_ad) / four : zero(ZFT)
         F_ab_q = has_H ? fresnel_unpolarized_cos(c_loc, s_loc2, n_eff_ab) / four : zero(ZFT)
-        base_diff_t = diff_t_const + (has_lobe ? η_t * (exp(γ_t * (_dot3(kin, kout) - one(ZFT))) / cn) : zero(ZFT))
+        base_diff_t =
+            diff_t_const +
+            (has_lobe ? η_t * (exp(γ_t * (_dot3(kin, kout) - one(ZFT))) / cn) : zero(ZFT))
 
         acc = zero(ZFT)
         @inbounds for idx_L in 1:nL
@@ -590,7 +627,10 @@ function compute_Z_matrices_coupled_bsdf(
                     f_vol = (hit_ad ? rv_ad_pi : rv_ab_pi) * Ei * Eo
                     acc += wL * (w_surf + μi_loc * μo_loc * f_vol)
                 else
-                    f_t = t_hem * Ei * Eo * (base_diff_t + closure_scale * omL_tr_mat[idx_L, s_in] * omL_in_mat[idx_L, s_out])
+                    f_t =
+                        t_hem * Ei * Eo *
+                        (base_diff_t +
+                         closure_scale * omL_tr_mat[idx_L, s_in] * omL_in_mat[idx_L, s_out])
                     acc += wL * (μi_loc * μo_loc * f_t)
                 end
             end
@@ -609,15 +649,18 @@ function compute_Z_matrices_coupled_bsdf(
         end
 
         for s in 1:nμ
-            μs = μ_z[s]; ss = s_z[s]
+            μs = μ_z[s]
+            ss = s_z[s]
             kx = ss * ch
             ky_in = -ss * sh
             ky_out = ss * sh
             s_up = nμ + s
 
             for idx_L in 1:nL
-                ox = om_x[idx_L]; oy = om_y[idx_L]; oz = om_z[idx_L]
-                xy_in  = kx * ox + ky_in * oy
+                ox = om_x[idx_L]
+                oy = om_y[idx_L]
+                oz = om_z[idx_L]
+                xy_in = kx * ox + ky_in * oy
                 xy_out = kx * ox + ky_out * oy
                 z_term = μs * oz
 
@@ -632,12 +675,17 @@ function compute_Z_matrices_coupled_bsdf(
                     else
                         hit_ad = prospect_primal(d_in) > zero(BFT)
                         μi_loc = min(one(ZFT), hit_ad ? d_in : -d_in)
-                        r_ext_i = _interp_lut_01(hit_ad ? r_ext_ad_tab : r_ext_ab_tab, n_lut, μi_loc)
+                        r_ext_i = _interp_lut_01(
+                            hit_ad ? r_ext_ad_tab : r_ext_ab_tab, n_lut, μi_loc,
+                        )
                         μi_mat[idx_L, col] = μi_loc
                         Ei_mat[idx_L, col] = (one(ZFT) - r_ext_i) / (hit_ad ? th_ad : th_ab)
                         G1i_mat[idx_L, col] = smith_beckmann_G1(μi_loc, hit_ad ? σ_ad : σ_ab)
-                        omL_tr_mat[idx_L, col] = has_lobe ?
-                            (one(ZFT) - _interp_lut_01(hit_ad ? L_ab_tab : L_ad_tab, n_lut, μi_loc)) : zero(ZFT)
+                        omL_tr_mat[idx_L, col] =
+                            has_lobe ?
+                            (one(ZFT) - _interp_lut_01(
+                                hit_ad ? L_ab_tab : L_ad_tab, n_lut, μi_loc,
+                            )) : zero(ZFT)
                     end
                 end
 
@@ -652,31 +700,38 @@ function compute_Z_matrices_coupled_bsdf(
                     else
                         exit_ad = prospect_primal(d_out) < zero(BFT)
                         μo_loc = min(one(ZFT), exit_ad ? -d_out : d_out)
-                        r_ext_o = _interp_lut_01(exit_ad ? r_ext_ad_tab : r_ext_ab_tab, n_lut, μo_loc)
+                        r_ext_o = _interp_lut_01(
+                            exit_ad ? r_ext_ad_tab : r_ext_ab_tab, n_lut, μo_loc,
+                        )
                         μo_mat[idx_L, col] = μo_loc
                         Eo_mat[idx_L, col] = (one(ZFT) - r_ext_o) / (exit_ad ? th_ad : th_ab)
                         G1o_mat[idx_L, col] = smith_beckmann_G1(μo_loc, exit_ad ? σ_ad : σ_ab)
-                        omL_in_mat[idx_L, col] = has_lobe ?
-                            (one(ZFT) - _interp_lut_01(!exit_ad ? L_ad_tab : L_ab_tab, n_lut, μo_loc)) : zero(ZFT)
+                        omL_in_mat[idx_L, col] =
+                            has_lobe ?
+                            (one(ZFT) - _interp_lut_01(
+                                !exit_ad ? L_ad_tab : L_ab_tab, n_lut, μo_loc,
+                            )) : zero(ZFT)
                     end
                 end
             end
         end
 
         for j in 1:nμ
-            μj = μ_z[j]; sj = s_z[j]
+            μj = μ_z[j]
+            sj = s_z[j]
             kin_dn = (sj * ch, -sj * sh, μj)
             kin_up = (sj * ch, -sj * sh, -μj)
             j_up = nμ + j
             for i in 1:nμ
-                μi = μ_z[i]; si = s_z[i]
+                μi = μ_z[i]
+                si = s_z[i]
                 kout_dn = (si * ch, si * sh, μi)
                 kout_up = (si * ch, si * sh, -μi)
                 i_up = nμ + i
 
-                f_pp = eval_pair_sum(j,    i,    kin_dn, kout_dn)
-                f_mp = eval_pair_sum(j,    i_up, kin_dn, kout_up)
-                f_pm = eval_pair_sum(j_up, i,    kin_up, kout_dn)
+                f_pp = eval_pair_sum(j, i, kin_dn, kout_dn)
+                f_mp = eval_pair_sum(j, i_up, kin_dn, kout_up)
+                f_pm = eval_pair_sum(j_up, i, kin_up, kout_dn)
                 f_mm = eval_pair_sum(j_up, i_up, kin_up, kout_up)
 
                 for k in 1:nm

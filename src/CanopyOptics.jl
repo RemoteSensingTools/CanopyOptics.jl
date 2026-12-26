@@ -64,7 +64,7 @@ import LinearAlgebra: dot
 end
 
 # Filename for ProspectPro optical properties
-const OPTI_2021 = artifact"Prospect" * "/dataSpec_PRO.csv";
+const OPTI_2021 = artifact"Prospect" * "/dataSpec_PRO.csv"
 
 ###### Own files to include #################
 include("initialization/constants.jl")
@@ -116,50 +116,50 @@ include("utils/dielectric.jl")
 
 
 export prospect, prospect_budget, prospect_constituent_coefficients,
-       constituent_optical_depths, LeafMultiPigmentProperties,
-       MultiPigmentOpticalProperties, MultiChlorophyllAntenna,
-       createMultiPigmentOpticalStruct, load_wax_refractive_index,
-       LeafSIPProperties, leaf_sip_budget,
-       AbstractLeafSurface, ConeSurface, RoughDielectricSurface,
-       calctav_smooth, beckmann_D, smith_beckmann_G1,
-       microfacet_directional_reflectance, microfacet_hemispherical_reflectance,
-       surface_interface_optics,
-       DorsiventralLeafProperties, AsymmetricSurfaceLeafProperties,
-       dorsiventral_from_traits, single_slab_dorsiventral_budget, dorsiventral_budget,
-       CoupledLeafBSDF, PreparedLeafBSDFSpectrum, prepare_leaf_bsdf,
-       surface_brdf_mueller, leaf_directional_budget, leaf_bsdf_spectrum,
-       DorsiventralBiLambertianCanopyScattering, compute_Γ_directional,
-       compute_Z_matrices_directional, compute_Z_matrices_coupled_bsdf
+    constituent_optical_depths, LeafMultiPigmentProperties,
+    MultiPigmentOpticalProperties, MultiChlorophyllAntenna,
+    createMultiPigmentOpticalStruct, load_wax_refractive_index,
+    LeafSIPProperties, leaf_sip_budget,
+    AbstractLeafSurface, ConeSurface, RoughDielectricSurface,
+    calctav_smooth, beckmann_D, smith_beckmann_G1,
+    microfacet_directional_reflectance, microfacet_hemispherical_reflectance,
+    surface_interface_optics,
+    DorsiventralLeafProperties, AsymmetricSurfaceLeafProperties,
+    dorsiventral_from_traits, single_slab_dorsiventral_budget, dorsiventral_budget,
+    CoupledLeafBSDF, PreparedLeafBSDFSpectrum, prepare_leaf_bsdf,
+    surface_brdf_mueller, leaf_directional_budget, leaf_bsdf_spectrum,
+    DorsiventralBiLambertianCanopyScattering, compute_Γ_directional,
+    compute_Z_matrices_directional, compute_Z_matrices_coupled_bsdf
 export TabulatedPhotonSpectrum, AbstractEmissionSupport, StrictStokes,
-       emission_allowed, emission_probabilities, emission_operators,
-       emission_closure_residual, band_signal
+    emission_allowed, emission_probabilities, emission_operators,
+    emission_closure_residual, band_signal
 export AbstractLeafBirthProfile, UniformBirthProfile, ExponentialBirthProfile,
-       PiecewiseUniformBirthProfile, birth_layer_fractions,
-       RegularPlateEscape, DorsiventralPlateEscape, DorsiventralBirthProfile,
-       leaf_emission_fates, diffuse_plate_optics, dorsiventral_plate_optics, plate_excitation
+    PiecewiseUniformBirthProfile, birth_layer_fractions,
+    RegularPlateEscape, DorsiventralPlateEscape, DorsiventralBirthProfile,
+    leaf_emission_fates, diffuse_plate_optics, dorsiventral_plate_optics, plate_excitation
 export AbstractAbsorptionPartition, HomogeneousAbsorption, AbsorptionPartitionResult,
-       AbsorptionPartitionStatus, AbsorptionPartitionValid, AbsorptionNoMaterial,
-       AbsorptionInvalidInput, AbsorptionIncompatibleInput, partition_absorption,
-       absorption_valid, AbstractAntennaSelection, ChlorophyllOnly, CarotenoidAntenna,
-       antenna_excitation, select_absorbed_photons, photosystem_excitation,
-       allocate_excitation
+    AbsorptionPartitionStatus, AbsorptionPartitionValid, AbsorptionNoMaterial,
+    AbsorptionInvalidInput, AbsorptionIncompatibleInput, partition_absorption,
+    absorption_valid, AbstractAntennaSelection, ChlorophyllOnly, CarotenoidAntenna,
+    antenna_excitation, select_absorbed_photons, photosystem_excitation,
+    allocate_excitation
 export createLeafOpticalStruct, LeafProspectProProperties, LeafOpticalProperties,
-       DirectionCosine, direction_from_angles, dirVector, dirVector_μ
+    DirectionCosine, direction_from_angles, dirVector, dirVector_μ
 export AbstractCanopyScatteringType, CanopyQuadrature, BiLambertianCanopyScattering,
-       CompositeCanopyScattering, SpecularCanopyScattering,
-       LambertianWoodCanopyScattering, LambertianWood
+    CompositeCanopyScattering, SpecularCanopyScattering,
+    LambertianWoodCanopyScattering, LambertianWood
 export AbstractLeafDistribution, LeafDistribution,
-       planophile_leaves, planophile_leaves2, uniform_leaves,
-       plagiophile_leaves, erectophile_leaves, spherical_leaves,
-       flat_leaves, beta_leaves, βparameters
+    planophile_leaves, planophile_leaves2, uniform_leaves,
+    plagiophile_leaves, erectophile_leaves, spherical_leaves,
+    flat_leaves, beta_leaves, βparameters
 export AbstractWoodReflectance, AbstractLUTWoodReflectance,
-       ConstantWoodReflectance, LUTWoodReflectance, PolynomialWoodReflectance,
-       wood_reflectance
+    ConstantWoodReflectance, LUTWoodReflectance, PolynomialWoodReflectance,
+    wood_reflectance
 export AbstractClumping, NoClumping, ConstantClumping,
-       EmpiricalDirectionalClumping, ChenLeblancClumping,
-       clumping_index, effective_G, hemispheric_clumping, clump_scattering
+    EmpiricalDirectionalClumping, ChenLeblancClumping,
+    clumping_index, effective_G, hemispheric_clumping, clump_scattering
 export AbstractHotSpot, NoHotSpot, KuuskHotSpot, LeafSizeHotSpot, view_hotspot, canopy_extinction,
-       hotspot_separation, hotspot_correction, joint_gap_probability
+    hotspot_separation, hotspot_correction, joint_gap_probability
 export CanopyComponent, MixedCanopy, component_G, bulk_G, bulk_albedo
 export LeafComponent, StemComponent, BranchComponent, TreeCanopy
 export FourSAILGeometry, FourSAILGeometrySet, FourSAILResult, foursail, foursail!
@@ -167,17 +167,18 @@ export AbstractMaterial, AbstractWater, AbstractSoil, AbstractVegetation
 export PureIce, LiquidPureWater, LiquidSaltWater, SoilMW, LeafUlabyElRayes1987
 export dielectric
 # Functions:
-export compute_Z_matrices, compute_Z_matrices_aniso_analytic,
-       compute_reflection, compute_reflection_mueller,
-       G, G2, bfG
+export compute_Z_matrices,
+    compute_Z_matrices_aniso_analytic,
+    compute_reflection, compute_reflection_mueller,
+    G, G2, bfG
 export AbstractAngularNormalization, ContinuousAngularNormalization,
-       DiscreteAngularNormalization, leaf_angular_scale, leaf_projection_moments
+    DiscreteAngularNormalization, leaf_angular_scale, leaf_projection_moments
 export AbstractSpectralWeight, FlatWeight, PlanckWeight, TabulatedWeight,
-       ReferenceSolar,
-       band_average, band_average!,
-       subband_weights, subband_weights!,
-       wavelength_to_wavenumber, wavenumber_to_wavelength,
-       TabulatedLeaf, ConstantLeaf, CompositeLeaf,
-       leaf_spectrum, leaf_pigment_shares
+    ReferenceSolar,
+    band_average, band_average!,
+    subband_weights, subband_weights!,
+    wavelength_to_wavenumber, wavenumber_to_wavelength,
+    TabulatedLeaf, ConstantLeaf, CompositeLeaf,
+    leaf_spectrum, leaf_pigment_shares
 
 end # module

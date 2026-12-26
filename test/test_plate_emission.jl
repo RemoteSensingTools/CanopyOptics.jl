@@ -26,9 +26,9 @@ include("plate_emission_reference.jl")
         @test isbitstype(typeof(p))
         e = RegularPlateEscape(FT(0.1), FT(0.6))
         @test @inferred(leaf_emission_fates(e, p)) isa
-              NamedTuple{(:front, :back, :reabsorbed),Tuple{FT,FT,FT}}
+              NamedTuple{(:front, :back, :reabsorbed), Tuple{FT, FT, FT}}
         @test @inferred(leaf_emission_fates(e, UniformBirthProfile())) isa
-              NamedTuple{(:front, :back, :reabsorbed),Tuple{FT,FT,FT}}
+              NamedTuple{(:front, :back, :reabsorbed), Tuple{FT, FT, FT}}
         for b in FT.((0, 1e-20, 0.01, 1, 100)), t in FT.((1, 0.6, 1e-20))
             e = RegularPlateEscape(b, t)
             uniform = leaf_emission_fates(e, UniformBirthProfile())
@@ -36,11 +36,11 @@ include("plate_emission_reference.jl")
                 leaf_emission_fates(e, ExponentialBirthProfile(zero(FT), FT(0.1), one(FT)))
             @test all(
                 isapprox.(
-                    values(uniform),
-                    values(zero_depth);
-                    atol = 8eps(FT),
-                    rtol = 8eps(FT),
-                ),
+                values(uniform),
+                values(zero_depth);
+                atol = 8eps(FT),
+                rtol = 8eps(FT),
+            ),
             )
         end
     end
@@ -61,10 +61,10 @@ plate_fate_allocation(e, b) = @allocated leaf_emission_fates(e, b)
         value =
             leaf_emission_fates(RegularPlateEscape(b, t), ExponentialBirthProfile(a, f, g))
         tolerance = FT === Float32 ? 3e-5 : 2e-11
-        for i = 1:3
+        for i in 1:3
             @test isapprox(
                 values(value)[i],
-                FT(row[6+i]);
+                FT(row[6 + i]);
                 rtol = tolerance,
                 atol = 16floatmin(FT),
             )

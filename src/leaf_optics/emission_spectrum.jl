@@ -12,12 +12,12 @@ is not lost by premature normalization. The vectors remain mutable Julia arrays;
 `emission_probabilities` revalidates them before preparation. This object contains
 neither absorptance nor fluorescence yield, and is not a device kernel argument.
 """
-struct TabulatedPhotonSpectrum{FT<:AbstractFloat}
+struct TabulatedPhotonSpectrum{FT <: AbstractFloat}
     wavelength_nm::Vector{FT}
     relative_photon_mass::Vector{FT}
 
     function TabulatedPhotonSpectrum(wavelength_nm::AbstractVector{FT},
-                                    relative_photon_mass::AbstractVector{FT}) where {FT<:AbstractFloat}
+        relative_photon_mass::AbstractVector{FT}) where {FT <: AbstractFloat}
         wavelengths = copyto!(Vector{FT}(undef, length(wavelength_nm)), wavelength_nm)
         masses = copyto!(Vector{FT}(undef, length(relative_photon_mass)), relative_photon_mass)
         validate_photon_spectrum(wavelengths, masses)
@@ -41,7 +41,8 @@ end
 
 function validate_photon_spectrum(wavelengths, masses)
     isempty(wavelengths) && throw(ArgumentError("A photon spectrum cannot be empty"))
-    length(wavelengths) == length(masses) || throw(DimensionMismatch("Wavelength and photon-mass lengths differ"))
+    length(wavelengths) == length(masses) ||
+        throw(DimensionMismatch("Wavelength and photon-mass lengths differ"))
     all(x -> isfinite(x) && x > zero(x), wavelengths) ||
         throw(ArgumentError("Wavelengths must be finite and positive"))
     i0 = firstindex(wavelengths)
@@ -49,7 +50,8 @@ function validate_photon_spectrum(wavelengths, masses)
         throw(ArgumentError("Wavelengths must be strictly increasing"))
     all(x -> isfinite(x) && x >= zero(x), masses) ||
         throw(ArgumentError("Photon masses must be finite and nonnegative"))
-    any(x -> x > zero(x), masses) || throw(ArgumentError("A photon spectrum must have positive mass"))
+    any(x -> x > zero(x), masses) ||
+        throw(ArgumentError("A photon spectrum must have positive mass"))
     return nothing
 end
 
@@ -81,7 +83,9 @@ physiology model, or spectrum storage layout.
 """
 function emission_allowed end
 
-@inline emission_allowed(::StrictStokes, emission_nm::FT, excitation_nm::FT) where {FT<:AbstractFloat} =
+@inline emission_allowed(
+    ::StrictStokes, emission_nm::FT, excitation_nm::FT,
+) where {FT <: AbstractFloat} =
     emission_nm > excitation_nm
 
 """
@@ -100,8 +104,8 @@ absorptance, energy conversion, or spectral-bin width is applied here. Convert
 photon outcomes to energy using their emission wavelengths, not excitation.
 """
 function emission_probabilities(spectrum::TabulatedPhotonSpectrum{FT},
-                                support::AbstractEmissionSupport,
-                                excitation_nm::FT) where {FT<:AbstractFloat}
+    support::AbstractEmissionSupport,
+    excitation_nm::FT) where {FT <: AbstractFloat}
     isfinite(excitation_nm) && excitation_nm > zero(FT) ||
         throw(ArgumentError("Excitation wavelength must be finite and positive"))
     validate_photon_spectrum(spectrum.wavelength_nm, spectrum.relative_photon_mass)
@@ -112,10 +116,12 @@ function emission_probabilities(spectrum::TabulatedPhotonSpectrum{FT},
         probabilities[i] = allowed ? spectrum.relative_photon_mass[i] : zero(FT)
     end
     scale = maximum(probabilities)
-    scale > zero(FT) || throw(ArgumentError("No positive photon mass remains within emission support"))
+    scale > zero(FT) ||
+        throw(ArgumentError("No positive photon mass remains within emission support"))
     probabilities ./= scale
     total = sum(probabilities)
-    isfinite(total) && total > zero(FT) || throw(ArgumentError("Unrepresentable photon normalization"))
+    isfinite(total) && total > zero(FT) ||
+        throw(ArgumentError("Unrepresentable photon normalization"))
     probabilities ./= total
     return probabilities
 end

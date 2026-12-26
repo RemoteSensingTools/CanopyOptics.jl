@@ -22,7 +22,7 @@ julia> (round(rs; digits = 4), round(rp; digits = 4))
 (-0.2, 0.2)
 ```
 """
-@inline function fresnel_components(n::FTN, θᵢ::FTθ) where {FTN<:Real,FTθ<:Real}
+@inline function fresnel_components(n::FTN, θᵢ::FTθ) where {FTN <: Real, FTθ <: Real}
     FT = float(promote_type(FTN, FTθ))
     BFT = _leaf_base_float(FT)
     n_medium = FT(n)
@@ -51,7 +51,7 @@ julia> round(CanopyOptics.Fᵣ(1.5, 0.0); digits = 4)
 0.04
 ```
 """
-@inline function Fᵣ(n::FTN, θᵢ::FTθ) where {FTN<:Real,FTθ<:Real}
+@inline function Fᵣ(n::FTN, θᵢ::FTθ) where {FTN <: Real, FTθ <: Real}
     r_s, r_p = fresnel_components(n, θᵢ)
     FT = typeof(r_s)
     return (r_s * r_s + r_p * r_p) / FT(2)

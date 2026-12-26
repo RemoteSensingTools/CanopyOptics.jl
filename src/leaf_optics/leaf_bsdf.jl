@@ -26,10 +26,10 @@ dielectric microfacet surface optics consistently with internal plate transport:
    reciprocity ``f_t(\boldsymbol{\Omega}_{\mathrm{in}} \to \boldsymbol{\Omega}_{\mathrm{out}}) = f_t(-\boldsymbol{\Omega}_{\mathrm{out}} \to -\boldsymbol{\Omega}_{\mathrm{in}})``.
 """
 struct CoupledLeafBSDF{
-    L<:AbstractLeafProperties,
-    SAd<:RoughDielectricSurface,
-    SAb<:RoughDielectricSurface,
-    FT<:Real,
+    L <: AbstractLeafProperties,
+    SAd <: RoughDielectricSurface,
+    SAb <: RoughDielectricSurface,
+    FT <: Real,
 }
     leaf::L
     surface_adaxial::SAd
@@ -44,15 +44,15 @@ struct CoupledLeafBSDF{
         η_t::FT,
         γ_t::FT,
     ) where {
-        L<:Union{
+        L <: Union{
             LeafProspectProProperties,
             LeafMultiPigmentProperties,
             DorsiventralLeafProperties,
             AsymmetricSurfaceLeafProperties,
         },
-        SAd<:RoughDielectricSurface,
-        SAb<:RoughDielectricSurface,
-        FT<:Real,
+        SAd <: RoughDielectricSurface,
+        SAb <: RoughDielectricSurface,
+        FT <: Real,
     }
         BFT = _leaf_base_float(FT)
         eta_v = prospect_primal(η_t)
@@ -62,7 +62,7 @@ struct CoupledLeafBSDF{
         isfinite(gam_v) && gam_v >= zero(BFT) ||
             throw(ArgumentError("CoupledLeafBSDF requires finite nonnegative γ_t"))
 
-        if leaf isa Union{DorsiventralLeafProperties,AsymmetricSurfaceLeafProperties}
+        if leaf isa Union{DorsiventralLeafProperties, AsymmetricSurfaceLeafProperties}
             (leaf.surface_adaxial isa RoughDielectricSurface &&
              leaf.surface_abaxial isa RoughDielectricSurface &&
              _same_val_and_partials(surface_adaxial.σ, leaf.surface_adaxial.σ) &&
@@ -80,16 +80,16 @@ struct CoupledLeafBSDF{
                 ))
         end
 
-        return new{L,SAd,SAb,FT}(leaf, surface_adaxial, surface_abaxial, η_t, γ_t)
+        return new{L, SAd, SAb, FT}(leaf, surface_adaxial, surface_abaxial, η_t, γ_t)
     end
 end
 
 function CoupledLeafBSDF(
-    leaf::Union{LeafProspectProProperties{FTL},LeafMultiPigmentProperties{FTL}},
+    leaf::Union{LeafProspectProProperties{FTL}, LeafMultiPigmentProperties{FTL}},
     surface::RoughDielectricSurface{FTS} = RoughDielectricSurface{float(FTL)}();
     η_t::Real = zero(_leaf_base_float(promote_type(FTL, FTS))),
     γ_t::Real = _leaf_base_float(promote_type(FTL, FTS))(4),
-) where {FTL<:Real,FTS<:Real}
+) where {FTL <: Real, FTS <: Real}
     FT = float(promote_type(FTL, FTS, typeof(η_t), typeof(γ_t)))
     return CoupledLeafBSDF(leaf, surface, surface, FT(η_t), FT(γ_t))
 end
@@ -104,7 +104,9 @@ function CoupledLeafBSDF(
         throw(ArgumentError("CoupledLeafBSDF(dorsiventral) requires RoughDielectricSurface on both faces"))
     FTS1 = _surface_ft(dors.surface_adaxial)
     FTS2 = _surface_ft(dors.surface_abaxial)
-    FT = float(promote_type(typeof(dors.palisade.N), typeof(dors.spongy.N), FTS1, FTS2, typeof(η_t), typeof(γ_t)))
+    FT = float(promote_type(
+        typeof(dors.palisade.N), typeof(dors.spongy.N), FTS1, FTS2, typeof(η_t), typeof(γ_t),
+    ))
     return CoupledLeafBSDF(dors, dors.surface_adaxial, dors.surface_abaxial, FT(η_t), FT(γ_t))
 end
 
@@ -136,10 +138,14 @@ end
     n_eff::FT,
     σ::FT,
     n::Int,
-) where {FT<:Real}
+) where {FT <: Real}
     BFT = _leaf_base_float(FT)
-    ωix = sθi * ci_ϕ; ωiy = sθi * si_ϕ; ωiz = μi
-    ωox = sθo * co_ϕ; ωoy = sθo * so_ϕ; ωoz = μo
+    ωix = sθi * ci_ϕ
+    ωiy = sθi * si_ϕ
+    ωiz = μi
+    ωox = sθo * co_ϕ
+    ωoy = sθo * so_ϕ
+    ωoz = μo
 
     # Unnormalized half-vector H = ω_i + ω_o (H_z = μ_i + μ_o > 0 strictly everywhere!)
     Hx = ωix + ωox
@@ -160,7 +166,9 @@ end
 
     # Local incidence cosine c_i = ω_i ⋅ h = |H| / 2 and sin^2 α_inc = |ω_i - ω_o|^2 / 4
     c_loc = Hnorm * half
-    dx = ωix - ωox; dy = ωiy - ωoy; dz = ωiz - ωoz
+    dx = ωix - ωox
+    dy = ωiy - ωoy
+    dz = ωiz - ωoz
     s_loc2 = (dx * dx + dy * dy + dz * dz) / four
 
     n2 = n_eff * n_eff
@@ -181,16 +189,28 @@ end
     f_minus = (Rs - Rp) * half
     f_sp = rs * rp
 
-    es_in_x = -si_ϕ; es_in_y = ci_ϕ; es_in_z = zero(FT)
-    ep_in_x = μi * ci_ϕ; ep_in_y = μi * si_ϕ; ep_in_z = -sθi
+    es_in_x = -si_ϕ
+    es_in_y = ci_ϕ
+    es_in_z = zero(FT)
+    ep_in_x = μi * ci_ϕ
+    ep_in_y = μi * si_ϕ
+    ep_in_z = -sθi
 
-    es_out_x = -so_ϕ; es_out_y = co_ϕ; es_out_z = zero(FT)
-    ep_out_x = -μo * co_ϕ; ep_out_y = -μo * so_ϕ; ep_out_z = sθo
+    es_out_x = -so_ϕ
+    es_out_y = co_ϕ
+    es_out_z = zero(FT)
+    ep_out_x = -μo * co_ϕ
+    ep_out_y = -μo * so_ϕ
+    ep_out_z = sθo
 
     inv_H = inv(Hnorm)
-    hx = Hx * inv_H; hy = Hy * inv_H; hz = Hz * inv_H
+    hx = Hx * inv_H
+    hy = Hy * inv_H
+    hz = Hz * inv_H
 
-    kin_x = -ωix; kin_y = -ωiy; kin_z = -ωiz
+    kin_x = -ωix
+    kin_y = -ωiy
+    kin_z = -ωiz
     vs_x = kin_y * hz - kin_z * hy
     vs_y = kin_z * hx - kin_x * hz
     vs_z = kin_x * hy - kin_y * hx
@@ -257,17 +277,22 @@ function surface_brdf_mueller(
     n_eff_in::FT5,
     σ_in::FT6,
     npol::Integer = 1,
-) where {FT1<:Real,FT2<:Real,FT3<:Real,FT4<:Real,FT5<:Real,FT6<:Real}
+) where {FT1 <: Real, FT2 <: Real, FT3 <: Real, FT4 <: Real, FT5 <: Real, FT6 <: Real}
     n = _validate_npol(npol)
     FT = float(promote_type(FT1, FT2, FT3, FT4, FT5, FT6))
     BFT = _leaf_base_float(FT)
 
-    μi = FT(μ_i_in); ϕi = FT(ϕ_i_in)
-    μo = FT(μ_o_in); ϕo = FT(ϕ_o_in)
-    n_eff = FT(n_eff_in); σ = FT(σ_in)
+    μi = FT(μ_i_in)
+    ϕi = FT(ϕ_i_in)
+    μo = FT(μ_o_in)
+    ϕo = FT(ϕ_o_in)
+    n_eff = FT(n_eff_in)
+    σ = FT(σ_in)
 
-    μi_v = prospect_primal(μi); μo_v = prospect_primal(μo)
-    ne_v = prospect_primal(n_eff); sig_v = prospect_primal(σ)
+    μi_v = prospect_primal(μi)
+    μo_v = prospect_primal(μo)
+    ne_v = prospect_primal(n_eff)
+    sig_v = prospect_primal(σ)
     (isfinite(μi_v) && zero(BFT) < μi_v <= one(BFT) &&
      isfinite(μo_v) && zero(BFT) < μo_v <= one(BFT)) ||
         throw(ArgumentError("surface_brdf_mueller requires finite μ_i, μ_o in (0, 1]"))
@@ -291,17 +316,18 @@ function surface_brdf_mueller(
     return M
 end
 
-@inline function _forward_lobe_sphere_scale(γ::FT) where {FT<:Real}
+@inline function _forward_lobe_sphere_scale(γ::FT) where {FT <: Real}
     BFT = _leaf_base_float(FT)
     two = one(FT) + one(FT)
     if prospect_primal(γ) <= BFT(1e-2)
         # 2π * (1/2 - γ/6 + γ^2/24 - γ^3/120 + γ^4/720 - γ^5/5040) (< 1 ulp at γ = 1e-2)
         g2 = γ * γ
         g4 = g2 * g2
-        return two * FT(π) * (
-            inv(two) - γ / BFT(6) + g2 / BFT(24) - (g2 * γ) / BFT(120) +
-            g4 / BFT(720) - (g4 * γ) / BFT(5040)
-        )
+        return two * FT(π) *
+               (
+                   inv(two) - γ / BFT(6) + g2 / BFT(24) - (g2 * γ) / BFT(120) +
+                   g4 / BFT(720) - (g4 * γ) / BFT(5040)
+               )
     end
     return two * FT(π) * (γ - one(FT) + exp(-γ)) / (γ * γ)
 end
@@ -312,7 +338,7 @@ end
     E_exit_gl12::AbstractVector,
     γ::FT,
     c_norm::FT,
-) where {FT<:Real}
+) where {FT <: Real}
     BFT = _leaf_base_float(FT)
     pi_ft = FT(π)
     acc = zero(FT)
@@ -342,7 +368,7 @@ end
     t_hem_exit::FT,
     γ::FT,
     c_norm::FT,
-) where {FT<:Real}
+) where {FT <: Real}
     BFT = _leaf_base_float(FT)
     n_eff = FT(surf_exit.n_scale) * n_surf_exit
     σ = FT(surf_exit.σ)
@@ -376,12 +402,14 @@ function _compute_gl12_escape_matrix(
     n_scale::FT,
     n_surf_vec::Vector{FT},
     t_hem_vec::Vector{FT},
-) where {FT<:Real}
+) where {FT <: Real}
     BFT = _leaf_base_float(FT)
     nλ = length(n_surf_vec)
     e_mat = Matrix{FT}(undef, 12, nλ)
     w_gl12 = ntuple(Val(12)) do kv
-        _microfacet_dir_cheb32_weights(FT, FT(BFT(_SURF_GL12_MU[kv])), FT(BFT(_SURF_GL12_STH[kv])), σ)
+        _microfacet_dir_cheb32_weights(
+            FT, FT(BFT(_SURF_GL12_MU[kv])), FT(BFT(_SURF_GL12_STH[kv])), σ,
+        )
     end
     @inbounds for idx in 1:nλ
         n_eff = n_scale * n_surf_vec[idx]
@@ -420,7 +448,7 @@ adaxial and abaxial cuticular surface parameters, outer refractive-index spectra
 transmission normalization constants. Enables `O(1)` multi-angle BRDF, BTDF, and
 Stokes Mueller evaluations via [`leaf_bsdf_spectrum`](@ref) and [`leaf_directional_budget`](@ref).
 """
-struct PreparedLeafBSDFSpectrum{FT<:Real}
+struct PreparedLeafBSDFSpectrum{FT <: Real}
     nᵣ::Vector{FT}
     n_surf_ad::Vector{FT}
     n_surf_ab::Vector{FT}
@@ -462,7 +490,7 @@ function PreparedLeafBSDFSpectrum{FT}(
     a_hem_ab::Vector{FT},
     c_norm::Vector{FT},
     d_bar::Vector{FT},
-) where {FT<:Real}
+) where {FT <: Real}
     e_ad = _compute_gl12_escape_matrix(FT, σ_ad, n_scale_ad, n_surf_ad, t_hem_ext_ad)
     e_ab = _compute_gl12_escape_matrix(FT, σ_ab, n_scale_ab, n_surf_ab, t_hem_ext_ab)
     return PreparedLeafBSDFSpectrum{FT}(
@@ -510,12 +538,12 @@ wavelength and direction pair. Pass `n_surface = load_wax_refractive_index(λ_bn
 asymmetric-surface leaves) to include epicuticular wax dispersion.
 """
 function prepare_leaf_bsdf(
-    model::CoupledLeafBSDF{L,SAd,SAb,FTM},
+    model::CoupledLeafBSDF{L, SAd, SAb, FTM},
     optics::AbstractProspectProperties;
-    n_surface::Union{Nothing,AbstractVector{<:Real}} = nothing,
-    n_surface_adaxial::Union{Nothing,AbstractVector{<:Real}} = n_surface,
-    n_surface_abaxial::Union{Nothing,AbstractVector{<:Real}} = n_surface,
-) where {L,SAd,SAb,FTM<:Real}
+    n_surface::Union{Nothing, AbstractVector{<:Real}} = nothing,
+    n_surface_adaxial::Union{Nothing, AbstractVector{<:Real}} = n_surface,
+    n_surface_abaxial::Union{Nothing, AbstractVector{<:Real}} = n_surface,
+) where {L, SAd, SAb, FTM <: Real}
     _validate_optics_arrays(optics)
     nλ = length(optics.nᵣ)
     _validate_n_surface_vec(n_surface_adaxial, nλ, "n_surface_adaxial")
@@ -527,52 +555,70 @@ function prepare_leaf_bsdf(
     FTW2 = n_surface_abaxial === nothing ? eltype(optics.nᵣ) : eltype(n_surface_abaxial)
 
     # Evaluate hemispherical internal budgets using the exact RoughDielectricSurface boundaries
-    hem_ad, hem_ab, FT = if model.leaf isa Union{DorsiventralLeafProperties,AsymmetricSurfaceLeafProperties}
-        b = dorsiventral_budget(
-            model.leaf, optics;
-            hemispherical = true,
-            n_surface_adaxial = n_surface_adaxial,
-            n_surface_abaxial = n_surface_abaxial,
-        )
-        FT0 = float(promote_type(eltype(b.adaxial.transmission), FTS1, FTS2, FTM, FTW1, FTW2))
-        (b.adaxial, b.abaxial, FT0)
-    else
-        _validate_single_zone_leaf(model.leaf)
-        if !(n_surface_adaxial === n_surface_abaxial)
-            v_ad_chk = n_surface_adaxial === nothing ? optics.nᵣ : n_surface_adaxial
-            v_ab_chk = n_surface_abaxial === nothing ? optics.nᵣ : n_surface_abaxial
-            off_ad_c = firstindex(v_ad_chk) - 1
-            off_ab_c = firstindex(v_ab_chk) - 1
-            all(idx -> _same_val_and_partials(v_ad_chk[off_ad_c + idx], v_ab_chk[off_ab_c + idx]), 1:nλ) ||
-                throw(ArgumentError(
-                    "prepare_leaf_bsdf with single-zone LeafProspectProProperties or LeafMultiPigmentProperties requires identical adaxial and abaxial n_surface; wrap the leaf in AsymmetricSurfaceLeafProperties or DorsiventralLeafProperties for distinct surfaces",
-                ))
-        end
-        K_tot = _total_optical_depth_vector(model.leaf, optics)
-        FT0 = float(promote_type(eltype(K_tot), typeof(model.leaf.N), eltype(optics.nᵣ), FTS1, FTS2, FTM, FTW1, FTW2))
-        T_v = Vector{FT0}(undef, nλ); Rv_v = Vector{FT0}(undef, nλ); A_v = Vector{FT0}(undef, nλ)
-        N_ft = FT0(model.leaf.N)
-        prep_hem0 = _prepare_surface_cheb(FT0, model.surface_adaxial, one(FT0), true)
-        off_ad0 = n_surface_adaxial === nothing ? 0 : firstindex(n_surface_adaxial) - 1
-        @inbounds for idx in 1:nλ
-            nr = FT0(optics.nᵣ[idx])
-            ns_idx = n_surface_adaxial === nothing ? nr : FT0(n_surface_adaxial[off_ad0 + idx])
-            s_hem = _eval_prepared_surface(model.surface_adaxial, prep_hem0, one(FT0), nr, ns_idx, true)
-            bh = _asymmetric_top_prospect_budget(
-                FT0(K_tot[idx]) / N_ft, N_ft, s_hem.t_hem_ext, s_hem.t_int_diffuse, nr,
+    hem_ad, hem_ab, FT =
+        if model.leaf isa Union{
+            DorsiventralLeafProperties, AsymmetricSurfaceLeafProperties,
+        }
+            b = dorsiventral_budget(
+                model.leaf, optics;
+                hemispherical = true,
+                n_surface_adaxial = n_surface_adaxial,
+                n_surface_abaxial = n_surface_abaxial,
             )
-            T_v[idx] = bh.transmission
-            Rv_v[idx] = bh.reflectance_volume
-            A_v[idx] = bh.absorptance
+            FT0 = float(promote_type(eltype(b.adaxial.transmission), FTS1, FTS2, FTM, FTW1, FTW2))
+            (b.adaxial, b.abaxial, FT0)
+        else
+            _validate_single_zone_leaf(model.leaf)
+            if !(n_surface_adaxial === n_surface_abaxial)
+                v_ad_chk = n_surface_adaxial === nothing ? optics.nᵣ : n_surface_adaxial
+                v_ab_chk = n_surface_abaxial === nothing ? optics.nᵣ : n_surface_abaxial
+                off_ad_c = firstindex(v_ad_chk) - 1
+                off_ab_c = firstindex(v_ab_chk) - 1
+                all(
+                    idx ->
+                        _same_val_and_partials(v_ad_chk[off_ad_c + idx], v_ab_chk[off_ab_c + idx]),
+                    1:nλ,
+                ) ||
+                    throw(ArgumentError(
+                        "prepare_leaf_bsdf with single-zone LeafProspectProProperties or LeafMultiPigmentProperties requires identical adaxial and abaxial n_surface; wrap the leaf in AsymmetricSurfaceLeafProperties or DorsiventralLeafProperties for distinct surfaces",
+                    ))
+            end
+            K_tot = _total_optical_depth_vector(model.leaf, optics)
+            FT0 = float(promote_type(
+                eltype(K_tot), typeof(model.leaf.N), eltype(optics.nᵣ), FTS1, FTS2, FTM, FTW1,
+                FTW2,
+            ))
+            T_v = Vector{FT0}(undef, nλ)
+            Rv_v = Vector{FT0}(undef, nλ)
+            A_v = Vector{FT0}(undef, nλ)
+            N_ft = FT0(model.leaf.N)
+            prep_hem0 = _prepare_surface_cheb(FT0, model.surface_adaxial, one(FT0), true)
+            off_ad0 = n_surface_adaxial === nothing ? 0 : firstindex(n_surface_adaxial) - 1
+            @inbounds for idx in 1:nλ
+                nr = FT0(optics.nᵣ[idx])
+                ns_idx = n_surface_adaxial === nothing ? nr : FT0(n_surface_adaxial[off_ad0 + idx])
+                s_hem = _eval_prepared_surface(
+                    model.surface_adaxial, prep_hem0, one(FT0), nr, ns_idx, true,
+                )
+                bh = _asymmetric_top_prospect_budget(
+                    FT0(K_tot[idx]) / N_ft, N_ft, s_hem.t_hem_ext, s_hem.t_int_diffuse, nr,
+                )
+                T_v[idx] = bh.transmission
+                Rv_v[idx] = bh.reflectance_volume
+                A_v[idx] = bh.absorptance
+            end
+            nt = (; transmission = T_v, reflectance_volume = Rv_v, absorptance = A_v)
+            (nt, nt, FT0)
         end
-        nt = (; transmission = T_v, reflectance_volume = Rv_v, absorptance = A_v)
-        (nt, nt, FT0)
-    end
 
     BFT = _leaf_base_float(FT)
     nr_vec = Vector{FT}(optics.nᵣ)
-    n_surf_ad_vec = n_surface_adaxial === nothing ? copy(nr_vec) : copyto!(Vector{FT}(undef, nλ), n_surface_adaxial)
-    n_surf_ab_vec = n_surface_abaxial === nothing ? copy(nr_vec) : copyto!(Vector{FT}(undef, nλ), n_surface_abaxial)
+    n_surf_ad_vec =
+        n_surface_adaxial === nothing ? copy(nr_vec) :
+        copyto!(Vector{FT}(undef, nλ), n_surface_adaxial)
+    n_surf_ab_vec =
+        n_surface_abaxial === nothing ? copy(nr_vec) :
+        copyto!(Vector{FT}(undef, nλ), n_surface_abaxial)
     σ_ad = FT(model.surface_adaxial.σ)
     ns_ad = FT(model.surface_adaxial.n_scale)
     σ_ab = FT(model.surface_abaxial.σ)
@@ -587,29 +633,38 @@ function prepare_leaf_bsdf(
 
     two = one(FT) + one(FT)
     c_sph = _forward_lobe_sphere_scale(γ_t)
-    same_nsurf = (n_surf_ad_vec === n_surf_ab_vec) ||
-                 all(idx -> _same_val_and_partials(n_surf_ad_vec[idx], n_surf_ab_vec[idx]), 1:nλ)
+    same_nsurf =
+        (n_surf_ad_vec === n_surf_ab_vec) ||
+        all(idx -> _same_val_and_partials(n_surf_ad_vec[idx], n_surf_ab_vec[idx]), 1:nλ)
     same_surf = (((model.surface_adaxial === model.surface_abaxial) ||
-                  (_same_val_and_partials(σ_ad, σ_ab) && _same_val_and_partials(ns_ad, ns_ab))) &&
-                 same_nsurf)
+      (_same_val_and_partials(σ_ad, σ_ab) && _same_val_and_partials(ns_ad, ns_ab))) &&
+     same_nsurf)
     has_lobe = prospect_primal(η_t) > zero(BFT)
 
     prep_hem_ad = _prepare_surface_cheb(FT, model.surface_adaxial, one(FT), true)
-    prep_hem_ab = same_surf ? prep_hem_ad : _prepare_surface_cheb(FT, model.surface_abaxial, one(FT), true)
+    prep_hem_ab =
+        same_surf ? prep_hem_ad : _prepare_surface_cheb(FT, model.surface_abaxial, one(FT), true)
 
     @inbounds for idx in 1:nλ
         nr = nr_vec[idx]
         nsurf_ad = n_surf_ad_vec[idx]
         nsurf_ab = n_surf_ab_vec[idx]
-        th_ad = _eval_prepared_surface(model.surface_adaxial, prep_hem_ad, one(FT), nr, nsurf_ad, true).t_hem_ext
-        th_ab = same_surf ? th_ad :
-                _eval_prepared_surface(model.surface_abaxial, prep_hem_ab, one(FT), nr, nsurf_ab, true).t_hem_ext
+        th_ad = _eval_prepared_surface(
+            model.surface_adaxial, prep_hem_ad, one(FT), nr, nsurf_ad, true,
+        ).t_hem_ext
+        th_ab =
+            same_surf ? th_ad :
+            _eval_prepared_surface(
+                model.surface_abaxial, prep_hem_ab, one(FT), nr, nsurf_ab, true,
+            ).t_hem_ext
         t_hem_ad[idx] = th_ad
         t_hem_ab[idx] = th_ab
     end
 
     e_gl12_ad = _compute_gl12_escape_matrix(FT, σ_ad, ns_ad, n_surf_ad_vec, t_hem_ad)
-    e_gl12_ab = same_surf ? copy(e_gl12_ad) : _compute_gl12_escape_matrix(FT, σ_ab, ns_ab, n_surf_ab_vec, t_hem_ab)
+    e_gl12_ab =
+        same_surf ? copy(e_gl12_ad) :
+        _compute_gl12_escape_matrix(FT, σ_ab, ns_ab, n_surf_ab_vec, t_hem_ab)
 
     @inbounds for idx in 1:nλ
         if has_lobe
@@ -644,7 +699,7 @@ function prepare_leaf_bsdf(
     )
 end
 
-@inline function _prepare_dir_only_cheb(::Type{FT}, μi::FT, σ::FT) where {FT<:Real}
+@inline function _prepare_dir_only_cheb(::Type{FT}, μi::FT, σ::FT) where {FT <: Real}
     BFT = _leaf_base_float(FT)
     u_sin2 = one(FT) - μi * μi
     if prospect_primal(u_sin2) <= zero(BFT)
@@ -657,11 +712,11 @@ end
 end
 
 @inline function _eval_dir_only_cheb(
-    w::Union{Nothing,NTuple{_CHEB32_M,FT}},
+    w::Union{Nothing, NTuple{_CHEB32_M, FT}},
     μi::FT,
     n_eff::FT,
     σ::FT,
-) where {FT<:Real}
+) where {FT <: Real}
     BFT = _leaf_base_float(FT)
     if w === nothing || prospect_primal(n_eff) < BFT(1.08)
         return microfacet_directional_reflectance(μi, n_eff, σ)
@@ -684,7 +739,7 @@ function leaf_directional_budget(
     prep::PreparedLeafBSDFSpectrum{FTP},
     μ_i_in::FTM;
     face::Symbol = :adaxial,
-) where {FTP<:Real,FTM<:Real}
+) where {FTP <: Real, FTM <: Real}
     face in (:adaxial, :abaxial) || throw(ArgumentError("face must be :adaxial or :abaxial"))
     FT = float(promote_type(FTP, FTM))
     BFT = _leaf_base_float(FT)
@@ -738,9 +793,9 @@ function leaf_directional_budget(
     optics::AbstractProspectProperties,
     μ_i::Real;
     face::Symbol = :adaxial,
-    n_surface::Union{Nothing,AbstractVector{<:Real}} = nothing,
-    n_surface_adaxial::Union{Nothing,AbstractVector{<:Real}} = n_surface,
-    n_surface_abaxial::Union{Nothing,AbstractVector{<:Real}} = n_surface,
+    n_surface::Union{Nothing, AbstractVector{<:Real}} = nothing,
+    n_surface_adaxial::Union{Nothing, AbstractVector{<:Real}} = n_surface,
+    n_surface_abaxial::Union{Nothing, AbstractVector{<:Real}} = n_surface,
 )
     prep = prepare_leaf_bsdf(model, optics; n_surface_adaxial, n_surface_abaxial)
     return leaf_directional_budget(prep, μ_i; face)
@@ -775,14 +830,16 @@ function leaf_bsdf_spectrum(
     ϕ_o_in::FT4;
     face::Symbol = :adaxial,
     npol::Integer = 1,
-) where {FTP<:Real,FT1<:Real,FT2<:Real,FT3<:Real,FT4<:Real}
+) where {FTP <: Real, FT1 <: Real, FT2 <: Real, FT3 <: Real, FT4 <: Real}
     face in (:adaxial, :abaxial) || throw(ArgumentError("face must be :adaxial or :abaxial"))
     n = _validate_npol(npol)
     FT = float(promote_type(FTP, FT1, FT2, FT3, FT4))
     BFT = _leaf_base_float(FT)
 
-    μi = FT(μ_i_in); ϕi = FT(ϕ_i_in)
-    μo = FT(μ_o_in); ϕo = FT(ϕ_o_in)
+    μi = FT(μ_i_in)
+    ϕi = FT(ϕ_i_in)
+    μo = FT(μ_o_in)
+    ϕo = FT(ϕ_o_in)
     (isfinite(prospect_primal(μi)) && zero(BFT) < prospect_primal(μi) <= one(BFT) &&
      isfinite(prospect_primal(μo)) && zero(BFT) < prospect_primal(μo) <= one(BFT)) ||
         throw(ArgumentError("μ_i and μ_o must lie in (0, 1]"))
@@ -838,8 +895,9 @@ function leaf_bsdf_spectrum(
         # 2. Directional entry/escape factors
         r_ext_i = _eval_dir_only_cheb(w_dir_i, μi, n_eff_in, σ_in)
         r_ext_o_refl = _eval_dir_only_cheb(w_dir_o_in, μo, n_eff_in, σ_in)
-        r_ext_o_tran = (same_sigma && _same_val_and_partials(n_eff_in, n_eff_tr)) ? r_ext_o_refl :
-                       _eval_dir_only_cheb(w_dir_o_tr, μo, n_eff_tr, σ_tr)
+        r_ext_o_tran =
+            (same_sigma && _same_val_and_partials(n_eff_in, n_eff_tr)) ? r_ext_o_refl :
+            _eval_dir_only_cheb(w_dir_o_tr, μo, n_eff_tr, σ_tr)
 
         E_i = (one(FT) - r_ext_i) / FT(th_in[idx])
         E_o_refl = (one(FT) - r_ext_o_refl) / FT(th_in[idx])
@@ -875,8 +933,9 @@ function leaf_bsdf_spectrum(
             L_tr_i = _btdf_lobe_escape_integral_precomp(μi, sθi, view(e_gl12_tr, :, idx), γ_t, cn)
             L_in_o = _btdf_lobe_escape_integral_precomp(μo, sθo, view(e_gl12_in, :, idx), γ_t, cn)
             closure = (one(FT) - L_tr_i) * (one(FT) - L_in_o) * inv_pi / FT(prep.d_bar[idx])
-            btdf_vec[idx] = t_hem_val * E_i * E_o_tran *
-                            ((one(FT) - η_t) * inv_pi + η_t * (p_tilde + closure))
+            btdf_vec[idx] =
+                t_hem_val * E_i * E_o_tran *
+                ((one(FT) - η_t) * inv_pi + η_t * (p_tilde + closure))
         end
     end
 
@@ -897,9 +956,9 @@ function leaf_bsdf_spectrum(
     ϕ_o::Real;
     face::Symbol = :adaxial,
     npol::Integer = 1,
-    n_surface::Union{Nothing,AbstractVector{<:Real}} = nothing,
-    n_surface_adaxial::Union{Nothing,AbstractVector{<:Real}} = n_surface,
-    n_surface_abaxial::Union{Nothing,AbstractVector{<:Real}} = n_surface,
+    n_surface::Union{Nothing, AbstractVector{<:Real}} = nothing,
+    n_surface_adaxial::Union{Nothing, AbstractVector{<:Real}} = n_surface,
+    n_surface_abaxial::Union{Nothing, AbstractVector{<:Real}} = n_surface,
 )
     prep = prepare_leaf_bsdf(model, optics; n_surface_adaxial, n_surface_abaxial)
     return leaf_bsdf_spectrum(prep, μ_i, ϕ_i, μ_o, ϕ_o; face, npol)

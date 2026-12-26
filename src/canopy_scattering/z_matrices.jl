@@ -22,17 +22,18 @@ bi-Lambertian single-moment and range APIs; pass the scalar positive-hemisphere
 cosine weights, including zeros for viewing nodes.
 """
 function compute_Z_matrices(mod::BiLambertianCanopyScattering,
-                            μ::AbstractVector{FT},
-                            LD::AbstractLeafDistribution,
-                            m::Integer;
-                            quadrature::CanopyQuadrature = CanopyQuadrature(),
-                            nQuad = nothing,
-                            npol::Integer = 1,
-                            angular_normalization::AbstractAngularNormalization = ContinuousAngularNormalization()) where FT
+    μ::AbstractVector{FT},
+    LD::AbstractLeafDistribution,
+    m::Integer;
+    quadrature::CanopyQuadrature = CanopyQuadrature(),
+    nQuad = nothing,
+    npol::Integer = 1,
+    angular_normalization::AbstractAngularNormalization = ContinuousAngularNormalization(),
+) where {FT}
     q = _resolve_quadrature(quadrature, nQuad)
     Z⁺⁺, Z⁻⁺ = compute_Z_matrices_aniso_analytic(mod, μ, LD, Int(m);
-                                                 quadrature = q, npol = npol,
-                                                 angular_normalization = angular_normalization)
+        quadrature = q, npol = npol,
+        angular_normalization = angular_normalization)
     return Z⁺⁺[:, :, m + 1], Z⁻⁺[:, :, m + 1]
 end
 
@@ -48,18 +49,18 @@ The wood reflectance is evaluated, then the angular Z construction delegates to
 pass `spectral_coordinate` in the unit specified by `grid_unit`.
 """
 function compute_Z_matrices(mod::LambertianWoodCanopyScattering,
-                            μ::AbstractVector{FT},
-                            LD::AbstractLeafDistribution,
-                            m::Integer;
-                            quadrature::CanopyQuadrature = CanopyQuadrature(),
-                            nQuad = nothing,
-                            spectral_coordinate = nothing,
-                            grid_unit::Symbol = :nm,
-                            npol::Integer = 1) where FT
+    μ::AbstractVector{FT},
+    LD::AbstractLeafDistribution,
+    m::Integer;
+    quadrature::CanopyQuadrature = CanopyQuadrature(),
+    nQuad = nothing,
+    spectral_coordinate = nothing,
+    grid_unit::Symbol = :nm,
+    npol::Integer = 1) where {FT}
     q = _resolve_quadrature(quadrature, nQuad)
     R = _wood_scattering_reflectance(mod;
-                                     spectral_coordinate = spectral_coordinate,
-                                     grid_unit = grid_unit)
+        spectral_coordinate = spectral_coordinate,
+        grid_unit = grid_unit)
     diffuse = BiLambertianCanopyScattering(R = R, T = zero(R))
     return compute_Z_matrices(diffuse, μ, LD, m; quadrature = q, npol = npol)
 end
@@ -88,12 +89,12 @@ This is used for components, such as specular scattering, that do not yet have
 a native all-moments analytic implementation.
 """
 function _stack_Z_moments(compute_component_Z, mod, μ, LD,
-                          m_range::AbstractUnitRange{<:Integer};
-                          quadrature::CanopyQuadrature = CanopyQuadrature(),
-                          npol::Integer = 1)
+    m_range::AbstractUnitRange{<:Integer};
+    quadrature::CanopyQuadrature = CanopyQuadrature(),
+    npol::Integer = 1)
     _check_m_range(m_range)
     Z⁺⁺₀, Z⁻⁺₀ = compute_component_Z(mod, μ, LD, first(m_range);
-                                      quadrature = quadrature, npol = npol)
+        quadrature = quadrature, npol = npol)
     nμ_out, nμ_in = size(Z⁺⁺₀)
     nm = length(m_range)
     Z⁺⁺ = similar(Z⁺⁺₀, nμ_out, nμ_in, nm)
@@ -104,7 +105,7 @@ function _stack_Z_moments(compute_component_Z, mod, μ, LD,
     k = 2
     for m in Iterators.drop(m_range, 1)
         Z⁺⁺ₘ, Z⁻⁺ₘ = compute_component_Z(mod, μ, LD, m;
-                                          quadrature = quadrature, npol = npol)
+            quadrature = quadrature, npol = npol)
         Z⁺⁺[:, :, k] .= Z⁺⁺ₘ
         Z⁻⁺[:, :, k] .= Z⁻⁺ₘ
         k += 1
@@ -125,50 +126,51 @@ returns Stokes-expanded arrays with the first two dimensions multiplied by
 `k = m - first(m_range) + 1`.
 """
 function compute_Z_matrices(mod::BiLambertianCanopyScattering,
-                            μ::AbstractVector{FT},
-                            LD::AbstractLeafDistribution,
-                            m_range::AbstractUnitRange{<:Integer};
-                            quadrature::CanopyQuadrature = CanopyQuadrature(),
-                            nQuad = nothing,
-                            npol::Integer = 1,
-                            angular_normalization::AbstractAngularNormalization = ContinuousAngularNormalization()) where FT
+    μ::AbstractVector{FT},
+    LD::AbstractLeafDistribution,
+    m_range::AbstractUnitRange{<:Integer};
+    quadrature::CanopyQuadrature = CanopyQuadrature(),
+    nQuad = nothing,
+    npol::Integer = 1,
+    angular_normalization::AbstractAngularNormalization = ContinuousAngularNormalization(),
+) where {FT}
     _check_m_range(m_range)
     q = _resolve_quadrature(quadrature, nQuad)
     Z⁺⁺, Z⁻⁺ = compute_Z_matrices_aniso_analytic(mod, μ, LD, last(m_range);
-                                                 quadrature = q, npol = npol,
-                                                 angular_normalization = angular_normalization)
+        quadrature = q, npol = npol,
+        angular_normalization = angular_normalization)
     return Z⁺⁺[:, :, m_range .+ 1], Z⁻⁺[:, :, m_range .+ 1]
 end
 
 function compute_Z_matrices(mod::LambertianWoodCanopyScattering,
-                            μ::AbstractVector{FT},
-                            LD::AbstractLeafDistribution,
-                            m_range::AbstractUnitRange{<:Integer};
-                            quadrature::CanopyQuadrature = CanopyQuadrature(),
-                            nQuad = nothing,
-                            spectral_coordinate = nothing,
-                            grid_unit::Symbol = :nm,
-                            npol::Integer = 1) where FT
+    μ::AbstractVector{FT},
+    LD::AbstractLeafDistribution,
+    m_range::AbstractUnitRange{<:Integer};
+    quadrature::CanopyQuadrature = CanopyQuadrature(),
+    nQuad = nothing,
+    spectral_coordinate = nothing,
+    grid_unit::Symbol = :nm,
+    npol::Integer = 1) where {FT}
     _check_m_range(m_range)
     q = _resolve_quadrature(quadrature, nQuad)
     R = _wood_scattering_reflectance(mod;
-                                     spectral_coordinate = spectral_coordinate,
-                                     grid_unit = grid_unit)
+        spectral_coordinate = spectral_coordinate,
+        grid_unit = grid_unit)
     diffuse = BiLambertianCanopyScattering(R = R, T = zero(R))
     return compute_Z_matrices(diffuse, μ, LD, m_range; quadrature = q,
-                              npol = npol)
+        npol = npol)
 end
 
 function compute_Z_matrices(mod::SpecularCanopyScattering,
-                            μ::AbstractVector{FT},
-                            LD::AbstractLeafDistribution,
-                            m_range::AbstractUnitRange{<:Integer};
-                            quadrature::CanopyQuadrature = CanopyQuadrature(),
-                            nQuad = nothing,
-                            npol::Integer = 1) where FT
+    μ::AbstractVector{FT},
+    LD::AbstractLeafDistribution,
+    m_range::AbstractUnitRange{<:Integer};
+    quadrature::CanopyQuadrature = CanopyQuadrature(),
+    nQuad = nothing,
+    npol::Integer = 1) where {FT}
     q = _resolve_quadrature(quadrature, nQuad)
     return _stack_Z_moments(compute_Z_matrices, mod, μ, LD, m_range;
-                            quadrature = q, npol = npol)
+        quadrature = q, npol = npol)
 end
 
 """
@@ -178,16 +180,16 @@ Evaluate each component in a [`CompositeCanopyScattering`](@ref) model for one
 Fourier moment and add the resulting Z matrices elementwise.
 """
 function _sum_component_Z(compute_component_Z, components::Tuple, μ, LD, m::Int;
-                          quadrature::CanopyQuadrature = CanopyQuadrature(),
-                          npol::Integer = 1)
+    quadrature::CanopyQuadrature = CanopyQuadrature(),
+    npol::Integer = 1)
     Z⁺⁺, Z⁻⁺ = compute_component_Z(components[1], μ, LD, m;
-                                    quadrature = quadrature, npol = npol)
+        quadrature = quadrature, npol = npol)
     Z⁺⁺_sum = copy(Z⁺⁺)
     Z⁻⁺_sum = copy(Z⁻⁺)
 
     for i in 2:length(components)
         Z⁺⁺ᵢ, Z⁻⁺ᵢ = compute_component_Z(components[i], μ, LD, m;
-                                          quadrature = quadrature, npol = npol)
+            quadrature = quadrature, npol = npol)
         Z⁺⁺_sum = Z⁺⁺_sum .+ Z⁺⁺ᵢ
         Z⁻⁺_sum = Z⁻⁺_sum .+ Z⁻⁺ᵢ
     end
@@ -207,27 +209,27 @@ by a separate canopy single-scattering albedo must account for that when using
 specular components in a full RT layer.
 """
 function compute_Z_matrices(mod::CompositeCanopyScattering,
-                            μ::Array{FT,1},
-                            LD::AbstractLeafDistribution,
-                            m::Int;
-                            quadrature::CanopyQuadrature = CanopyQuadrature(),
-                            nQuad = nothing,
-                            npol::Integer = 1) where FT
+    μ::Array{FT, 1},
+    LD::AbstractLeafDistribution,
+    m::Int;
+    quadrature::CanopyQuadrature = CanopyQuadrature(),
+    nQuad = nothing,
+    npol::Integer = 1) where {FT}
     q = _resolve_quadrature(quadrature, nQuad)
     return _sum_component_Z(compute_Z_matrices, mod.components, μ, LD, m;
-                            quadrature = q, npol = npol)
+        quadrature = q, npol = npol)
 end
 
 function compute_Z_matrices(mod::CompositeCanopyScattering,
-                            μ::AbstractVector{FT},
-                            LD::AbstractLeafDistribution,
-                            m::Integer;
-                            quadrature::CanopyQuadrature = CanopyQuadrature(),
-                            nQuad = nothing,
-                            npol::Integer = 1) where FT
+    μ::AbstractVector{FT},
+    LD::AbstractLeafDistribution,
+    m::Integer;
+    quadrature::CanopyQuadrature = CanopyQuadrature(),
+    nQuad = nothing,
+    npol::Integer = 1) where {FT}
     q = _resolve_quadrature(quadrature, nQuad)
     return _sum_component_Z(compute_Z_matrices, mod.components, μ, LD, Int(m);
-                            quadrature = q, npol = npol)
+        quadrature = q, npol = npol)
 end
 
 """
@@ -237,17 +239,17 @@ Stacked-moment analogue of [`_sum_component_Z`](@ref) for composite canopy
 scattering models.
 """
 function _sum_component_Z_stack(components::Tuple, μ, LD,
-                                m_range::AbstractUnitRange{<:Integer};
-                                quadrature::CanopyQuadrature = CanopyQuadrature(),
-                                npol::Integer = 1)
+    m_range::AbstractUnitRange{<:Integer};
+    quadrature::CanopyQuadrature = CanopyQuadrature(),
+    npol::Integer = 1)
     Z⁺⁺, Z⁻⁺ = compute_Z_matrices(components[1], μ, LD, m_range;
-                                  quadrature = quadrature, npol = npol)
+        quadrature = quadrature, npol = npol)
     Z⁺⁺_sum = copy(Z⁺⁺)
     Z⁻⁺_sum = copy(Z⁻⁺)
 
     for i in 2:length(components)
         Z⁺⁺ᵢ, Z⁻⁺ᵢ = compute_Z_matrices(components[i], μ, LD, m_range;
-                                          quadrature = quadrature, npol = npol)
+            quadrature = quadrature, npol = npol)
         Z⁺⁺_sum = Z⁺⁺_sum .+ Z⁺⁺ᵢ
         Z⁻⁺_sum = Z⁻⁺_sum .+ Z⁻⁺ᵢ
     end
@@ -255,16 +257,16 @@ function _sum_component_Z_stack(components::Tuple, μ, LD,
 end
 
 function compute_Z_matrices(mod::CompositeCanopyScattering,
-                            μ::AbstractVector{FT},
-                            LD::AbstractLeafDistribution,
-                            m_range::AbstractUnitRange{<:Integer};
-                            quadrature::CanopyQuadrature = CanopyQuadrature(),
-                            nQuad = nothing,
-                            npol::Integer = 1) where FT
+    μ::AbstractVector{FT},
+    LD::AbstractLeafDistribution,
+    m_range::AbstractUnitRange{<:Integer};
+    quadrature::CanopyQuadrature = CanopyQuadrature(),
+    nQuad = nothing,
+    npol::Integer = 1) where {FT}
     _check_m_range(m_range)
     q = _resolve_quadrature(quadrature, nQuad)
     return _sum_component_Z_stack(mod.components, μ, LD, m_range;
-                                  quadrature = q, npol = npol)
+        quadrature = q, npol = npol)
 end
 
 # Area index times the albedo divided out of each component's Z. A single component needs
@@ -274,7 +276,7 @@ _scattering_areas(components::Tuple, scatterers) =
     map((c, s) -> c.area_index * kernel_albedo(s), components, scatterers)
 
 function _component_G_weights(components::Tuple, areas::Tuple, μ::AbstractVector,
-                              clumped::Bool, quadrature::CanopyQuadrature)
+    clumped::Bool, quadrature::CanopyQuadrature)
     # Each G_c is already integrated over that component's inclination PDF;
     # only the weighting by scattering area remains here.
     μ_vec = copyto!(Vector{eltype(μ)}(undef, length(μ)), μ)
@@ -296,7 +298,7 @@ function _component_G_weights(components::Tuple, areas::Tuple, μ::AbstractVecto
 end
 
 function _add_weighted_component_Z!(Zpp_sum::AbstractMatrix, Zmp_sum::AbstractMatrix,
-                                    Zpp, Zmp, weights, npol::Int)
+    Zpp, Zmp, weights, npol::Int)
     nμ = length(weights)
     @inbounds for j in 1:nμ, sj in 1:npol
         col = _stokes_index(j, sj, npol)
@@ -309,9 +311,9 @@ function _add_weighted_component_Z!(Zpp_sum::AbstractMatrix, Zmp_sum::AbstractMa
     return nothing
 end
 
-function _add_weighted_component_Z!(Zpp_sum::AbstractArray{<:Any,3},
-                                    Zmp_sum::AbstractArray{<:Any,3},
-                                    Zpp, Zmp, weights, npol::Int)
+function _add_weighted_component_Z!(Zpp_sum::AbstractArray{<:Any, 3},
+    Zmp_sum::AbstractArray{<:Any, 3},
+    Zpp, Zmp, weights, npol::Int)
     nμ = length(weights)
     @inbounds for k in axes(Zpp_sum, 3), j in 1:nμ, sj in 1:npol
         col = _stokes_index(j, sj, npol)
@@ -326,12 +328,13 @@ end
 
 function _mixed_component_weights(scattering_area::Real, G_component, G_total)
     weights = zeros(promote_type(eltype(G_component), eltype(G_total),
-                                 typeof(scattering_area)), length(G_total))
+            typeof(scattering_area)), length(G_total))
     area = eltype(weights)(scattering_area)
     @inbounds for j in eachindex(weights)
-        weights[j] = G_total[j] == zero(G_total[j]) ?
-                     zero(eltype(weights)) :
-                     area * G_component[j] / G_total[j]
+        weights[j] =
+            G_total[j] == zero(G_total[j]) ?
+            zero(eltype(weights)) :
+            area * G_component[j] / G_total[j]
     end
     return weights
 end
@@ -354,25 +357,25 @@ _spectral_scatterer(mod::CompositeCanopyScattering; kwargs...) =
     CompositeCanopyScattering(map(c -> _spectral_scatterer(c; kwargs...), mod.components)...)
 
 function _compute_mixed_Z(canopy::MixedCanopy, μ::AbstractVector, m;
-                          quadrature::CanopyQuadrature = CanopyQuadrature(),
-                          nQuad = nothing,
-                          npol::Integer = 1,
-                          clumped::Bool = true,
-                          spectral_coordinate = nothing,
-                          grid_unit::Symbol = :nm,
-                          kwargs...)
+    quadrature::CanopyQuadrature = CanopyQuadrature(),
+    nQuad = nothing,
+    npol::Integer = 1,
+    clumped::Bool = true,
+    spectral_coordinate = nothing,
+    grid_unit::Symbol = :nm,
+    kwargs...)
     n = _validate_npol(npol)
     q = _resolve_quadrature(quadrature, nQuad)
     components = canopy.components
     scatterers = map(c -> _spectral_scatterer(c.scatterer; spectral_coordinate, grid_unit),
-                     components)
+        components)
     areas = _scattering_areas(components, scatterers)
     Gs, G_total = _component_G_weights(components, areas, μ, clumped, q)
 
     first_component = components[1]
     Zpp₁, Zmp₁ = compute_Z_matrices(scatterers[1], μ,
-                                     first_component.LAD, m;
-                                     quadrature = q, npol = n, kwargs...)
+        first_component.LAD, m;
+        quadrature = q, npol = n, kwargs...)
     ZFT = promote_type(eltype(Zpp₁), eltype(G_total))
     Zpp_sum = zeros(ZFT, size(Zpp₁))
     Zmp_sum = zeros(ZFT, size(Zmp₁))
@@ -382,7 +385,7 @@ function _compute_mixed_Z(canopy::MixedCanopy, μ::AbstractVector, m;
     for i in 2:length(components)
         component = components[i]
         Zppᵢ, Zmpᵢ = compute_Z_matrices(scatterers[i], μ, component.LAD, m;
-                                        quadrature = q, npol = n, kwargs...)
+            quadrature = q, npol = n, kwargs...)
         weights = _mixed_component_weights(areas[i], Gs[i], G_total)
         _add_weighted_component_Z!(Zpp_sum, Zmp_sum, Zppᵢ, Zmpᵢ, weights, n)
     end
@@ -404,38 +407,38 @@ callers that already carry `(scatterer, μ, LAD, m)` can pass a `MixedCanopy` as
 the scatterer without changing their call shape.
 """
 compute_Z_matrices(canopy::MixedCanopy,
-                   μ::AbstractVector,
-                   m::Integer;
-                   quadrature::CanopyQuadrature = CanopyQuadrature(),
-                   nQuad = nothing,
-                   npol::Integer = 1,
-                   kwargs...) =
+    μ::AbstractVector,
+    m::Integer;
+    quadrature::CanopyQuadrature = CanopyQuadrature(),
+    nQuad = nothing,
+    npol::Integer = 1,
+    kwargs...) =
     _compute_mixed_Z(canopy, μ, Int(m);
-                     quadrature = quadrature, nQuad = nQuad,
-                     npol = npol, kwargs...)
+        quadrature = quadrature, nQuad = nQuad,
+        npol = npol, kwargs...)
 
 compute_Z_matrices(canopy::MixedCanopy,
-                   μ::AbstractVector,
-                   m_range::AbstractUnitRange{<:Integer};
-                   quadrature::CanopyQuadrature = CanopyQuadrature(),
-                   nQuad = nothing,
-                   npol::Integer = 1,
-                   kwargs...) =
+    μ::AbstractVector,
+    m_range::AbstractUnitRange{<:Integer};
+    quadrature::CanopyQuadrature = CanopyQuadrature(),
+    nQuad = nothing,
+    npol::Integer = 1,
+    kwargs...) =
     _compute_mixed_Z(canopy, μ, m_range;
-                     quadrature = quadrature, nQuad = nQuad,
-                     npol = npol, kwargs...)
+        quadrature = quadrature, nQuad = nQuad,
+        npol = npol, kwargs...)
 
 compute_Z_matrices(canopy::MixedCanopy,
-                   μ::AbstractVector,
-                   LD::AbstractLeafDistribution,
-                   m;
-                   quadrature::CanopyQuadrature = CanopyQuadrature(),
-                   nQuad = nothing,
-                   npol::Integer = 1,
-                   kwargs...) =
+    μ::AbstractVector,
+    LD::AbstractLeafDistribution,
+    m;
+    quadrature::CanopyQuadrature = CanopyQuadrature(),
+    nQuad = nothing,
+    npol::Integer = 1,
+    kwargs...) =
     _compute_mixed_Z(canopy, μ, m;
-                     quadrature = quadrature, nQuad = nQuad,
-                     npol = npol, kwargs...)
+        quadrature = quadrature, nQuad = nQuad,
+        npol = npol, kwargs...)
 
 """
     compute_Z_matrices_aniso(mod, μ, LD, m; quadrature)
@@ -444,80 +447,82 @@ Compatibility alias for single-moment canopy Z assembly that delegates to
 [`compute_Z_matrices`](@ref).
 """
 function compute_Z_matrices_aniso(mod::BiLambertianCanopyScattering,
-                                  μ::AbstractArray{FT,1},
-                                  LD::AbstractLeafDistribution,
-                                  m::Int;
-                                  quadrature::CanopyQuadrature = CanopyQuadrature(),
-                                  nQuad = nothing,
-                                  npol::Integer = 1,
-                                  angular_normalization::AbstractAngularNormalization = ContinuousAngularNormalization()) where FT
+    μ::AbstractArray{FT, 1},
+    LD::AbstractLeafDistribution,
+    m::Int;
+    quadrature::CanopyQuadrature = CanopyQuadrature(),
+    nQuad = nothing,
+    npol::Integer = 1,
+    angular_normalization::AbstractAngularNormalization = ContinuousAngularNormalization(),
+) where {FT}
     q = _resolve_quadrature(quadrature, nQuad)
     return compute_Z_matrices(mod, μ, LD, m; quadrature = q, npol = npol,
-                              angular_normalization = angular_normalization)
+        angular_normalization = angular_normalization)
 end
 
 function compute_Z_matrices_aniso(mod::BiLambertianCanopyScattering,
-                                  μ::AbstractArray{FT,1},
-                                  LD::AbstractLeafDistribution,
-                                  Zup, Zdown, m::Int;
-                                  quadrature::CanopyQuadrature = CanopyQuadrature(),
-                                  nQuad = nothing,
-                                  npol::Integer = 1,
-                                  angular_normalization::AbstractAngularNormalization = ContinuousAngularNormalization()) where FT
+    μ::AbstractArray{FT, 1},
+    LD::AbstractLeafDistribution,
+    Zup, Zdown, m::Int;
+    quadrature::CanopyQuadrature = CanopyQuadrature(),
+    nQuad = nothing,
+    npol::Integer = 1,
+    angular_normalization::AbstractAngularNormalization = ContinuousAngularNormalization(),
+) where {FT}
     q = _resolve_quadrature(quadrature, nQuad)
     return compute_Z_matrices_aniso(mod, μ, LD, m; quadrature = q, npol = npol,
-                                    angular_normalization = angular_normalization)
+        angular_normalization = angular_normalization)
 end
 
 function compute_Z_matrices_aniso(mod::LambertianWoodCanopyScattering,
-                                  μ::AbstractArray{FT,1},
-                                  LD::AbstractLeafDistribution,
-                                  m::Int;
-                                  quadrature::CanopyQuadrature = CanopyQuadrature(),
-                                  nQuad = nothing,
-                                  spectral_coordinate = nothing,
-                                  grid_unit::Symbol = :nm,
-                                  npol::Integer = 1) where FT
+    μ::AbstractArray{FT, 1},
+    LD::AbstractLeafDistribution,
+    m::Int;
+    quadrature::CanopyQuadrature = CanopyQuadrature(),
+    nQuad = nothing,
+    spectral_coordinate = nothing,
+    grid_unit::Symbol = :nm,
+    npol::Integer = 1) where {FT}
     q = _resolve_quadrature(quadrature, nQuad)
     return compute_Z_matrices(mod, μ, LD, m; quadrature = q,
-                              spectral_coordinate = spectral_coordinate,
-                              grid_unit = grid_unit, npol = npol)
+        spectral_coordinate = spectral_coordinate,
+        grid_unit = grid_unit, npol = npol)
 end
 
 function compute_Z_matrices_aniso(mod::SpecularCanopyScattering,
-                                  μ::AbstractArray{FT,1},
-                                  LD::AbstractLeafDistribution,
-                                  m::Int;
-                                  quadrature::CanopyQuadrature = CanopyQuadrature(),
-                                  nQuad = nothing,
-                                  npol::Integer = 1) where FT
+    μ::AbstractArray{FT, 1},
+    LD::AbstractLeafDistribution,
+    m::Int;
+    quadrature::CanopyQuadrature = CanopyQuadrature(),
+    nQuad = nothing,
+    npol::Integer = 1) where {FT}
     q = _resolve_quadrature(quadrature, nQuad)
     return compute_Z_matrices(mod, μ, LD, m; quadrature = q, npol = npol)
 end
 
 function compute_Z_matrices_aniso(mod::CompositeCanopyScattering,
-                                  μ::AbstractArray{FT,1},
-                                  LD::AbstractLeafDistribution,
-                                  m::Int;
-                                  quadrature::CanopyQuadrature = CanopyQuadrature(),
-                                  nQuad = nothing,
-                                  npol::Integer = 1) where FT
+    μ::AbstractArray{FT, 1},
+    LD::AbstractLeafDistribution,
+    m::Int;
+    quadrature::CanopyQuadrature = CanopyQuadrature(),
+    nQuad = nothing,
+    npol::Integer = 1) where {FT}
     q = _resolve_quadrature(quadrature, nQuad)
     return _sum_component_Z(compute_Z_matrices_aniso, mod.components, μ, LD, m;
-                            quadrature = q, npol = npol)
+        quadrature = q, npol = npol)
 end
 
 function compute_Z_matrices_aniso(canopy::MixedCanopy,
-                                  μ::AbstractArray{FT,1},
-                                  LD::AbstractLeafDistribution,
-                                  m::Int;
-                                  quadrature::CanopyQuadrature = CanopyQuadrature(),
-                                  nQuad = nothing,
-                                  npol::Integer = 1,
-                                  kwargs...) where FT
+    μ::AbstractArray{FT, 1},
+    LD::AbstractLeafDistribution,
+    m::Int;
+    quadrature::CanopyQuadrature = CanopyQuadrature(),
+    nQuad = nothing,
+    npol::Integer = 1,
+    kwargs...) where {FT}
     q = _resolve_quadrature(quadrature, nQuad)
     return compute_Z_matrices(canopy, μ, m;
-                              quadrature = q, npol = npol, kwargs...)
+        quadrature = q, npol = npol, kwargs...)
 end
 
 """
@@ -528,54 +533,54 @@ Compute all moments `0:m_max` for a composite canopy-scattering model by
 delegating to the stacked [`compute_Z_matrices`](@ref) API.
 """
 function compute_Z_matrices_aniso_analytic(mod::CompositeCanopyScattering,
-                                           μ::AbstractVector{FT},
-                                           LD::AbstractLeafDistribution,
-                                           m_max::Int;
-                                           quadrature::CanopyQuadrature = CanopyQuadrature(),
-                                           nQuad = nothing,
-                                           npol::Integer = 1) where {FT<:Real}
+    μ::AbstractVector{FT},
+    LD::AbstractLeafDistribution,
+    m_max::Int;
+    quadrature::CanopyQuadrature = CanopyQuadrature(),
+    nQuad = nothing,
+    npol::Integer = 1) where {FT <: Real}
     q = _resolve_quadrature(quadrature, nQuad)
     return compute_Z_matrices(mod, μ, LD, 0:m_max; quadrature = q, npol = npol)
 end
 
 function compute_Z_matrices_aniso_analytic(mod::SpecularCanopyScattering,
-                                           μ::AbstractVector{FT},
-                                           LD::AbstractLeafDistribution,
-                                           m_max::Int;
-                                           quadrature::CanopyQuadrature = CanopyQuadrature(),
-                                           nQuad = nothing,
-                                           npol::Integer = 1) where {FT<:Real}
+    μ::AbstractVector{FT},
+    LD::AbstractLeafDistribution,
+    m_max::Int;
+    quadrature::CanopyQuadrature = CanopyQuadrature(),
+    nQuad = nothing,
+    npol::Integer = 1) where {FT <: Real}
     q = _resolve_quadrature(quadrature, nQuad)
     return compute_Z_matrices(mod, μ, LD, 0:m_max; quadrature = q, npol = npol)
 end
 
 function compute_Z_matrices_aniso_analytic(canopy::MixedCanopy,
-                                           μ::AbstractVector{FT},
-                                           LD::AbstractLeafDistribution,
-                                           m_max::Int;
-                                           quadrature::CanopyQuadrature = CanopyQuadrature(),
-                                           nQuad = nothing,
-                                           npol::Integer = 1,
-                                           kwargs...) where {FT<:Real}
+    μ::AbstractVector{FT},
+    LD::AbstractLeafDistribution,
+    m_max::Int;
+    quadrature::CanopyQuadrature = CanopyQuadrature(),
+    nQuad = nothing,
+    npol::Integer = 1,
+    kwargs...) where {FT <: Real}
     q = _resolve_quadrature(quadrature, nQuad)
     return compute_Z_matrices(canopy, μ, 0:m_max;
-                              quadrature = q, npol = npol, kwargs...)
+        quadrature = q, npol = npol, kwargs...)
 end
 
 function compute_Z_matrices_aniso_analytic(mod::LambertianWoodCanopyScattering,
-                                           μ::AbstractVector{FT},
-                                           LD::AbstractLeafDistribution,
-                                           m_max::Int;
-                                           quadrature::CanopyQuadrature = CanopyQuadrature(),
-                                           nQuad = nothing,
-                                           spectral_coordinate = nothing,
-                                           grid_unit::Symbol = :nm,
-                                           npol::Integer = 1) where {FT<:Real}
+    μ::AbstractVector{FT},
+    LD::AbstractLeafDistribution,
+    m_max::Int;
+    quadrature::CanopyQuadrature = CanopyQuadrature(),
+    nQuad = nothing,
+    spectral_coordinate = nothing,
+    grid_unit::Symbol = :nm,
+    npol::Integer = 1) where {FT <: Real}
     q = _resolve_quadrature(quadrature, nQuad)
     R = _wood_scattering_reflectance(mod;
-                                     spectral_coordinate = spectral_coordinate,
-                                     grid_unit = grid_unit)
+        spectral_coordinate = spectral_coordinate,
+        grid_unit = grid_unit)
     diffuse = BiLambertianCanopyScattering(R = R, T = zero(R))
     return compute_Z_matrices_aniso_analytic(diffuse, μ, LD, m_max;
-                                             quadrature = q, npol = npol)
+        quadrature = q, npol = npol)
 end

@@ -14,7 +14,8 @@ function check_emission_operator_batches(to_device, synchronize)
         per_bin = [
             (psii = FT(a), psi = FT(b), other = FT(c)) for (a, b, c) in (
                 (0.5, 0.4, 0.05), (0.6, 0.4, 0), (1, 0, 0), (0, 0, 0), (0.3, 0.3, 0.3),
-                (0.5, 0.4, 0.05), (0.5, 0.4, 0.05), (0.5, 0.4, 0.05), (0.7, 0.4, 0), (-0.1, 0.5, 0),
+                (0.5, 0.4, 0.05), (0.5, 0.4, 0.05), (0.5, 0.4, 0.05), (0.7, 0.4, 0),
+                (-0.1, 0.5, 0),
             )
         ]
         for fractions in (Ref(shared), per_bin)
@@ -44,8 +45,12 @@ function check_emission_operator_batches(to_device, synchronize)
             psi = TabulatedPhotonSpectrum(emission, FT[1, 2, 4, 6, 5, 3]),
         )
         probabilities = map(spectra) do spectrum
-            reduce(hcat, [ex < last(emission) ? emission_probabilities(spectrum, StrictStokes(), ex) :
-                          zeros(FT, length(emission)) for ex in excitation])
+            reduce(
+                hcat,
+                [
+                    ex < last(emission) ? emission_probabilities(spectrum, StrictStokes(), ex) :
+                    zeros(FT, length(emission)) for ex in excitation
+                ])
         end
         escape = (
             psii = [RegularPlateEscape(b, FT(0.6)) for b in FT[3, 2, 1, 0.5, 0.1, 0]],
@@ -55,7 +60,9 @@ function check_emission_operator_batches(to_device, synchronize)
             psii = [ExponentialBirthProfile(a, one(FT), FT(0.2)) for a in FT[4, 2, 1, 0]],
             psi = [ExponentialBirthProfile(a, FT(0.3), one(FT)) for a in FT[3, 1, 0.5, 0]],
         )
-        fates = map((e, b) -> leaf_emission_fates.(reshape(e, :, 1), reshape(b, 1, :)), escape, birth)
+        fates = map(
+            (e, b) -> leaf_emission_fates.(reshape(e, :, 1), reshape(b, 1, :)), escape, birth,
+        )
         host_ops = map(emission_operators, probabilities, fates)
         # Production is zero in the dark (last) excitation column: the contract.
         produced = (psii = FT[3, 2, 1, 0], psi = FT[0.5, 1, 0.25, 0])
@@ -88,7 +95,10 @@ function check_emission_operator_batches(to_device, synchronize)
                 for (m, e) in ((2, 4), (5, 1))
                     bump = zeros(FT, size(probabilities[name]))
                     bump[m, e] = FT(0.25)
-                    bad = (front = ops.front, back = ops.back .+ to_device(bump), reabsorbed = ops.reabsorbed)
+                    bad = (
+                        front = ops.front, back = ops.back .+ to_device(bump),
+                        reabsorbed = ops.reabsorbed,
+                    )
                     moved = Array(emission_closure_residual(bad, p))
                     base = Array(residual)
                     others = setdiff(1:length(base), e)
@@ -98,7 +108,8 @@ function check_emission_operator_batches(to_device, synchronize)
                 end
                 signals = map(faces) do k
                     signal = band_signal(to_device(response), getproperty(ops, k), q)
-                    expected = band_signal(response, getproperty(host_ops[name], k), produced[name])
+                    expected =
+                        band_signal(response, getproperty(host_ops[name], k), produced[name])
                     @test signal isa FT
                     @test signal ≈ expected rtol = 16eps(FT)
                     signal

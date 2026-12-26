@@ -7,7 +7,7 @@ The expensive geometry/LAD integration is wavelength independent and is done
 once here. [`foursail!`](@ref) then evaluates one wavelength per kernel work
 item from leaf reflectance, leaf transmittance, soil reflectance, and LAI.
 """
-struct FourSAILGeometry{FT<:Real}
+struct FourSAILGeometry{FT <: Real}
     μs::FT
     μo::FT
     dϕ::FT
@@ -32,7 +32,7 @@ Structure-of-arrays storage for many [`FourSAILGeometry`](@ref) values. This is
 the preferred input for phase-space/LUT solves because the kernel can evaluate
 all `(wavelength, angle)` pairs in one launch.
 """
-struct FourSAILGeometrySet{A<:AbstractVector}
+struct FourSAILGeometrySet{A <: AbstractVector}
     μs::A
     μo::A
     dϕ::A
@@ -75,8 +75,8 @@ struct FourSAILResult{A}
 end
 
 function FourSAILResult(rddt::Number, rsdt::Number, rdot::Number, rsot::Number,
-                        taus::Number, rsos::Number, rsost::Number,
-                        rsodt::Number)
+    taus::Number, rsos::Number, rsost::Number,
+    rsodt::Number)
     vals = promote(rddt, rsdt, rdot, rsot, taus, rsos, rsost, rsodt)
     return FourSAILResult{typeof(vals[1])}(vals...)
 end
@@ -93,15 +93,15 @@ _foursail_copy_like(x::AbstractArray) = copy(x)
 
 FourSAILResult(rddt, rsdt, rdot, rsot, taus) =
     FourSAILResult(rddt, rsdt, rdot, rsot, taus,
-                   _foursail_zero_like(rsot),
-                   _foursail_copy_like(rsot),
-                   _foursail_zero_like(rsot))
+        _foursail_zero_like(rsot),
+        _foursail_copy_like(rsot),
+        _foursail_zero_like(rsot))
 
 function FourSAILGeometry(LAD::AbstractLeafDistribution;
-                          sza_deg::Real,
-                          vza_deg::Real,
-                          raa_deg::Real,
-                          quadrature::CanopyQuadrature=CanopyQuadrature())
+    sza_deg::Real,
+    vza_deg::Real,
+    raa_deg::Real,
+    quadrature::CanopyQuadrature = CanopyQuadrature())
     FT = float(promote_type(typeof(sza_deg), typeof(vza_deg), typeof(raa_deg)))
     μs = cosd(FT(sza_deg))
     μo = cosd(FT(vza_deg))
@@ -115,8 +115,11 @@ function FourSAILGeometry(LAD::AbstractLeafDistribution;
     tan_o = sinto / μo
     dso = _planar_tan_distance(tan_s, tan_o, dϕ)
 
-    ks = zero(FT); ko = zero(FT); bf = zero(FT)
-    sob = zero(FT); sof = zero(FT)
+    ks = zero(FT)
+    ko = zero(FT)
+    bf = zero(FT)
+    sob = zero(FT)
+    sof = zero(FT)
 
     leaf_quad = _leaf_inclination_quadrature(LAD, quadrature.n_leaf, FT)
     θl = leaf_quad.θ
@@ -139,10 +142,10 @@ function FourSAILGeometry(LAD::AbstractLeafDistribution;
     ddf = FT(0.5) * (one(FT) - bf)
 
     return FourSAILGeometry{FT}(μs, μo, dϕ, dso, ks, ko, sob, sof,
-                                sdb, sdf, dob, dof, ddb, ddf)
+        sdb, sdf, dob, dof, ddb, ddf)
 end
 
-FourSAILGeometry(; LAD=spherical_leaves(), kwargs...) =
+FourSAILGeometry(; LAD = spherical_leaves(), kwargs...) =
     FourSAILGeometry(LAD; kwargs...)
 
 """
@@ -169,10 +172,10 @@ Base.length(geoms::FourSAILGeometrySet) = length(geoms.ks)
 
 @inline function Base.getindex(geoms::FourSAILGeometrySet, i::Integer)
     return FourSAILGeometry(geoms.μs[i], geoms.μo[i], geoms.dϕ[i],
-                            geoms.dso[i], geoms.ks[i], geoms.ko[i],
-                            geoms.sob[i], geoms.sof[i], geoms.sdb[i],
-                            geoms.sdf[i], geoms.dob[i], geoms.dof[i],
-                            geoms.ddb[i], geoms.ddf[i])
+        geoms.dso[i], geoms.ks[i], geoms.ko[i],
+        geoms.sob[i], geoms.sof[i], geoms.sdb[i],
+        geoms.sdf[i], geoms.dob[i], geoms.dof[i],
+        geoms.ddb[i], geoms.ddf[i])
 end
 
 function Base.:(==)(a::FourSAILGeometrySet, b::FourSAILGeometrySet)
@@ -185,7 +188,7 @@ end
 function Base.hash(a::FourSAILGeometrySet, h::UInt)
     h = hash(:FourSAILGeometrySet, h)
     for f in (a.μs, a.μo, a.dϕ, a.dso, a.ks, a.ko, a.sob, a.sof,
-              a.sdb, a.sdf, a.dob, a.dof, a.ddb, a.ddf)
+        a.sdb, a.sdf, a.dob, a.dof, a.ddb, a.ddf)
         h = hash(f, h)
     end
     return h
@@ -227,37 +230,39 @@ function FourSAILGeometrySet(geoms::AbstractVector{<:FourSAILGeometry})
     isempty(geoms) && throw(ArgumentError("FourSAILGeometrySet needs at least one geometry"))
     FT = promote_type(map(g -> typeof(g.ks), geoms)...)
     return FourSAILGeometrySet(FT[g.μs for g in geoms],
-                               FT[g.μo for g in geoms],
-                               FT[g.dϕ for g in geoms],
-                               FT[g.dso for g in geoms],
-                               FT[g.ks for g in geoms],
-                               FT[g.ko for g in geoms],
-                               FT[g.sob for g in geoms],
-                               FT[g.sof for g in geoms],
-                               FT[g.sdb for g in geoms],
-                               FT[g.sdf for g in geoms],
-                               FT[g.dob for g in geoms],
-                               FT[g.dof for g in geoms],
-                               FT[g.ddb for g in geoms],
-                               FT[g.ddf for g in geoms])
+        FT[g.μo for g in geoms],
+        FT[g.dϕ for g in geoms],
+        FT[g.dso for g in geoms],
+        FT[g.ks for g in geoms],
+        FT[g.ko for g in geoms],
+        FT[g.sob for g in geoms],
+        FT[g.sof for g in geoms],
+        FT[g.sdb for g in geoms],
+        FT[g.sdf for g in geoms],
+        FT[g.dob for g in geoms],
+        FT[g.dof for g in geoms],
+        FT[g.ddb for g in geoms],
+        FT[g.ddf for g in geoms])
 end
 
 function FourSAILGeometrySet(LAD::AbstractLeafDistribution;
-                             sza_deg,
-                             vza_deg,
-                             raa_deg,
-                             quadrature::CanopyQuadrature=CanopyQuadrature())
+    sza_deg,
+    vza_deg,
+    raa_deg,
+    quadrature::CanopyQuadrature = CanopyQuadrature())
     n = _foursail_geometry_count(sza_deg, vza_deg, raa_deg)
-    geoms = [FourSAILGeometry(LAD;
-                              sza_deg = _foursail_param_at(sza_deg, i, n),
-                              vza_deg = _foursail_param_at(vza_deg, i, n),
-                              raa_deg = _foursail_param_at(raa_deg, i, n),
-                              quadrature = quadrature)
-             for i in 1:n]
+    geoms = [
+        FourSAILGeometry(LAD;
+            sza_deg = _foursail_param_at(sza_deg, i, n),
+            vza_deg = _foursail_param_at(vza_deg, i, n),
+            raa_deg = _foursail_param_at(raa_deg, i, n),
+            quadrature = quadrature)
+        for i in 1:n
+    ]
     return FourSAILGeometrySet(geoms)
 end
 
-FourSAILGeometrySet(; LAD=spherical_leaves(), kwargs...) =
+FourSAILGeometrySet(; LAD = spherical_leaves(), kwargs...) =
     FourSAILGeometrySet(LAD; kwargs...)
 
 @inline _foursail_value(x) = x
@@ -271,7 +276,7 @@ FourSAILGeometrySet(; LAD=spherical_leaves(), kwargs...) =
     throw(ArgumentError("Unknown FourSAIL mode: $mode. Use :full or :single."))
 end
 
-@inline function _foursail_wrap_azimuth(ϕ::FT) where {FT<:Real}
+@inline function _foursail_wrap_azimuth(ϕ::FT) where {FT <: Real}
     BFT = _leaf_base_float(FT)
     twopi = FT(2π)
     aϕ = abs(ϕ)
@@ -280,11 +285,11 @@ end
     return prospect_primal(ψ) > BFT(π) ? twopi - ψ : ψ
 end
 
-function _foursail_volscatt(μs::FT, μo::FT, dϕ::FT, θl::FT) where {FT<:Real}
+function _foursail_volscatt(μs::FT, μo::FT, dϕ::FT, θl::FT) where {FT <: Real}
     return _foursail_volscatt(μs, _unit_sin_from_cos(μs), μo, _unit_sin_from_cos(μo), dϕ, θl)
 end
 
-function _foursail_volscatt(μs::FT, sints::FT, μo::FT, sinto::FT, dϕ::FT, θl::FT) where {FT<:Real}
+function _foursail_volscatt(μs::FT, sints::FT, μo::FT, sinto::FT, dϕ::FT, θl::FT) where {FT <: Real}
     costs = μs
     costo = μo
     cospsi = cos(dϕ)
@@ -390,9 +395,10 @@ function _foursail_hotspot(lai, hotspot, tss, ks, ko, dso)
         y2 = -(ko + ks) * lai * x2 + fhot * (one(alf) - exp(-alf * x2)) / alf
         f2 = exp(y2)
         dy = y2 - y1
-        sumint += _foursail_value(abs(dy)) <= _foursail_tol(dy) ?
-                  f1 * (x2 - x1) :
-                  (f2 - f1) * (x2 - x1) / dy
+        sumint +=
+            _foursail_value(abs(dy)) <= _foursail_tol(dy) ?
+            f1 * (x2 - x1) :
+            (f2 - f1) * (x2 - x1) / dy
         x1 = x2
         y1 = y2
         f1 = f2
@@ -405,11 +411,11 @@ end
     _foursail_eval(ρ, τ, rsoil, geom, lai, hotspot, Val(:full))
 
 function _foursail_eval(ρ, τ, rsoil, geom::FourSAILGeometry, lai, hotspot,
-                        ::Val{:single})
+    ::Val{:single})
     if _foursail_value(lai) <= _foursail_tol(lai)
         z = zero(ρ + τ + rsoil + lai)
         return FourSAILResult(rsoil, rsoil, rsoil, rsoil,
-                              one(ρ + τ + rsoil + lai), z, rsoil, z)
+            one(ρ + τ + rsoil + lai), z, rsoil, z)
     end
 
     w = geom.sob * ρ + geom.sof * τ
@@ -422,11 +428,11 @@ function _foursail_eval(ρ, τ, rsoil, geom::FourSAILGeometry, lai, hotspot,
 end
 
 function _foursail_eval(ρ, τ, rsoil, geom::FourSAILGeometry, lai, hotspot,
-                        ::Val{:full})
+    ::Val{:full})
     if _foursail_value(lai) <= _foursail_tol(lai)
         z = zero(ρ + τ + rsoil + lai)
         return FourSAILResult(rsoil, rsoil, rsoil, rsoil,
-                              one(ρ + τ + rsoil + lai), z, rsoil, z)
+            one(ρ + τ + rsoil + lai), z, rsoil, z)
     end
 
     sigb = geom.ddb * ρ + geom.ddf * τ
@@ -493,7 +499,7 @@ function _foursail_eval(ρ, τ, rsoil, geom::FourSAILGeometry, lai, hotspot,
     rsdt = rsd + (tsd + tss) * rsoil * tdd / dn
     rdot = rdo + tdd * rsoil * (tdo + too) / dn
     rsodt = rsod + ((tss + tsd) * tdo + (tsd + tss * rsoil * rdd) * too) *
-                    rsoil / dn
+                   rsoil / dn
     rsost = rsos + tsstoo * rsoil
     rsot = rsost + rsodt
     taus = tsd + tss
@@ -502,13 +508,13 @@ function _foursail_eval(ρ, τ, rsoil, geom::FourSAILGeometry, lai, hotspot,
 end
 
 @kernel function _foursail_kernel_vecsoil!(rddt, rsdt, rdot, rsot, taus,
-                                           rsos, rsost, rsodt,
-                                           leaf_ρ, leaf_τ, soil_ρ,
-                                           geom, lai, hotspot, mode)
+    rsos, rsost, rsodt,
+    leaf_ρ, leaf_τ, soil_ρ,
+    geom, lai, hotspot, mode)
     i = @index(Global)
     @inbounds begin
         result = _foursail_eval(leaf_ρ[i], leaf_τ[i], soil_ρ[i],
-                                geom, lai, hotspot, mode)
+            geom, lai, hotspot, mode)
         rddt[i] = result.rddt
         rsdt[i] = result.rsdt
         rdot[i] = result.rdot
@@ -521,13 +527,13 @@ end
 end
 
 @kernel function _foursail_kernel_scalarsoil!(rddt, rsdt, rdot, rsot, taus,
-                                              rsos, rsost, rsodt,
-                                              leaf_ρ, leaf_τ, soil_ρ,
-                                              geom, lai, hotspot, mode)
+    rsos, rsost, rsodt,
+    leaf_ρ, leaf_τ, soil_ρ,
+    geom, lai, hotspot, mode)
     i = @index(Global)
     @inbounds begin
         result = _foursail_eval(leaf_ρ[i], leaf_τ[i], soil_ρ,
-                                geom, lai, hotspot, mode)
+            geom, lai, hotspot, mode)
         rddt[i] = result.rddt
         rsdt[i] = result.rsdt
         rdot[i] = result.rdot
@@ -540,18 +546,18 @@ end
 end
 
 @kernel function _foursail_angle_kernel_scalarsoil!(rddt, rsdt, rdot, rsot, taus,
-                                                    rsos, rsost, rsodt,
-                                                    leaf_ρ, leaf_τ, soil_ρ,
-                                                    μs, μo, dϕ, dso, ks, ko,
-                                                    sob, sof, sdb, sdf, dob, dof,
-                                                    ddb, ddf, lai, hotspot, mode)
+    rsos, rsost, rsodt,
+    leaf_ρ, leaf_τ, soil_ρ,
+    μs, μo, dϕ, dso, ks, ko,
+    sob, sof, sdb, sdf, dob, dof,
+    ddb, ddf, lai, hotspot, mode)
     iλ, ia = @index(Global, NTuple)
     @inbounds begin
         geom = FourSAILGeometry(μs[ia], μo[ia], dϕ[ia], dso[ia], ks[ia], ko[ia],
-                                sob[ia], sof[ia], sdb[ia], sdf[ia], dob[ia],
-                                dof[ia], ddb[ia], ddf[ia])
+            sob[ia], sof[ia], sdb[ia], sdf[ia], dob[ia],
+            dof[ia], ddb[ia], ddf[ia])
         result = _foursail_eval(leaf_ρ[iλ], leaf_τ[iλ], soil_ρ,
-                                geom, lai, hotspot, mode)
+            geom, lai, hotspot, mode)
         rddt[iλ, ia] = result.rddt
         rsdt[iλ, ia] = result.rsdt
         rdot[iλ, ia] = result.rdot
@@ -564,18 +570,18 @@ end
 end
 
 @kernel function _foursail_angle_kernel_vecsoil!(rddt, rsdt, rdot, rsot, taus,
-                                                 rsos, rsost, rsodt,
-                                                 leaf_ρ, leaf_τ, soil_ρ,
-                                                 μs, μo, dϕ, dso, ks, ko,
-                                                 sob, sof, sdb, sdf, dob, dof,
-                                                 ddb, ddf, lai, hotspot, mode)
+    rsos, rsost, rsodt,
+    leaf_ρ, leaf_τ, soil_ρ,
+    μs, μo, dϕ, dso, ks, ko,
+    sob, sof, sdb, sdf, dob, dof,
+    ddb, ddf, lai, hotspot, mode)
     iλ, ia = @index(Global, NTuple)
     @inbounds begin
         geom = FourSAILGeometry(μs[ia], μo[ia], dϕ[ia], dso[ia], ks[ia], ko[ia],
-                                sob[ia], sof[ia], sdb[ia], sdf[ia], dob[ia],
-                                dof[ia], ddb[ia], ddf[ia])
+            sob[ia], sof[ia], sdb[ia], sdf[ia], dob[ia],
+            dof[ia], ddb[ia], ddf[ia])
         result = _foursail_eval(leaf_ρ[iλ], leaf_τ[iλ], soil_ρ[iλ],
-                                geom, lai, hotspot, mode)
+            geom, lai, hotspot, mode)
         rddt[iλ, ia] = result.rddt
         rsdt[iλ, ia] = result.rsdt
         rdot[iλ, ia] = result.rdot
@@ -588,18 +594,18 @@ end
 end
 
 @kernel function _foursail_angle_kernel_matsoil!(rddt, rsdt, rdot, rsot, taus,
-                                                 rsos, rsost, rsodt,
-                                                 leaf_ρ, leaf_τ, soil_ρ,
-                                                 μs, μo, dϕ, dso, ks, ko,
-                                                 sob, sof, sdb, sdf, dob, dof,
-                                                 ddb, ddf, lai, hotspot, mode)
+    rsos, rsost, rsodt,
+    leaf_ρ, leaf_τ, soil_ρ,
+    μs, μo, dϕ, dso, ks, ko,
+    sob, sof, sdb, sdf, dob, dof,
+    ddb, ddf, lai, hotspot, mode)
     iλ, ia = @index(Global, NTuple)
     @inbounds begin
         geom = FourSAILGeometry(μs[ia], μo[ia], dϕ[ia], dso[ia], ks[ia], ko[ia],
-                                sob[ia], sof[ia], sdb[ia], sdf[ia], dob[ia],
-                                dof[ia], ddb[ia], ddf[ia])
+            sob[ia], sof[ia], sdb[ia], sdf[ia], dob[ia],
+            dof[ia], ddb[ia], ddf[ia])
         result = _foursail_eval(leaf_ρ[iλ], leaf_τ[iλ], soil_ρ[iλ, ia],
-                                geom, lai, hotspot, mode)
+            geom, lai, hotspot, mode)
         rddt[iλ, ia] = result.rddt
         rsdt[iλ, ia] = result.rsdt
         rdot[iλ, ia] = result.rdot
@@ -642,7 +648,7 @@ _array_for_leaf(x::Number, ::AbstractArray) = x
 _array_for_leaf(x::AbstractArray, ::AbstractArray) = x
 
 function _allocate_foursail_result(leaf_ρ::AbstractVector, leaf_τ::AbstractVector,
-                                   soil_ρ, geom::FourSAILGeometry, lai, hotspot)
+    soil_ρ, geom::FourSAILGeometry, lai, hotspot)
     Base.require_one_based_indexing(leaf_ρ, leaf_τ)
     _soil_require_one_based(soil_ρ)
     n = length(leaf_ρ)
@@ -651,19 +657,19 @@ function _allocate_foursail_result(leaf_ρ::AbstractVector, leaf_τ::AbstractVec
     soil_ρ isa AbstractVector && length(soil_ρ) != n &&
         throw(DimensionMismatch("soil_reflectance must be scalar or match leaf spectra length"))
     OT = promote_type(eltype(leaf_ρ), eltype(leaf_τ), _soil_eltype(soil_ρ),
-                      typeof(lai), typeof(hotspot), typeof(geom.ks))
+        typeof(lai), typeof(hotspot), typeof(geom.ks))
     return FourSAILResult(similar(leaf_ρ, OT, n),
-                          similar(leaf_ρ, OT, n),
-                          similar(leaf_ρ, OT, n),
-                          similar(leaf_ρ, OT, n),
-                          similar(leaf_ρ, OT, n),
-                          similar(leaf_ρ, OT, n),
-                          similar(leaf_ρ, OT, n),
-                          similar(leaf_ρ, OT, n))
+        similar(leaf_ρ, OT, n),
+        similar(leaf_ρ, OT, n),
+        similar(leaf_ρ, OT, n),
+        similar(leaf_ρ, OT, n),
+        similar(leaf_ρ, OT, n),
+        similar(leaf_ρ, OT, n),
+        similar(leaf_ρ, OT, n))
 end
 
 function _allocate_foursail_result(leaf_ρ::AbstractVector, leaf_τ::AbstractVector,
-                                   soil_ρ, geoms::FourSAILGeometrySet, lai, hotspot)
+    soil_ρ, geoms::FourSAILGeometrySet, lai, hotspot)
     Base.require_one_based_indexing(leaf_ρ, leaf_τ)
     _soil_require_one_based(soil_ρ)
     _require_one_based_geomset(geoms)
@@ -673,24 +679,24 @@ function _allocate_foursail_result(leaf_ρ::AbstractVector, leaf_τ::AbstractVec
         throw(DimensionMismatch("leaf_reflectance and leaf_transmittance must have the same length"))
     _check_foursail_soil_dims(soil_ρ, nλ, nangle)
     OT = promote_type(eltype(leaf_ρ), eltype(leaf_τ), _soil_eltype(soil_ρ),
-                      typeof(lai), typeof(hotspot), eltype(geoms.ks))
+        typeof(lai), typeof(hotspot), eltype(geoms.ks))
     return FourSAILResult(similar(leaf_ρ, OT, nλ, nangle),
-                          similar(leaf_ρ, OT, nλ, nangle),
-                          similar(leaf_ρ, OT, nλ, nangle),
-                          similar(leaf_ρ, OT, nλ, nangle),
-                          similar(leaf_ρ, OT, nλ, nangle),
-                          similar(leaf_ρ, OT, nλ, nangle),
-                          similar(leaf_ρ, OT, nλ, nangle),
-                          similar(leaf_ρ, OT, nλ, nangle))
+        similar(leaf_ρ, OT, nλ, nangle),
+        similar(leaf_ρ, OT, nλ, nangle),
+        similar(leaf_ρ, OT, nλ, nangle),
+        similar(leaf_ρ, OT, nλ, nangle),
+        similar(leaf_ρ, OT, nλ, nangle),
+        similar(leaf_ρ, OT, nλ, nangle),
+        similar(leaf_ρ, OT, nλ, nangle))
 end
 
 function _foursail!(rddt::AbstractVector, rsdt::AbstractVector,
-                    rdot::AbstractVector, rsot::AbstractVector,
-                    taus::AbstractVector, rsos::AbstractVector,
-                    rsost::AbstractVector, rsodt::AbstractVector,
-                    leaf_ρ::AbstractVector, leaf_τ::AbstractVector,
-                    soil_ρ, geom::FourSAILGeometry, lai::Real;
-                    hotspot::Real=0, mode::Symbol=:full)
+    rdot::AbstractVector, rsot::AbstractVector,
+    taus::AbstractVector, rsos::AbstractVector,
+    rsost::AbstractVector, rsodt::AbstractVector,
+    leaf_ρ::AbstractVector, leaf_τ::AbstractVector,
+    soil_ρ, geom::FourSAILGeometry, lai::Real;
+    hotspot::Real = 0, mode::Symbol = :full)
     Base.require_one_based_indexing(
         rddt, rsdt, rdot, rsot, taus, rsos, rsost, rsodt, leaf_ρ, leaf_τ,
     )
@@ -710,25 +716,25 @@ function _foursail!(rddt::AbstractVector, rsdt::AbstractVector,
             throw(DimensionMismatch("soil_reflectance vector must match leaf spectra length"))
         kernel! = _foursail_kernel_vecsoil!(backend)
         kernel!(rddt, rsdt, rdot, rsot, taus, rsos, rsost, rsodt,
-                leaf_ρ, leaf_τ_dev, soil_dev,
-                geom, lai, hotspot, mode_val; ndrange=n)
+            leaf_ρ, leaf_τ_dev, soil_dev,
+            geom, lai, hotspot, mode_val; ndrange = n)
     else
         kernel! = _foursail_kernel_scalarsoil!(backend)
         kernel!(rddt, rsdt, rdot, rsot, taus, rsos, rsost, rsodt,
-                leaf_ρ, leaf_τ_dev, soil_dev,
-                geom, lai, hotspot, mode_val; ndrange=n)
+            leaf_ρ, leaf_τ_dev, soil_dev,
+            geom, lai, hotspot, mode_val; ndrange = n)
     end
     KernelAbstractions.synchronize(backend)
     return FourSAILResult(rddt, rsdt, rdot, rsot, taus, rsos, rsost, rsodt)
 end
 
 function _foursail!(rddt::AbstractMatrix, rsdt::AbstractMatrix,
-                    rdot::AbstractMatrix, rsot::AbstractMatrix,
-                    taus::AbstractMatrix, rsos::AbstractMatrix,
-                    rsost::AbstractMatrix, rsodt::AbstractMatrix,
-                    leaf_ρ::AbstractVector, leaf_τ::AbstractVector,
-                    soil_ρ, geoms::FourSAILGeometrySet, lai::Real;
-                    hotspot::Real=0, mode::Symbol=:full)
+    rdot::AbstractMatrix, rsot::AbstractMatrix,
+    taus::AbstractMatrix, rsos::AbstractMatrix,
+    rsost::AbstractMatrix, rsodt::AbstractMatrix,
+    leaf_ρ::AbstractVector, leaf_τ::AbstractVector,
+    soil_ρ, geoms::FourSAILGeometrySet, lai::Real;
+    hotspot::Real = 0, mode::Symbol = :full)
     Base.require_one_based_indexing(
         rddt, rsdt, rdot, rsot, taus, rsos, rsost, rsodt, leaf_ρ, leaf_τ,
     )
@@ -739,7 +745,7 @@ function _foursail!(rddt::AbstractMatrix, rsdt::AbstractMatrix,
     length(leaf_τ) == nλ ||
         throw(DimensionMismatch("leaf_reflectance and leaf_transmittance must have the same length"))
     all(size(out) == (nλ, nangle) for out in (rddt, rsdt, rdot, rsot, taus,
-                                              rsos, rsost, rsodt)) ||
+        rsos, rsost, rsodt)) ||
         throw(DimensionMismatch("all output arrays must have size ($nλ, $nangle)"))
     _check_foursail_soil_dims(soil_ρ, nλ, nangle)
 
@@ -751,30 +757,30 @@ function _foursail!(rddt::AbstractMatrix, rsdt::AbstractMatrix,
     if soil_dev isa AbstractMatrix
         kernel! = _foursail_angle_kernel_matsoil!(backend)
         kernel!(rddt, rsdt, rdot, rsot, taus, rsos, rsost, rsodt,
-                leaf_ρ, leaf_τ_dev, soil_dev,
-                geoms_dev.μs, geoms_dev.μo, geoms_dev.dϕ, geoms_dev.dso,
-                geoms_dev.ks, geoms_dev.ko, geoms_dev.sob, geoms_dev.sof,
-                geoms_dev.sdb, geoms_dev.sdf, geoms_dev.dob, geoms_dev.dof,
-                geoms_dev.ddb, geoms_dev.ddf, lai, hotspot, mode_val;
-                ndrange=(nλ, nangle))
+            leaf_ρ, leaf_τ_dev, soil_dev,
+            geoms_dev.μs, geoms_dev.μo, geoms_dev.dϕ, geoms_dev.dso,
+            geoms_dev.ks, geoms_dev.ko, geoms_dev.sob, geoms_dev.sof,
+            geoms_dev.sdb, geoms_dev.sdf, geoms_dev.dob, geoms_dev.dof,
+            geoms_dev.ddb, geoms_dev.ddf, lai, hotspot, mode_val;
+            ndrange = (nλ, nangle))
     elseif soil_dev isa AbstractVector
         kernel! = _foursail_angle_kernel_vecsoil!(backend)
         kernel!(rddt, rsdt, rdot, rsot, taus, rsos, rsost, rsodt,
-                leaf_ρ, leaf_τ_dev, soil_dev,
-                geoms_dev.μs, geoms_dev.μo, geoms_dev.dϕ, geoms_dev.dso,
-                geoms_dev.ks, geoms_dev.ko, geoms_dev.sob, geoms_dev.sof,
-                geoms_dev.sdb, geoms_dev.sdf, geoms_dev.dob, geoms_dev.dof,
-                geoms_dev.ddb, geoms_dev.ddf, lai, hotspot, mode_val;
-                ndrange=(nλ, nangle))
+            leaf_ρ, leaf_τ_dev, soil_dev,
+            geoms_dev.μs, geoms_dev.μo, geoms_dev.dϕ, geoms_dev.dso,
+            geoms_dev.ks, geoms_dev.ko, geoms_dev.sob, geoms_dev.sof,
+            geoms_dev.sdb, geoms_dev.sdf, geoms_dev.dob, geoms_dev.dof,
+            geoms_dev.ddb, geoms_dev.ddf, lai, hotspot, mode_val;
+            ndrange = (nλ, nangle))
     else
         kernel! = _foursail_angle_kernel_scalarsoil!(backend)
         kernel!(rddt, rsdt, rdot, rsot, taus, rsos, rsost, rsodt,
-                leaf_ρ, leaf_τ_dev, soil_dev,
-                geoms_dev.μs, geoms_dev.μo, geoms_dev.dϕ, geoms_dev.dso,
-                geoms_dev.ks, geoms_dev.ko, geoms_dev.sob, geoms_dev.sof,
-                geoms_dev.sdb, geoms_dev.sdf, geoms_dev.dob, geoms_dev.dof,
-                geoms_dev.ddb, geoms_dev.ddf, lai, hotspot, mode_val;
-                ndrange=(nλ, nangle))
+            leaf_ρ, leaf_τ_dev, soil_dev,
+            geoms_dev.μs, geoms_dev.μo, geoms_dev.dϕ, geoms_dev.dso,
+            geoms_dev.ks, geoms_dev.ko, geoms_dev.sob, geoms_dev.sof,
+            geoms_dev.sdb, geoms_dev.sdf, geoms_dev.dob, geoms_dev.dof,
+            geoms_dev.ddb, geoms_dev.ddf, lai, hotspot, mode_val;
+            ndrange = (nλ, nangle))
     end
     KernelAbstractions.synchronize(backend)
     return FourSAILResult(rddt, rsdt, rdot, rsot, taus, rsos, rsost, rsodt)
@@ -807,51 +813,51 @@ reflectance modeling: the SAIL model.* Remote Sens. Env. 16, 125–141; extended
 in Verhoef et al. (2007), 4SAIL.
 """
 function foursail!(rddt::AbstractVector, rsdt::AbstractVector,
-                   rdot::AbstractVector, rsot::AbstractVector,
-                   taus::AbstractVector,
-                   leaf_ρ::AbstractVector, leaf_τ::AbstractVector,
-                   soil_ρ, geom::FourSAILGeometry, lai::Real;
-                   hotspot::Real=0, mode::Symbol=:full)
+    rdot::AbstractVector, rsot::AbstractVector,
+    taus::AbstractVector,
+    leaf_ρ::AbstractVector, leaf_τ::AbstractVector,
+    soil_ρ, geom::FourSAILGeometry, lai::Real;
+    hotspot::Real = 0, mode::Symbol = :full)
     rsos = similar(rsot)
     rsost = similar(rsot)
     rsodt = similar(rsot)
     return _foursail!(rddt, rsdt, rdot, rsot, taus, rsos, rsost, rsodt,
-                      leaf_ρ, leaf_τ, soil_ρ, geom, lai;
-                      hotspot=hotspot, mode=mode)
+        leaf_ρ, leaf_τ, soil_ρ, geom, lai;
+        hotspot = hotspot, mode = mode)
 end
 
 function foursail!(rddt::AbstractMatrix, rsdt::AbstractMatrix,
-                   rdot::AbstractMatrix, rsot::AbstractMatrix,
-                   taus::AbstractMatrix,
-                   leaf_ρ::AbstractVector, leaf_τ::AbstractVector,
-                   soil_ρ, geoms::FourSAILGeometrySet, lai::Real;
-                   hotspot::Real=0, mode::Symbol=:full)
+    rdot::AbstractMatrix, rsot::AbstractMatrix,
+    taus::AbstractMatrix,
+    leaf_ρ::AbstractVector, leaf_τ::AbstractVector,
+    soil_ρ, geoms::FourSAILGeometrySet, lai::Real;
+    hotspot::Real = 0, mode::Symbol = :full)
     rsos = similar(rsot)
     rsost = similar(rsot)
     rsodt = similar(rsot)
     return _foursail!(rddt, rsdt, rdot, rsot, taus, rsos, rsost, rsodt,
-                      leaf_ρ, leaf_τ, soil_ρ, geoms, lai;
-                      hotspot=hotspot, mode=mode)
+        leaf_ρ, leaf_τ, soil_ρ, geoms, lai;
+        hotspot = hotspot, mode = mode)
 end
 
 function foursail!(result::FourSAILResult,
-                   leaf_ρ::AbstractVector, leaf_τ::AbstractVector,
-                   soil_ρ, geom::FourSAILGeometry, lai::Real;
-                   hotspot::Real=0, mode::Symbol=:full)
+    leaf_ρ::AbstractVector, leaf_τ::AbstractVector,
+    soil_ρ, geom::FourSAILGeometry, lai::Real;
+    hotspot::Real = 0, mode::Symbol = :full)
     return _foursail!(result.rddt, result.rsdt, result.rdot, result.rsot, result.taus,
-                      result.rsos, result.rsost, result.rsodt,
-                      leaf_ρ, leaf_τ, soil_ρ, geom, lai;
-                      hotspot=hotspot, mode=mode)
+        result.rsos, result.rsost, result.rsodt,
+        leaf_ρ, leaf_τ, soil_ρ, geom, lai;
+        hotspot = hotspot, mode = mode)
 end
 
 function foursail!(result::FourSAILResult,
-                   leaf_ρ::AbstractVector, leaf_τ::AbstractVector,
-                   soil_ρ, geoms::FourSAILGeometrySet, lai::Real;
-                   hotspot::Real=0, mode::Symbol=:full)
+    leaf_ρ::AbstractVector, leaf_τ::AbstractVector,
+    soil_ρ, geoms::FourSAILGeometrySet, lai::Real;
+    hotspot::Real = 0, mode::Symbol = :full)
     return _foursail!(result.rddt, result.rsdt, result.rdot, result.rsot, result.taus,
-                      result.rsos, result.rsost, result.rsodt,
-                      leaf_ρ, leaf_τ, soil_ρ, geoms, lai;
-                      hotspot=hotspot, mode=mode)
+        result.rsos, result.rsost, result.rsodt,
+        leaf_ρ, leaf_τ, soil_ρ, geoms, lai;
+        hotspot = hotspot, mode = mode)
 end
 
 """
@@ -869,24 +875,24 @@ height; zero switches the hotspot off. [`KuuskHotSpot`](@ref) measures its size
 differently and gives the conversion.
 """
 function foursail(leaf_ρ::AbstractVector, leaf_τ::AbstractVector,
-                  soil_ρ, geom::FourSAILGeometry, lai::Real;
-                  hotspot::Real=0, mode::Symbol=:full)
+    soil_ρ, geom::FourSAILGeometry, lai::Real;
+    hotspot::Real = 0, mode::Symbol = :full)
     result = _allocate_foursail_result(leaf_ρ, leaf_τ, soil_ρ, geom, lai, hotspot)
     return foursail!(result, leaf_ρ, leaf_τ, soil_ρ, geom, lai;
-                     hotspot=hotspot, mode=mode)
+        hotspot = hotspot, mode = mode)
 end
 
 function foursail(leaf_ρ::AbstractVector, leaf_τ::AbstractVector,
-                  soil_ρ, geoms::FourSAILGeometrySet, lai::Real;
-                  hotspot::Real=0, mode::Symbol=:full)
+    soil_ρ, geoms::FourSAILGeometrySet, lai::Real;
+    hotspot::Real = 0, mode::Symbol = :full)
     result = _allocate_foursail_result(leaf_ρ, leaf_τ, soil_ρ, geoms, lai, hotspot)
     return foursail!(result, leaf_ρ, leaf_τ, soil_ρ, geoms, lai;
-                     hotspot=hotspot, mode=mode)
+        hotspot = hotspot, mode = mode)
 end
 
 function foursail(leaf_ρ::Real, leaf_τ::Real, soil_ρ::Real,
-                  geom::FourSAILGeometry, lai::Real; hotspot::Real=0,
-                  mode::Symbol=:full)
+    geom::FourSAILGeometry, lai::Real; hotspot::Real = 0,
+    mode::Symbol = :full)
     return _foursail_eval(leaf_ρ, leaf_τ, soil_ρ, geom, lai, hotspot,
-                          _foursail_mode(mode))
+        _foursail_mode(mode))
 end

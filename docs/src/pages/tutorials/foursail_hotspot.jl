@@ -30,15 +30,15 @@ include(joinpath(@__DIR__, "..", "..", "..", "d3_plots.jl")) # hide
 # and view directions, so RAA = 0° puts the observer in the same
 # half-plane as the sun.)
 const sza_deg = 30.0
-const lai     = 4.0
+const lai = 4.0
 const hotspot_h = 0.05
 const lambda_nm = [685.0, 800.0]
 
 signed_vza = collect(-80.0:2.0:80.0)
-vza_abs    = abs.(signed_vza)
-raa_deg    = ifelse.(signed_vza .< 0, 0.0, 180.0)
+vza_abs = abs.(signed_vza)
+raa_deg = ifelse.(signed_vza .< 0, 0.0, 180.0)
 
-LD    = CanopyOptics.planophile_leaves2(Float64)
+LD = CanopyOptics.planophile_leaves2(Float64)
 geoms = FourSAILGeometrySet(LD;
     sza_deg = sza_deg,
     vza_deg = vza_abs,
@@ -59,15 +59,15 @@ leaf = CanopyOptics.LeafProspectProProperties{Float64}(
 
 opti = CanopyOptics.LeafOpticalProperties(400.0:1.0:2500.0)
 T_grid, R_grid = CanopyOptics.prospect(leaf, opti)
-λ_grid   = [Float64(v.val) for v in opti.λ]
+λ_grid = [Float64(v.val) for v in opti.λ]
 grid_idx = [argmin(abs.(λ_grid .- λ)) for λ in lambda_nm]
-R_leaf   = R_grid[grid_idx]
-T_leaf   = T_grid[grid_idx]
+R_leaf = R_grid[grid_idx]
+T_leaf = T_grid[grid_idx]
 
 println("PROSPECT leaf optics at the two probe wavelengths:")
 for (λ, ρ, τ) in zip(lambda_nm, R_leaf, T_leaf)
     println("  λ = ", λ, " nm   ρ = ", round(ρ, digits = 4),
-            "   τ = ", round(τ, digits = 4))
+        "   τ = ", round(τ, digits = 4))
 end
 
 # ## Two 4SAIL solves — hotspot off, hotspot on
@@ -78,28 +78,28 @@ end
 soil_albedo = 0.0
 
 sail_nohot = foursail(R_leaf, T_leaf, soil_albedo, geoms, lai;
-                      hotspot = 0.0, mode = :full)
-sail_hot   = foursail(R_leaf, T_leaf, soil_albedo, geoms, lai;
-                      hotspot = hotspot_h, mode = :full)
+    hotspot = 0.0, mode = :full)
+sail_hot = foursail(R_leaf, T_leaf, soil_albedo, geoms, lai;
+    hotspot = hotspot_h, mode = :full)
 
 size(sail_hot.rsot)
 
 # Quick numeric readout at three reference angles: the hotspot
 # (`signed_vza = -sza`), nadir, and the symmetric forward-scatter angle.
 hotspot_idx = findfirst(==(-sza_deg), signed_vza)
-nadir_idx   = findfirst(==(0.0), signed_vza)
+nadir_idx = findfirst(==(0.0), signed_vza)
 forward_idx = findfirst(==(sza_deg), signed_vza)
 
 for (iλ, λ) in pairs(lambda_nm)
     println("λ = ", λ, " nm")
     for (label, idx) in (("hotspot (-sza)", hotspot_idx),
-                         ("nadir",          nadir_idx),
-                         ("forward (+sza)", forward_idx))
+        ("nadir", nadir_idx),
+        ("forward (+sza)", forward_idx))
         idx === nothing && continue
         println("  ", rpad(label, 16),
-                "  rsot(h=0) = ",      round(sail_nohot.rsot[iλ, idx], digits = 4),
-                "  rsot(h=$(hotspot_h)) = ", round(sail_hot.rsot[iλ, idx], digits = 4),
-                "  rsost = ",          round(sail_hot.rsost[iλ, idx], digits = 4))
+            "  rsot(h=0) = ", round(sail_nohot.rsot[iλ, idx], digits = 4),
+            "  rsot(h=$(hotspot_h)) = ", round(sail_hot.rsot[iλ, idx], digits = 4),
+            "  rsost = ", round(sail_hot.rsost[iλ, idx], digits = 4))
     end
 end
 
@@ -120,12 +120,21 @@ for (iλ, λ) in pairs(lambda_nm)
             ylabel = "BRF",
             vlines = [
                 (; x = -sza_deg, color = "#555555", dash = "dashdot", width = 1.2),
-                (; x = 0.0,      color = "#999999", dash = "dot",     width = 1.0),
+                (; x = 0.0, color = "#999999", dash = "dot", width = 1.0),
             ],
             series = [
-                d3_line(signed_vza, sail_nohot.rsot[iλ, :]; label = "rsot, h = 0", color = "#1874cd", dash = "dash", width = 2.1),
-                d3_line(signed_vza, sail_hot.rsot[iλ, :];   label = "rsot, h = $(hotspot_h)", color = "#2e8b57", width = 2.5),
-                d3_line(signed_vza, sail_hot.rsost[iλ, :];  label = "rsost (direct), h = $(hotspot_h)", color = "#cd6600", dash = "dot", width = 2.0),
+                d3_line(
+                    signed_vza, sail_nohot.rsot[iλ, :]; label = "rsot, h = 0", color = "#1874cd",
+                    dash = "dash", width = 2.1,
+                ),
+                d3_line(
+                    signed_vza, sail_hot.rsot[iλ, :]; label = "rsot, h = $(hotspot_h)",
+                    color = "#2e8b57", width = 2.5,
+                ),
+                d3_line(
+                    signed_vza, sail_hot.rsost[iλ, :]; label = "rsost (direct), h = $(hotspot_h)",
+                    color = "#cd6600", dash = "dot", width = 2.0,
+                ),
             ],
         ),
     )
@@ -139,7 +148,7 @@ for (iλ, λ) in pairs(lambda_nm)
             vlines = [(; x = -sza_deg, color = "#555555", dash = "dashdot", width = 1.2)],
             series = [
                 d3_line(signed_vza, sail_hot.rsot[iλ, :] .- sail_nohot.rsot[iλ, :];
-                        label = "rsot(h) − rsot(0)", color = "#551a8b", width = 2.4),
+                label = "rsot(h) − rsot(0)", color = "#551a8b", width = 2.4),
             ],
         ),
     )

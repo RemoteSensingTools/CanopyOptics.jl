@@ -30,11 +30,11 @@ discretization of the source, not tissue layers with their own optical propertie
 The method for [`RegularPlateEscape`](@ref) is closed form; there is no method for
 the two-zone [`DorsiventralPlateEscape`](@ref).
 """
-struct PiecewiseUniformBirthProfile{N,FT<:AbstractFloat} <: AbstractLeafBirthProfile
-    layer_fractions::NTuple{N,FT}
-    function PiecewiseUniformBirthProfile{N,FT}(
-        weights::NTuple{N,FT},
-    ) where {N,FT<:AbstractFloat}
+struct PiecewiseUniformBirthProfile{N, FT <: AbstractFloat} <: AbstractLeafBirthProfile
+    layer_fractions::NTuple{N, FT}
+    function PiecewiseUniformBirthProfile{N, FT}(
+        weights::NTuple{N, FT},
+    ) where {N, FT <: AbstractFloat}
         N >= 1 || throw(ArgumentError("a piecewise birth profile needs at least one layer"))
         all(w -> isfinite(w) && w >= zero(FT), weights) ||
             throw(ArgumentError("layer weights must be finite and nonnegative"))
@@ -43,15 +43,15 @@ struct PiecewiseUniformBirthProfile{N,FT<:AbstractFloat} <: AbstractLeafBirthPro
         # Compensated sum: the stored fractions sum to one within about two
         # roundings for any N (a sequential sum would drift by about N roundings).
         total = compensated_sum(k -> weights[k] / scale, Val(N))
-        new{N,FT}(ntuple(k -> (weights[k] / scale) / total, Val(N)))
+        new{N, FT}(ntuple(k -> (weights[k] / scale) / total, Val(N)))
     end
 end
 # A nonempty tuple binds FT; the empty tuple is rejected by its own method.
-PiecewiseUniformBirthProfile(weights::Tuple{FT,Vararg{FT,M}}) where {FT<:AbstractFloat,M} =
-    PiecewiseUniformBirthProfile{M + 1,FT}(weights)
+PiecewiseUniformBirthProfile(weights::Tuple{FT, Vararg{FT, M}}) where {FT <: AbstractFloat, M} =
+    PiecewiseUniformBirthProfile{M + 1, FT}(weights)
 PiecewiseUniformBirthProfile(::Tuple{}) =
     throw(ArgumentError("a piecewise birth profile needs at least one layer"))
-function PiecewiseUniformBirthProfile(weights::AbstractVector{FT}) where {FT<:AbstractFloat}
+function PiecewiseUniformBirthProfile(weights::AbstractVector{FT}) where {FT <: AbstractFloat}
     isempty(weights) &&
         throw(ArgumentError("a piecewise birth profile needs at least one layer"))
     return PiecewiseUniformBirthProfile(Tuple(weights))
@@ -69,7 +69,7 @@ end
 
 @inline function compensated_sum(term, ::Val{N}) where {N}
     total, compensation = compensated_add(zero(term(1)), zero(term(1)), term(1))
-    for k = 2:N
+    for k in 2:N
         total, compensation = compensated_add(total, compensation, term(k))
     end
     return total + compensation
@@ -83,7 +83,7 @@ end
     if x < one(FT)
         term = x / FT(2)
         total = term
-        for n = 2:40
+        for n in 2:40
             term *= -x / FT(n + 1)
             total += term
             abs(term) <= eps(FT) / 2 * total && break
@@ -121,8 +121,8 @@ exponential per layer.
 """
 @inline function leaf_emission_fates(
     escape::RegularPlateEscape{FT},
-    birth::PiecewiseUniformBirthProfile{N,FT},
-) where {N,FT}
+    birth::PiecewiseUniformBirthProfile{N, FT},
+) where {N, FT}
     b = escape.emission_depth
     half = inv(FT(2))
     iszero(b) && return (front = half, back = half, reabsorbed = zero(FT))
@@ -140,7 +140,7 @@ exponential per layer.
     half_survival_depth = log(FT(2))
     # Index j is a layer boundary at depth j/N from one face: the near edge of layer
     # j+1 seen from the front and of layer N-j seen from the back.
-    for j = 0:N-1
+    for j in 0:(N - 1)
         c = x * FT(j)
         if c <= half_survival_depth
             lost = -expm1(-c)
@@ -149,7 +149,7 @@ exponential per layer.
             transmitted = exp(-c)
             lost = one(FT) - transmitted
         end
-        front_weight, back_weight = w[j+1], w[N-j]
+        front_weight, back_weight = w[j + 1], w[N - j]
         toward_front, toward_front_c =
             compensated_add(toward_front, toward_front_c, front_weight * transmitted)
         toward_back, toward_back_c =
@@ -168,8 +168,9 @@ exponential per layer.
     # profile (half of b z + b (1 - z)). This also avoids x = b/N rounding on the
     # subnormal grid for b < N floatmin, where the layer form loses about N/4
     # subnormal units.
-    first_loss = b <= eps(FT) ? half * b :
-                 half * (boundary_loss + deficit * (toward_front + toward_back))
+    first_loss =
+        b <= eps(FT) ? half * b :
+        half * (boundary_loss + deficit * (toward_front + toward_back))
     return regular_plate_reflections(escape, first_front, first_back, survival, first_loss)
 end
 
@@ -205,7 +206,7 @@ to [`PiecewiseUniformBirthProfile`](@ref). No allocation or yield is supplied he
 @inline function birth_layer_fractions(
     birth::ExponentialBirthProfile{FT},
     ::Val{N},
-) where {FT,N}
+) where {FT, N}
     N isa Int && N >= 1 ||
         throw(ArgumentError("number of layers must be a positive integer"))
     a, f, g = birth.excitation_depth, birth.forward_fraction, birth.backward_fraction
@@ -221,12 +222,12 @@ end
     birth::ExponentialBirthProfile{FT},
     layers::Val,
     ::Type{FT},
-) where {FT<:AbstractFloat} = birth_layer_fractions(birth, layers)
+) where {FT <: AbstractFloat} = birth_layer_fractions(birth, layers)
 @inline function birth_layer_fractions(
     ::UniformBirthProfile,
     ::Val{N},
     ::Type{FT},
-) where {N,FT<:AbstractFloat}
+) where {N, FT <: AbstractFloat}
     N isa Int && N >= 1 ||
         throw(ArgumentError("number of layers must be a positive integer"))
     return ntuple(_ -> inv(FT(N)), Val(N))

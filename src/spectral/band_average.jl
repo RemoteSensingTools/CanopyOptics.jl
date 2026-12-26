@@ -35,9 +35,9 @@ const _PROSPECT_MAX_NU_CM = 1.0e7 / _PROSPECT_MIN_NM_EDGE
 
 const _NATIVE_PROSPECT_LOCK = ReentrantLock()
 const _NATIVE_PROSPECT_F64 =
-    Ref{Union{Nothing,LeafOpticalProperties{Float64,Vector{typeof(1.0u"nm")}}}}(nothing)
+    Ref{Union{Nothing, LeafOpticalProperties{Float64, Vector{typeof(1.0u"nm")}}}}(nothing)
 const _NATIVE_PROSPECT_F32 =
-    Ref{Union{Nothing,LeafOpticalProperties{Float32,Vector{typeof(1.0f0u"nm")}}}}(nothing)
+    Ref{Union{Nothing, LeafOpticalProperties{Float32, Vector{typeof(1.0f0u"nm")}}}}(nothing)
 
 function _native_prospect_optics(::Type{Float64})
     return @lock _NATIVE_PROSPECT_LOCK begin
@@ -61,7 +61,7 @@ function _native_prospect_optics(::Type{Float32})
     end
 end
 
-_native_prospect_optics(::Type{FT}) where {FT<:AbstractFloat} = LeafOpticalProperties{FT}()
+_native_prospect_optics(::Type{FT}) where {FT <: AbstractFloat} = LeafOpticalProperties{FT}()
 
 @inline _canon_zero(x::FT) where {FT} = iszero(x) ? zero(FT) : x
 
@@ -300,10 +300,10 @@ julia> PlanckWeight(300.0)
 PlanckWeight{Float64}(300.0)
 ```
 """
-struct PlanckWeight{FT<:Real} <: AbstractSpectralWeight
+struct PlanckWeight{FT <: Real} <: AbstractSpectralWeight
     T::FT
 
-    function PlanckWeight{FT}(T::Real) where {FT<:Real}
+    function PlanckWeight{FT}(T::Real) where {FT <: Real}
         t_val = _canon_zero(FT(T))
         tp = prospect_primal(t_val)
         (isfinite(tp) && _PLANCK_MIN_TEMP_K <= tp <= _PLANCK_MAX_TEMP_K) || throw(ArgumentError(
@@ -339,11 +339,11 @@ julia> length(tw.w)
 2
 ```
 """
-struct TabulatedWeight{FT<:Real} <: AbstractSpectralWeight
+struct TabulatedWeight{FT <: Real} <: AbstractSpectralWeight
     edges::Vector{FT}
     w::Vector{FT}
 
-    function TabulatedWeight{FT}(edges::AbstractVector, w::AbstractVector) where {FT<:Real}
+    function TabulatedWeight{FT}(edges::AbstractVector, w::AbstractVector) where {FT <: Real}
         ne = length(edges)
         ne >= 2 || _throw_edges_length()
         n_bins = ne - 1
@@ -510,7 +510,8 @@ function ReferenceSolar(
 
     if grid_unit === :nm
         if ng == ni
-            ni >= 2 || throw(ArgumentError("point-sampled wavelength grid requires at least 2 points"))
+            ni >= 2 ||
+                throw(ArgumentError("point-sampled wavelength grid requires at least 2 points"))
             λ_edges = _point_grid_to_edges(grid, FT, true)
         else
             _validate_positive_ascending(grid)
@@ -536,7 +537,8 @@ function ReferenceSolar(
         return TabulatedWeight{FT}(edges_nu, w_nu)
     else
         if ng == ni
-            ni >= 2 || throw(ArgumentError("point-sampled wavenumber grid requires at least 2 points"))
+            ni >= 2 ||
+                throw(ArgumentError("point-sampled wavenumber grid requires at least 2 points"))
             edges_nu = _point_grid_to_edges(grid, FT, false)
             return TabulatedWeight{FT}(edges_nu, irradiance)
         else
@@ -563,7 +565,9 @@ function _validate_positive_ascending(grid::AbstractVector)
     return nothing
 end
 
-function _point_grid_to_edges(grid::AbstractVector, ::Type{FT}, strictly_positive::Bool) where {FT<:Real}
+function _point_grid_to_edges(
+    grid::AbstractVector, ::Type{FT}, strictly_positive::Bool,
+) where {FT <: Real}
     n = length(grid)
     i0 = firstindex(grid)
     BFT = _leaf_base_float(FT)
@@ -579,9 +583,11 @@ function _point_grid_to_edges(grid::AbstractVector, ::Type{FT}, strictly_positiv
         e_first = g1 - half * (g2 - g1)
         ep1 = prospect_primal(e_first)
         if strictly_positive
-            ep1 > zero(ep1) || throw(ArgumentError("implied lower wavelength bin edge ($ep1 nm) must be positive"))
+            ep1 > zero(ep1) ||
+                throw(ArgumentError("implied lower wavelength bin edge ($ep1 nm) must be positive"))
         else
-            ep1 >= zero(ep1) || throw(ArgumentError("implied lower wavenumber bin edge ($ep1 cm^-1) must be nonnegative"))
+            ep1 >= zero(ep1) ||
+                throw(ArgumentError("implied lower wavenumber bin edge ($ep1 cm^-1) must be nonnegative"))
         end
         edges[1] = e_first
         edges[2] = half * (g1 + g2)
@@ -682,9 +688,10 @@ function wavelength_to_wavenumber(
     return edges, bin_values
 end
 
-function _regular_nm_to_nu_edges(wavelengths_nm::AbstractVector, ::Type{FT}) where {FT<:Real}
+function _regular_nm_to_nu_edges(wavelengths_nm::AbstractVector, ::Type{FT}) where {FT <: Real}
     n = length(wavelengths_nm)
-    n >= 2 || throw(ArgumentError("wavelengths_nm must contain at least 2 points to define regular bin spacing"))
+    n >= 2 ||
+        throw(ArgumentError("wavelengths_nm must contain at least 2 points to define regular bin spacing"))
     BFT = _leaf_base_float(FT)
     i0 = firstindex(wavelengths_nm)
     λ_first = FT(wavelengths_nm[i0])
@@ -799,7 +806,10 @@ _weight_eltype(::AbstractSpectralWeight) = Float64
 @inline _any_might_alias(dest::AbstractArray, x::AbstractArray) = _arrays_might_alias(dest, x)
 @inline _any_might_alias(::AbstractArray, _) = false
 
-@generated function _weight_might_alias(dest::AbstractArray, w::W) where {W<:AbstractSpectralWeight}
+@generated function _weight_might_alias(
+    dest::AbstractArray,
+    w::W,
+) where {W <: AbstractSpectralWeight}
     exprs = Expr[]
     for i in 1:fieldcount(W)
         if !(fieldtype(W, i) <: Number)
@@ -869,10 +879,11 @@ end
         acc = zero(WFT)
         for q in 1:4
             off = half_p * _GL8_POS_NODES[q]
-            acc += _GL8_POS_WEIGHTS[q] * (
-                _planck_exitance_rel(a_w, mid_rel - off, inv_T, ν_shift, use_shift) +
-                _planck_exitance_rel(a_w, mid_rel + off, inv_T, ν_shift, use_shift)
-            )
+            acc +=
+                _GL8_POS_WEIGHTS[q] * (
+                    _planck_exitance_rel(a_w, mid_rel - off, inv_T, ν_shift, use_shift) +
+                    _planck_exitance_rel(a_w, mid_rel + off, inv_T, ν_shift, use_shift)
+                )
         end
         total += half_p * acc
     end
@@ -993,7 +1004,8 @@ end
         prospect_primal(edges[i0_e + k + 1]) >= p_hi && break
         k += 1
     end
-    return prospect_primal(den) > 0 ? (num / den) : _band_average_flat(values, edges, n_bins, ν_lo, ν_hi, AccFT)
+    return prospect_primal(den) > 0 ? (num / den) :
+           _band_average_flat(values, edges, n_bins, ν_lo, ν_hi, AccFT)
 end
 
 @inline function _band_average_tabulated(
@@ -1051,7 +1063,8 @@ end
         end
     end
     # Also fall back to FlatWeight if tabulated density vanishes everywhere across the band.
-    return prospect_primal(den) > 0 ? (num / den) : _band_average_flat(values, edges, n_bins, ν_lo, ν_hi, AccFT)
+    return prospect_primal(den) > 0 ? (num / den) :
+           _band_average_flat(values, edges, n_bins, ν_lo, ν_hi, AccFT)
 end
 
 @inline function _band_average_generic(
@@ -1080,7 +1093,8 @@ end
         prospect_primal(edges[i0_e + k + 1]) >= p_hi && break
         k += 1
     end
-    return prospect_primal(den) > 0 ? (num / den) : _band_average_flat(values, edges, n_bins, ν_lo, ν_hi, AccFT)
+    return prospect_primal(den) > 0 ? (num / den) :
+           _band_average_flat(values, edges, n_bins, ν_lo, ν_hi, AccFT)
 end
 
 # Resolve once for `parent_band = [par_lo, par_hi]` whether `weight` falls back to
@@ -1092,7 +1106,9 @@ end
     return (true, zero(p_lo), false, zero(AccFT))
 end
 
-@inline function _resolve_parent_weight(pw::PlanckWeight, par_lo, par_hi, ::Type{AccFT}) where {AccFT}
+@inline function _resolve_parent_weight(
+    pw::PlanckWeight, par_lo, par_hi, ::Type{AccFT},
+) where {AccFT}
     p_par_lo = prospect_primal(par_lo)
     x_lo = _PLANCK_C2_CM_K * p_par_lo / prospect_primal(pw.T)
     use_shift = x_lo > 36.0
@@ -1101,11 +1117,15 @@ end
     return (prospect_primal(tot) <= 0, ν_shift, use_shift, tot)
 end
 
-@inline function _resolve_parent_weight(tw::TabulatedWeight, par_lo, par_hi, ::Type{AccFT}) where {AccFT}
+@inline function _resolve_parent_weight(
+    tw::TabulatedWeight, par_lo, par_hi, ::Type{AccFT},
+) where {AccFT}
     t_edges = tw.edges
     p_par_lo = prospect_primal(par_lo)
     p_par_hi = prospect_primal(par_hi)
-    covered = p_par_lo >= prospect_primal(first(t_edges)) && p_par_hi <= prospect_primal(last(t_edges))
+    covered =
+        p_par_lo >= prospect_primal(first(t_edges)) &&
+        p_par_hi <= prospect_primal(last(t_edges))
     if !covered
         return (true, zero(p_par_lo), false, zero(AccFT))
     end
@@ -1113,7 +1133,9 @@ end
     return (prospect_primal(tot) <= 0, zero(p_par_lo), false, tot)
 end
 
-@inline function _resolve_parent_weight(weight::AbstractSpectralWeight, par_lo, par_hi, ::Type{AccFT}) where {AccFT}
+@inline function _resolve_parent_weight(
+    weight::AbstractSpectralWeight, par_lo, par_hi, ::Type{AccFT},
+) where {AccFT}
     p_par_lo = prospect_primal(par_lo)
     tot = AccFT(weight_interval_integral(weight, par_lo, par_hi))
     return (prospect_primal(tot) <= 0, zero(p_par_lo), false, tot)
@@ -1121,17 +1143,20 @@ end
 
 @inline _parent_band_eltype(::Nothing) = Union{}
 @inline _parent_band_eltype(pb::AbstractArray{<:Real}) = eltype(pb)
-@inline _parent_band_eltype(pb::Tuple{Real,Real}) = promote_type(typeof(pb[1]), typeof(pb[2]))
+@inline _parent_band_eltype(pb::Tuple{Real, Real}) = promote_type(typeof(pb[1]), typeof(pb[2]))
 @inline _parent_band_eltype(_) = Union{}
 
 @inline _validate_parent_band(::Nothing, p_e_min, p_e_max, weight, ::Type{AccFT}) where {AccFT} =
     (false, p_e_min, p_e_max, false)
 
-@inline function _validate_parent_band(parent_band, p_e_min, p_e_max, weight, ::Type{AccFT}) where {AccFT}
+@inline function _validate_parent_band(
+    parent_band, p_e_min, p_e_max, weight, ::Type{AccFT},
+) where {AccFT}
     par_lo, par_hi = _extract_parent_band_limits(parent_band)
     p_par_lo = prospect_primal(par_lo)
     p_par_hi = prospect_primal(par_hi)
-    (isfinite(p_par_lo) && isfinite(p_par_hi) && p_par_lo >= zero(p_par_lo) && p_par_hi > p_par_lo) ||
+    (isfinite(p_par_lo) && isfinite(p_par_hi) && p_par_lo >= zero(p_par_lo) &&
+     p_par_hi > p_par_lo) ||
         _throw_invalid_band(1, p_par_lo, p_par_hi)
     (p_par_lo >= p_e_min && p_par_hi <= p_e_max) ||
         _throw_uncovered_band(1, p_par_lo, p_par_hi, p_e_min, p_e_max)
@@ -1191,7 +1216,9 @@ function band_average(
     parent_band = nothing,
 )
     PFT = _parent_band_eltype(parent_band)
-    OutFT = float(promote_type(eltype(values), eltype(edges), eltype(bands), _weight_eltype(weight), PFT))
+    OutFT = float(promote_type(
+        eltype(values), eltype(edges), eltype(bands), _weight_eltype(weight), PFT,
+    ))
     dest = similar(bands, OutFT, axes(bands, 2))
     return band_average!(dest, values, edges, bands, weight; parent_band = parent_band)
 end
@@ -1222,7 +1249,8 @@ function band_average!(
      _arrays_might_alias(dest, edges) ||
      _arrays_might_alias(dest, bands) ||
      _weight_might_alias(dest, weight) ||
-     (parent_band isa AbstractArray && _arrays_might_alias(dest, parent_band))) && _throw_aliased_dest()
+     (parent_band isa AbstractArray && _arrays_might_alias(dest, parent_band))) &&
+        _throw_aliased_dest()
 
     n_bins = _validate_wavenumber_edges(edges)
     _validate_bin_values(values, n_bins)
@@ -1238,7 +1266,10 @@ function band_average!(
     d0 = firstindex(dest)
     DestFT = eltype(dest)
     PFT = _parent_band_eltype(parent_band)
-    AccFT = promote_type(DestFT, eltype(values), eltype(edges), eltype(bands), _weight_eltype(weight), PFT, Float64)
+    AccFT = promote_type(
+        DestFT, eltype(values), eltype(edges), eltype(bands), _weight_eltype(weight), PFT,
+        Float64,
+    )
 
     has_parent, p_par_lo, p_par_hi, parent_flat =
         _validate_parent_band(parent_band, p_e_min, p_e_max, weight, AccFT)
@@ -1380,7 +1411,9 @@ function subband_weights(
     weight::AbstractSpectralWeight = FlatWeight(),
 )
     p_lo, p_hi = _extract_parent_band_limits(parent_band)
-    OutFT = float(promote_type(eltype(sub_bands), typeof(p_lo), typeof(p_hi), _weight_eltype(weight)))
+    OutFT = float(promote_type(
+        eltype(sub_bands), typeof(p_lo), typeof(p_hi), _weight_eltype(weight),
+    ))
     dest = similar(sub_bands, OutFT, axes(sub_bands, 2))
     return subband_weights!(dest, sub_bands, parent_band, weight)
 end
@@ -1412,7 +1445,8 @@ function subband_weights!(
     par_lo, par_hi = _extract_parent_band_limits(parent_band)
     p_par_lo = prospect_primal(par_lo)
     p_par_hi = prospect_primal(par_hi)
-    (isfinite(p_par_lo) && isfinite(p_par_hi) && p_par_lo >= zero(p_par_lo) && p_par_hi > p_par_lo) ||
+    (isfinite(p_par_lo) && isfinite(p_par_hi) && p_par_lo >= zero(p_par_lo) &&
+     p_par_hi > p_par_lo) ||
         _throw_invalid_band(1, p_par_lo, p_par_hi)
 
     r0 = firstindex(sub_bands, 1)
@@ -1426,7 +1460,8 @@ function subband_weights!(
             s_hi = sub_bands[r0 + 1, c0 + j - 1]
             ps_lo = prospect_primal(s_lo)
             ps_hi = prospect_primal(s_hi)
-            (isfinite(ps_lo) && isfinite(ps_hi) && ps_hi > ps_lo) || _throw_invalid_band(j, ps_lo, ps_hi)
+            (isfinite(ps_lo) && isfinite(ps_hi) && ps_hi > ps_lo) ||
+                _throw_invalid_band(j, ps_lo, ps_hi)
             if j > 1
                 ps_lo == prospect_primal(sub_bands[r0 + 1, c0 + j - 2]) ||
                     throw(ArgumentError("sub_bands must be contiguous without gaps or overlaps"))
@@ -1437,7 +1472,10 @@ function subband_weights!(
     end
 
     DestFT = eltype(dest)
-    AccFT = promote_type(DestFT, eltype(sub_bands), typeof(par_lo), typeof(par_hi), _weight_eltype(weight), Float64)
+    AccFT = promote_type(
+        DestFT, eltype(sub_bands), typeof(par_lo), typeof(par_hi), _weight_eltype(weight),
+        Float64,
+    )
     parent_span = AccFT(par_hi) - AccFT(par_lo)
     use_flat, ν_shift, use_shift, tot_parent = _resolve_parent_weight(weight, par_lo, par_hi, AccFT)
 
@@ -1515,7 +1553,7 @@ end
     return @inbounds parent_band[i0], parent_band[i0 + 1]
 end
 
-@inline function _extract_parent_band_limits(parent_band::Tuple{Real,Real})
+@inline function _extract_parent_band_limits(parent_band::Tuple{Real, Real})
     return parent_band[1], parent_band[2]
 end
 
@@ -1571,7 +1609,7 @@ function _resample_wavenumber_bins!(
     return dst_vals
 end
 
-@inline function _validate_leaf_rt_pair(rho, tau, ::Type{BFT}) where {BFT<:AbstractFloat}
+@inline function _validate_leaf_rt_pair(rho, tau, ::Type{BFT}) where {BFT <: AbstractFloat}
     rp = prospect_primal(rho)
     tp = prospect_primal(tau)
     tol = BFT(16) * eps(BFT)
@@ -1601,7 +1639,7 @@ julia> leaf_spectrum(leaf, [1000.0, 2000.0, 3500.0])
 ([0.03, 0.03666666666666667], [0.0, 0.0])
 ```
 """
-struct TabulatedLeaf{FT<:Real}
+struct TabulatedLeaf{FT <: Real}
     edges::Vector{FT}
     rho::Vector{FT}
     tau::Vector{FT}
@@ -1610,7 +1648,7 @@ struct TabulatedLeaf{FT<:Real}
         edges::AbstractVector,
         rho::AbstractVector,
         tau::AbstractVector,
-    ) where {FT<:Real}
+    ) where {FT <: Real}
         ne = length(edges)
         ne >= 2 || _throw_edges_length()
         n_bins = ne - 1
@@ -1665,13 +1703,13 @@ julia> leaf_spectrum(cl, [100.0, 500.0, 1000.0])
 ([0.03, 0.03], [0.0, 0.0])
 ```
 """
-struct ConstantLeaf{FT<:Real}
+struct ConstantLeaf{FT <: Real}
     rho::FT
     tau::FT
     ν_min::FT
     ν_max::FT
 
-    function ConstantLeaf{FT}(rho::Real, tau::Real, ν_min::Real, ν_max::Real) where {FT<:Real}
+    function ConstantLeaf{FT}(rho::Real, tau::Real, ν_min::Real, ν_max::Real) where {FT <: Real}
         BFT = _leaf_base_float(FT)
         r_v = _canon_zero(FT(rho))
         t_v = _canon_zero(FT(tau))
@@ -1739,7 +1777,7 @@ julia> leaf_spectrum(comp, [2000.0, 10000.0, 20000.0, 30000.0])
 ([0.03, 0.45, 0.03], [0.0, 0.4, 0.0])
 ```
 """
-struct CompositeLeaf{FT,T<:Tuple}
+struct CompositeLeaf{FT, T <: Tuple}
     models::T
 end
 
@@ -1765,7 +1803,7 @@ function CompositeLeaf(models...)
     flat = _flatten_leaf_models(models...)
     T_raw = _promote_leaf_models_eltype(flat)
     FT = T_raw === Union{} ? Union{} : float(T_raw)
-    return CompositeLeaf{FT,typeof(flat)}(flat)
+    return CompositeLeaf{FT, typeof(flat)}(flat)
 end
 
 Base.:(==)(a::CompositeLeaf, b::CompositeLeaf) = a.models == b.models
@@ -1844,7 +1882,7 @@ function leaf_spectrum end
 function leaf_spectrum(
     leaf::LeafProspectProProperties{FT_L},
     edges::AbstractVector{<:Real};
-    optics::Union{Nothing,LeafOpticalProperties} = nothing,
+    optics::Union{Nothing, LeafOpticalProperties} = nothing,
 ) where {FT_L}
     n_bins = _validate_wavenumber_edges(edges)
     OutFT = float(promote_type(FT_L, eltype(edges)))
@@ -1859,7 +1897,8 @@ function leaf_spectrum(
 
     rho = Vector{OutFT}(undef, n_bins)
     tau = Vector{OutFT}(undef, n_bins)
-    if !(eltype(edges) <: ForwardDiff.Dual) && length(edges) == length(ν_native) && edges == ν_native
+    if !(eltype(edges) <: ForwardDiff.Dual) && length(edges) == length(ν_native) &&
+       edges == ν_native
         copyto!(rho, r_nat)
         copyto!(tau, t_nat)
     else
@@ -1871,9 +1910,9 @@ end
 
 function _prepare_prospect_grid_and_optics(
     edges::AbstractVector,
-    optics::Union{Nothing,LeafOpticalProperties},
+    optics::Union{Nothing, LeafOpticalProperties},
     ::Type{BFT},
-) where {BFT<:AbstractFloat}
+) where {BFT <: AbstractFloat}
     e_lo = prospect_primal(first(edges))
     e_hi = prospect_primal(last(edges))
     if optics === nothing
@@ -1966,7 +2005,7 @@ function _apply_composite_models!(
     rho::Vector{OutFT},
     tau::Vector{OutFT},
     covered::BitVector,
-    models::Tuple{Any,Vararg{Any}},
+    models::Tuple{Any, Vararg{Any}},
     edges::AbstractVector,
 ) where {OutFT}
     all(covered) && return nothing
@@ -2089,7 +2128,7 @@ true
 function leaf_pigment_shares(
     leaf::LeafProspectProProperties{FT_L},
     edges::AbstractVector{<:Real};
-    optics::Union{Nothing,LeafOpticalProperties} = nothing,
+    optics::Union{Nothing, LeafOpticalProperties} = nothing,
 ) where {FT_L}
     n_bins = _validate_wavenumber_edges(edges)
     OutFT = float(promote_type(FT_L, eltype(edges)))
@@ -2130,7 +2169,8 @@ function leaf_pigment_shares(
 
     chl_out = Vector{OutFT}(undef, n_bins)
     car_out = Vector{OutFT}(undef, n_bins)
-    if !(eltype(edges) <: ForwardDiff.Dual) && length(edges) == length(ν_native) && edges == ν_native
+    if !(eltype(edges) <: ForwardDiff.Dual) && length(edges) == length(ν_native) &&
+       edges == ν_native
         copyto!(chl_out, f_chl_nat)
         copyto!(car_out, f_car_nat)
     else
@@ -2145,8 +2185,8 @@ end
 
 @inline function _native_pigment_partition(
     q_abs::FT,
-    coeffs::NamedTuple{Names,NTuple{N,FT}},
-) where {FT<:AbstractFloat,Names,N}
+    coeffs::NamedTuple{Names, NTuple{N, FT}},
+) where {FT <: AbstractFloat, Names, N}
     res = partition_absorption(HomogeneousAbsorption(), q_abs, coeffs)
     if res.status === AbsorptionNoMaterial
         return zero(FT), zero(FT), zero(FT), zero(FT)
@@ -2161,8 +2201,8 @@ end
 
 @inline function _native_pigment_partition(
     q_abs::FT,
-    coeffs::NamedTuple{Names,NTuple{N,FT}},
-) where {FT<:Real,Names,N}
+    coeffs::NamedTuple{Names, NTuple{N, FT}},
+) where {FT <: Real, Names, N}
     scale = maximum(prospect_primal, values(coeffs))
     if iszero(scale)
         return zero(FT), zero(FT), zero(FT), zero(FT)

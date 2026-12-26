@@ -34,7 +34,7 @@ CanopyOptics.emission_allowed(::InvalidSupport, em, ex) = 1
             @test sum(result ./ spectrum.wavelength_nm) <= inv(excitation)*(one(FT)+4eps(FT))
         end
         alternative = emission_probabilities(spectrum, FiniteStokesBand(FT(25), FT(700)), FT(625))
-        @test alternative ≈ FT[0, 2/5, 3/5, 0]
+        @test alternative ≈ FT[0, 2 / 5, 3 / 5, 0]
         @test_throws ArgumentError emission_probabilities(spectrum, InvalidSupport(), FT(500))
         @test_throws ArgumentError emission_probabilities(spectrum, StrictStokes(), FT(750))
         for invalid in FT[0, -1, NaN, Inf]
@@ -55,14 +55,14 @@ CanopyOptics.emission_allowed(::InvalidSupport, em, ex) = 1
         # erase it. Even the smallest subnormal is a valid relative mass.
         tiny = nextfloat(zero(FT))
         extreme = TabulatedPhotonSpectrum(FT[600, 700, 750], FT[floatmax(FT), tiny, 2tiny])
-        @test emission_probabilities(extreme, StrictStokes(), FT(650)) ≈ FT[0, 1/3, 2/3]
+        @test emission_probabilities(extreme, StrictStokes(), FT(650)) ≈ FT[0, 1 / 3, 2 / 3]
         huge = TabulatedPhotonSpectrum(FT[600, 700], fill(floatmax(FT), 2))
         @test emission_probabilities(huge, StrictStokes(), FT(500)) == fill(FT(1/2), 2)
         # Unequal spectral measures are applied by the caller, once.
         density = FT[1, 2, 1]
         measure = FT[1, 3, 2]
         integrated = TabulatedPhotonSpectrum(FT[650, 700, 750], density .* measure)
-        @test emission_probabilities(integrated, StrictStokes(), FT(600)) ≈ FT[1/9, 6/9, 2/9]
+        @test emission_probabilities(integrated, StrictStokes(), FT(600)) ≈ FT[1 / 9, 6 / 9, 2 / 9]
         # Public mutable arrays are revalidated, including changes in length.
         for mutate! in (
             s -> (s.wavelength_nm[2] = s.wavelength_nm[1]),
@@ -72,14 +72,17 @@ CanopyOptics.emission_allowed(::InvalidSupport, em, ex) = 1
         )
             s = TabulatedPhotonSpectrum(FT[600, 700], FT[1, 2])
             mutate!(s)
-            @test_throws Union{ArgumentError,DimensionMismatch} emission_probabilities(s, StrictStokes(), FT(500))
+            @test_throws Union{
+                ArgumentError, DimensionMismatch,
+            } emission_probabilities(s, StrictStokes(), FT(500))
         end
         for count in (1, 7, 2101)
-            wave = FT.(collect(600:(599+count)))
-            raw = FT.(exp2.(range(-100, 100; length=count == 1 ? 2 : count)))[1:count]
+            wave = FT.(collect(600:(599 + count)))
+            raw = FT.(exp2.(range(-100, 100; length = count == 1 ? 2 : count)))[1:count]
             s = TabulatedPhotonSpectrum(wave, raw)
             p = emission_probabilities(s, StrictStokes(), FT(500))
-            ref = BigFloat.(raw); ref ./= sum(ref)
+            ref = BigFloat.(raw)
+            ref ./= sum(ref)
             @test p ≈ FT.(ref) rtol=8eps(FT)
             @test sum(p) ≈ one(FT) rtol=8eps(FT)
         end

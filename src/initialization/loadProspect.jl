@@ -5,7 +5,7 @@ end
 
 function LeafOpticalProperties{FT}(
     λ_bnds::AbstractVector = (399.5:2500.5)u"nm",
-) where {FT<:AbstractFloat}
+) where {FT <: AbstractFloat}
     N = length(λ_bnds) - 1
     N >= 1 || throw(ArgumentError("λ_bnds must contain at least 2 boundary points"))
     λ_ref = unit2nm(λ_bnds)
@@ -20,7 +20,7 @@ function LeafOpticalProperties{FT}(
         r1 = λ_ref[i0_ref + i - 1]
         r2 = λ_ref[i0_ref + i]
         start = min(r1, r2)
-        stop  = max(r1, r2)
+        stop = max(r1, r2)
         ind_all = findall((λ .≥ start) .& (λ .< stop))
         if isempty(ind_all)
             @warn "Some λ_bnds bins are empty, better coarsen the input grid $(λ_bnds[i0_bnds + i - 1]) -> $(λ_bnds[i0_bnds + i])"
@@ -90,7 +90,7 @@ const _PACKAGE_DATA_DIR = normpath(joinpath(@__DIR__, "..", "..", "data"))
     λ_nm::AbstractVector{FT},
     idx_range::AbstractUnitRange{Int},
     spec_dict::AbstractDict,
-) where {FT<:AbstractFloat}
+) where {FT <: AbstractFloat}
     K_v = FT.(spec_dict["K_v"])
     K_h = FT.(spec_dict["K_h"])
     K_w = FT.(spec_dict["K_w"])
@@ -120,7 +120,7 @@ function _bin_1nm_columns(
     cols::Tuple,
     λ_bnds,
     ::Type{FT},
-) where {FT<:AbstractFloat}
+) where {FT <: AbstractFloat}
     N = length(λ_bnds) - 1
     N >= 1 || throw(ArgumentError("λ_bnds must contain at least 2 boundary points"))
     λ_ref = unit2nm(λ_bnds)
@@ -147,9 +147,11 @@ end
 function MultiPigmentOpticalProperties{FT}(
     λ_bnds::AbstractVector = (399.5:2500.5)u"nm";
     basis::Symbol = :calibrated_in_vivo,
-) where {FT<:AbstractFloat}
-    length(λ_bnds) - 1 >= 1 || throw(ArgumentError("λ_bnds must contain at least 2 boundary points"))
-    basis in (:calibrated_in_vivo, :prospect_mp_2017, :prospect_mp_plus_2022, :prospect_pro_pooled) ||
+) where {FT <: AbstractFloat}
+    length(λ_bnds) - 1 >= 1 ||
+        throw(ArgumentError("λ_bnds must contain at least 2 boundary points"))
+    basis in
+    (:calibrated_in_vivo, :prospect_mp_2017, :prospect_mp_plus_2022, :prospect_pro_pooled) ||
         throw(ArgumentError(
             "Unsupported multi-pigment basis :$(basis); expected :calibrated_in_vivo, :prospect_mp_2017, :prospect_mp_plus_2022, or :prospect_pro_pooled",
         ))
@@ -174,7 +176,8 @@ function MultiPigmentOpticalProperties{FT}(
     if basis === :calibrated_in_vivo
         csv_path = joinpath(_PACKAGE_DATA_DIR, "multi_pigment_chlab_in_vivo.csv")
         tab, _ = readdlm(csv_path, ',', FT; comments = true, comment_char = '#', header = true)
-        size(tab, 1) == 401 || throw(DimensionMismatch("Expected 401 rows (400:800 nm) in $csv_path"))
+        size(tab, 1) == 401 ||
+            throw(DimensionMismatch("Expected 401 rows (400:800 nm) in $csv_path"))
         @inbounds for i in 1:401
             Kchla_1nm[i] = tab[i, 2]
             Kchlb_1nm[i] = tab[i, 3]
@@ -195,7 +198,11 @@ function MultiPigmentOpticalProperties{FT}(
 
     λ_out, nᵣ, Kchla, Kchlb, Kcar, Kant, Kb, Kw, Km, Kp, Kcbc = _bin_1nm_columns(
         λ_1nm,
-        (λ_1nm, nᵣ_1nm, Kchla_1nm, Kchlb_1nm, Kcar_1nm, Kant_1nm, Kb_1nm, Kw_1nm, Km_1nm, Kp_1nm, Kcbc_1nm),
+        (
+            λ_1nm, nᵣ_1nm, Kchla_1nm, Kchlb_1nm, Kcar_1nm, Kant_1nm, Kb_1nm, Kw_1nm, Km_1nm,
+            Kp_1nm,
+            Kcbc_1nm,
+        ),
         λ_bnds,
         FT,
     )
@@ -255,7 +262,8 @@ function load_wax_refractive_index(
 )
     csv_path = joinpath(_PACKAGE_DATA_DIR, "epicuticular_wax_stuckens2009.csv")
     tab, _ = readdlm(csv_path, ',', FT; comments = true, comment_char = '#', header = true)
-    size(tab, 1) == 2101 || throw(DimensionMismatch("Expected 2101 rows (400:2500 nm) in $csv_path"))
+    size(tab, 1) == 2101 ||
+        throw(DimensionMismatch("Expected 2101 rows (400:2500 nm) in $csv_path"))
     λ_1nm = tab[:, 1]
     nwax_1nm = tab[:, 2]
     (nwax_out,) = _bin_1nm_columns(λ_1nm, (nwax_1nm,), λ_bnds, FT)

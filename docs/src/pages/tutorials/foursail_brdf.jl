@@ -16,11 +16,11 @@ using CanopyOptics
 include(joinpath(@__DIR__, "..", "..", "..", "d3_plots.jl")) # hide
 
 # ## Scene
-const sza_deg     = 30.0
-const lai         = 4.0
-const lambda_nm   = [685.0, 800.0]
+const sza_deg = 30.0
+const lai = 4.0
+const lambda_nm = [685.0, 800.0]
 const soil_albedo = 0.0
-const hotspot_h   = 0.05
+const hotspot_h = 0.05
 
 # Dense (VZA, VAZ) grid. `FourSAILGeometrySet` consumes flattened
 # (VZA, VAZ) vectors; we reshape the results back to a 2D grid after.
@@ -41,13 +41,13 @@ leaf = CanopyOptics.LeafProspectProProperties{Float64}(
 
 opti = CanopyOptics.LeafOpticalProperties(400.0:1.0:2500.0)
 T_grid, R_grid = CanopyOptics.prospect(leaf, opti)
-λ_grid   = [Float64(v.val) for v in opti.λ]
+λ_grid = [Float64(v.val) for v in opti.λ]
 grid_idx = [argmin(abs.(λ_grid .- λ)) for λ in lambda_nm]
-R_leaf   = R_grid[grid_idx]
-T_leaf   = T_grid[grid_idx]
+R_leaf = R_grid[grid_idx]
+T_leaf = T_grid[grid_idx]
 
 # ## One batched 4SAIL call for the entire half-sphere
-LD    = CanopyOptics.planophile_leaves2(Float64)
+LD = CanopyOptics.planophile_leaves2(Float64)
 geoms = FourSAILGeometrySet(LD;
     sza_deg = sza_deg,
     vza_deg = vza_all,
@@ -56,7 +56,7 @@ geoms = FourSAILGeometrySet(LD;
 )
 
 result = foursail(R_leaf, T_leaf, soil_albedo, geoms, lai;
-                  hotspot = hotspot_h, mode = :full)
+    hotspot = hotspot_h, mode = :full)
 
 # `result.rsot` is (n_wavelength × n_directions). Reshape each
 # wavelength row back to (n_vza × n_vaz):
@@ -67,7 +67,7 @@ end
 
 R_red = @view brf[1, :, :]
 R_nir = @view brf[2, :, :]
-NDVI  = (R_nir .- R_red) ./ (R_nir .+ R_red)
+NDVI = (R_nir .- R_red) ./ (R_nir .+ R_red)
 
 println("685 nm BRF extrema: ", extrema(R_red))
 println("800 nm BRF extrema: ", extrema(R_nir))
@@ -79,7 +79,7 @@ println("NDVI extrema:        ", extrema(NDVI))
 nadir_ndvi = NDVI[1, 1]
 ΔNDVI = NDVI .- nadir_ndvi
 println("NDVI at nadir: ", nadir_ndvi,
-        "   ΔNDVI extrema (relative to nadir): ", extrema(ΔNDVI))
+    "   ΔNDVI extrema (relative to nadir): ", extrema(ΔNDVI))
 
 # ## Polar BRDF plots
 #
@@ -96,17 +96,17 @@ D3Figure(
     rowHeight = 310,
     panels = [
         d3_polar(vzas_deg, vazs_deg, brf[1, :, :];
-                 title = "685 nm BRF (rsot)", cbarLabel = "BRF",
-                 colormap = "viridis", markers = hs_marker),
+            title = "685 nm BRF (rsot)", cbarLabel = "BRF",
+            colormap = "viridis", markers = hs_marker),
         d3_polar(vzas_deg, vazs_deg, brf[2, :, :];
-                 title = "800 nm BRF (rsot)", cbarLabel = "BRF",
-                 colormap = "viridis", markers = hs_marker),
+            title = "800 nm BRF (rsot)", cbarLabel = "BRF",
+            colormap = "viridis", markers = hs_marker),
         d3_polar(vzas_deg, vazs_deg, NDVI;
-                 title = "NDVI", cbarLabel = "NDVI",
-                 colormap = "viridis", markers = hs_marker),
+            title = "NDVI", cbarLabel = "NDVI",
+            colormap = "viridis", markers = hs_marker),
         d3_polar(vzas_deg, vazs_deg, ΔNDVI;
-                 title = "NDVI − NDVI(nadir)", cbarLabel = "ΔNDVI",
-                 colormap = "balance", clim = [-Δlim, Δlim], markers = hs_marker),
+            title = "NDVI − NDVI(nadir)", cbarLabel = "ΔNDVI",
+            colormap = "balance", clim = [-Δlim, Δlim], markers = hs_marker),
     ],
 )
 

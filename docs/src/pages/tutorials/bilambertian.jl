@@ -85,14 +85,14 @@ D3Figure(
             label = "Beta(α = $(a), β = $(b))",
             panels = [
                 d3_heatmap(
-                    μ, μ, Z_frames[i];
-                    title = "Z⁻⁺(μ_out, μ_in), m = 0 — Beta($(a), $(b))",
-                    xlabel = "outgoing μ",
-                    ylabel = "incoming μ",
-                    cbarLabel = "Z⁻⁺",
-                    clim = [0.0, z_hi],
-                    colormap = "viridis",
-                ),
+                μ, μ, Z_frames[i];
+                title = "Z⁻⁺(μ_out, μ_in), m = 0 — Beta($(a), $(b))",
+                xlabel = "outgoing μ",
+                ylabel = "incoming μ",
+                cbarLabel = "Z⁻⁺",
+                clim = [0.0, z_hi],
+                colormap = "viridis",
+            ),
             ],
         ) for (i, (a, b)) in enumerate(αβ)
     ],

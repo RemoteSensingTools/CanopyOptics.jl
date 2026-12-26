@@ -63,7 +63,7 @@ Fractions are undefined (NaN) for absent absorption coefficients; absorbed photo
 are then zero. Invalid results contain NaN payloads; `absorption_valid` checks status.
 This result owns no wavelength grid, device storage or physiological state.
 """
-struct AbsorptionPartitionResult{FT,C<:NamedTuple}
+struct AbsorptionPartitionResult{FT, C <: NamedTuple}
     total_absorbed::FT
     constituents::C
     fractions::C
@@ -114,8 +114,8 @@ fractions and returns AbsorptionIncompatibleInput, rather than inventing a parti
 @inline function partition_absorption(
     ::HomogeneousAbsorption,
     absorbed::FT,
-    coefficients::NamedTuple{Names,<:NTuple{N,FT}},
-) where {FT<:Union{AbstractFloat,ForwardDiff.Dual},Names,N}
+    coefficients::NamedTuple{Names, <:NTuple{N, FT}},
+) where {FT <: Union{AbstractFloat, ForwardDiff.Dual}, Names, N}
     valid(x) = isfinite(prospect_primal(x)) && prospect_primal(x) >= 0
     if !valid(absorbed) || !all(valid, values(coefficients))
         return invalid_absorption_partition(absorbed, coefficients, AbsorptionInvalidInput)
@@ -123,8 +123,9 @@ fractions and returns AbsorptionIncompatibleInput, rather than inventing a parti
     scale = N == 0 ? zero(FT) : maximum(values(coefficients))
     if iszero(prospect_primal(scale))
         # Fractions at an all-zero active material state have no unique tangent.
-        all(iszero, values(coefficients)) && iszero(absorbed) || return invalid_absorption_partition(
-            absorbed, coefficients, AbsorptionIncompatibleInput)
+        all(iszero, values(coefficients)) && iszero(absorbed) ||
+            return invalid_absorption_partition(
+                absorbed, coefficients, AbsorptionIncompatibleInput)
         return AbsorptionPartitionResult(
             absorbed,
             map(zero, coefficients),

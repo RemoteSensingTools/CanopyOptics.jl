@@ -7,14 +7,14 @@ Wood reflectance is kept separate from angular scattering. A reflectance model
 answers "what is the bark albedo at this wavelength or wavenumber?", while a
 canopy scattering model answers "how does that woody surface redirect light?".
 """
-abstract type AbstractWoodReflectance{FT<:Real} end
+abstract type AbstractWoodReflectance{FT <: Real} end
 
 """
     AbstractLUTWoodReflectance{FT}
 
 Base type for wood reflectance models backed by tabulated spectral data.
 """
-abstract type AbstractLUTWoodReflectance{FT<:Real} <: AbstractWoodReflectance{FT} end
+abstract type AbstractLUTWoodReflectance{FT <: Real} <: AbstractWoodReflectance{FT} end
 
 _check_spectral_grid_unit(grid_unit::Symbol) =
     grid_unit in (:nm, :cm_inv) ? grid_unit :
@@ -27,7 +27,8 @@ function _spectral_coordinate(x::Real, from_unit::Symbol, to_unit::Symbol)
     _check_spectral_grid_unit(to_unit)
     x_model = x
     if from_unit != to_unit
-        x > zero(x) || throw(ArgumentError("spectral coordinates must be positive for nm <-> cm_inv conversion"))
+        x > zero(x) ||
+            throw(ArgumentError("spectral coordinates must be positive for nm <-> cm_inv conversion"))
         x_model = oftype(x / one(x), 1e7 / x)
     end
     return x_model
@@ -39,13 +40,13 @@ end
 
 Wavelength-independent bark/wood reflectance.
 """
-struct ConstantWoodReflectance{FT<:Real} <: AbstractWoodReflectance{FT}
+struct ConstantWoodReflectance{FT <: Real} <: AbstractWoodReflectance{FT}
     R::FT
 end
 
 ConstantWoodReflectance(; R = 0.25) = ConstantWoodReflectance(R)
 
-ConstantWoodReflectance{FT}(; R = FT(0.25)) where {FT<:Real} =
+ConstantWoodReflectance{FT}(; R = FT(0.25)) where {FT <: Real} =
     ConstantWoodReflectance{FT}(FT(R))
 
 """
@@ -58,7 +59,7 @@ constructor sorts the table by spectral coordinate. `grid_unit` is `:nm` for
 wavelength in nanometers or `:cm_inv` for wavenumber. `extrapolation = :clamp`
 uses the nearest endpoint outside the tabulated range; `:error` throws.
 """
-struct LUTWoodReflectance{FT<:Real} <: AbstractLUTWoodReflectance{FT}
+struct LUTWoodReflectance{FT <: Real} <: AbstractLUTWoodReflectance{FT}
     grid::Vector{FT}
     R::Vector{FT}
     grid_unit::Symbol
@@ -66,9 +67,9 @@ struct LUTWoodReflectance{FT<:Real} <: AbstractLUTWoodReflectance{FT}
 end
 
 function LUTWoodReflectance(grid::AbstractVector{<:Real},
-                            R::AbstractVector{<:Real};
-                            grid_unit::Symbol = :nm,
-                            extrapolation::Symbol = :clamp)
+    R::AbstractVector{<:Real};
+    grid_unit::Symbol = :nm,
+    extrapolation::Symbol = :clamp)
     length(grid) == length(R) ||
         throw(DimensionMismatch("grid and R must have the same length"))
     length(grid) >= 2 ||
@@ -89,7 +90,7 @@ function LUTWoodReflectance(grid::AbstractVector{<:Real},
 end
 
 LUTWoodReflectance(; grid, R, grid_unit::Symbol = :nm,
-                   extrapolation::Symbol = :clamp) =
+    extrapolation::Symbol = :clamp) =
     LUTWoodReflectance(grid, R; grid_unit, extrapolation)
 
 function Base.:(==)(a::LUTWoodReflectance, b::LUTWoodReflectance)
@@ -120,7 +121,7 @@ R(x) = c_0 + c_1 \\hat{x} + c_2 \\hat{x}^2 + \\cdots,
 Use `x_offset` and `x_scale` to fit on a normalized wavelength or wavenumber
 coordinate instead of raw nanometers.
 """
-struct PolynomialWoodReflectance{FT<:Real} <: AbstractWoodReflectance{FT}
+struct PolynomialWoodReflectance{FT <: Real} <: AbstractWoodReflectance{FT}
     coeffs::Vector{FT}
     grid_unit::Symbol
     x_offset::FT
@@ -128,22 +129,24 @@ struct PolynomialWoodReflectance{FT<:Real} <: AbstractWoodReflectance{FT}
 end
 
 function PolynomialWoodReflectance(coeffs::AbstractVector{<:Real};
-                                   grid_unit::Symbol = :nm,
-                                   x_offset = nothing,
-                                   x_scale = nothing)
+    grid_unit::Symbol = :nm,
+    x_offset = nothing,
+    x_scale = nothing)
     isempty(coeffs) && throw(ArgumentError("coeffs must be non-empty"))
     _check_spectral_grid_unit(grid_unit)
     FT = _wood_parameter_type(coeffs...,
-                              x_offset === nothing ? 0 : x_offset,
-                              x_scale === nothing ? 1 : x_scale)
+        x_offset === nothing ? 0 : x_offset,
+        x_scale === nothing ? 1 : x_scale)
     offset = x_offset === nothing ? zero(FT) : FT(x_offset)
     scale = x_scale === nothing ? one(FT) : FT(x_scale)
     scale != zero(FT) || throw(ArgumentError("x_scale must be non-zero"))
-    return PolynomialWoodReflectance{FT}(copyto!(Vector{FT}(undef, length(coeffs)), coeffs), grid_unit, offset, scale)
+    return PolynomialWoodReflectance{FT}(
+        copyto!(Vector{FT}(undef, length(coeffs)), coeffs), grid_unit, offset, scale,
+    )
 end
 
 PolynomialWoodReflectance(; coeffs, grid_unit::Symbol = :nm,
-                          x_offset = nothing, x_scale = nothing) =
+    x_offset = nothing, x_scale = nothing) =
     PolynomialWoodReflectance(coeffs; grid_unit, x_offset, x_scale)
 
 function Base.:(==)(a::PolynomialWoodReflectance, b::PolynomialWoodReflectance)
@@ -172,8 +175,8 @@ wood_reflectance(model::ConstantWoodReflectance, x::Real; grid_unit::Symbol = :n
     model.R + zero(_spectral_coordinate(x, grid_unit, grid_unit))
 
 function wood_reflectance(model::AbstractWoodReflectance{FTM},
-                          grid::AbstractVector{<:Real};
-                          grid_unit::Symbol = :nm) where {FTM}
+    grid::AbstractVector{<:Real};
+    grid_unit::Symbol = :nm) where {FTM}
     OutFT = float(promote_type(FTM, eltype(grid)))
     out = similar(grid, OutFT)
     @inbounds for i in eachindex(out, grid)
@@ -183,8 +186,8 @@ function wood_reflectance(model::AbstractWoodReflectance{FTM},
 end
 
 function wood_reflectance(model::LUTWoodReflectance{FT},
-                          x::Real;
-                          grid_unit::Symbol = :nm) where {FT<:Real}
+    x::Real;
+    grid_unit::Symbol = :nm) where {FT <: Real}
     x_model = _spectral_coordinate(x, grid_unit, model.grid_unit)
     g = model.grid
     r = model.R
@@ -208,8 +211,8 @@ function wood_reflectance(model::LUTWoodReflectance{FT},
 end
 
 function wood_reflectance(model::PolynomialWoodReflectance{FT},
-                          x::Real;
-                          grid_unit::Symbol = :nm) where {FT<:Real}
+    x::Real;
+    grid_unit::Symbol = :nm) where {FT <: Real}
     x_model = _spectral_coordinate(x, grid_unit, model.grid_unit)
     xhat = (x_model - model.x_offset) / model.x_scale
     value = zero(last(model.coeffs) + xhat)
@@ -231,7 +234,7 @@ For scalar Z-matrix assembly it delegates to
 `BiLambertianCanopyScattering(R, 0)`, preserving the existing canopy
 normalization convention.
 """
-struct LambertianWoodCanopyScattering{FT<:Real,W<:AbstractWoodReflectance{FT}} <:
+struct LambertianWoodCanopyScattering{FT <: Real, W <: AbstractWoodReflectance{FT}} <:
        AbstractCanopyScatteringType{FT}
     reflectance::W
 end
@@ -256,8 +259,8 @@ wood_reflectance(model::LambertianWoodCanopyScattering, args...; kwargs...) =
     wood_reflectance(model.reflectance, args...; kwargs...)
 
 function _wood_scattering_reflectance(model::LambertianWoodCanopyScattering;
-                                      spectral_coordinate = nothing,
-                                      grid_unit::Symbol = :nm)
+    spectral_coordinate = nothing,
+    grid_unit::Symbol = :nm)
     if spectral_coordinate === nothing
         model.reflectance isa ConstantWoodReflectance &&
             return wood_reflectance(model.reflectance)

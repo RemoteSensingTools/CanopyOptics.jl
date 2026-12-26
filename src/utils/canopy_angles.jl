@@ -51,7 +51,7 @@ julia> CanopyOptics.H(1.0, 0.0)
 0.0
 ```
 """
-@inline function H(μ_in::FT1, μₗ_in::FT2) where {FT1<:Real,FT2<:Real}
+@inline function H(μ_in::FT1, μₗ_in::FT2) where {FT1 <: Real, FT2 <: Real}
     FT = float(promote_type(FT1, FT2))
     BFT = _leaf_base_float(FT)
     μ = clamp(FT(μ_in), -one(FT), one(FT))
@@ -146,7 +146,7 @@ end
     x::FT,
     ::Type{FT},
     ::Type{BFT},
-) where {FT<:Real,BFT<:AbstractFloat}
+) where {FT <: Real, BFT <: AbstractFloat}
     if iszero(prospect_primal(x)) && iszero(prospect_primal(y))
         return zero(FT)
     end
@@ -167,7 +167,9 @@ At the antipodal forward-grazing limit (``\Omega^{\mathrm{out}} \approx -\Omega^
 ``\alpha = \pi/2``), returns a deterministic unit normal orthogonal to `Ωⁱⁿ` without
 coordinate singularity or `ForwardDiff.Dual` `NaN` tangents.
 """
-function getSpecularΩ(Ωⁱⁿ::DirectionCosine{FT1}, Ωᵒᵘᵗ::DirectionCosine{FT2}) where {FT1<:Real,FT2<:Real}
+function getSpecularΩ(
+    Ωⁱⁿ::DirectionCosine{FT1}, Ωᵒᵘᵗ::DirectionCosine{FT2},
+) where {FT1 <: Real, FT2 <: Real}
     FT = _canopy_parameter_type(Ωⁱⁿ.μ, Ωᵒᵘᵗ.μ)
     BFT = _leaf_base_float(FT)
     μ1 = clamp(FT(Ωⁱⁿ.μ), -one(FT), one(FT))

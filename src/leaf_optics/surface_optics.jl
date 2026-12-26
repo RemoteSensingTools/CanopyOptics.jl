@@ -36,7 +36,7 @@ end
 Interface contract for the external air–cuticle–mesophyll dielectric boundary of
 a leaf face. Concrete subtypes implement [`surface_interface_optics`](@ref).
 """
-abstract type AbstractLeafSurface{FT<:Real} end
+abstract type AbstractLeafSurface{FT <: Real} end
 
 @inline _surface_ft(::AbstractLeafSurface{FT}) where {FT} = FT
 @inline _same_val_and_partials(a::Real, b::Real) = a == b
@@ -44,9 +44,9 @@ abstract type AbstractLeafSurface{FT<:Real} end
 @inline _same_val_and_partials(::Real, ::ForwardDiff.Dual) = false
 @inline _same_val_and_partials(::ForwardDiff.Dual, ::ForwardDiff.Dual) = false
 @inline function _same_val_and_partials(
-    a::ForwardDiff.Dual{Tag,VA,N},
-    b::ForwardDiff.Dual{Tag,VB,N},
-) where {Tag,VA,VB,N}
+    a::ForwardDiff.Dual{Tag, VA, N},
+    b::ForwardDiff.Dual{Tag, VB, N},
+) where {Tag, VA, VB, N}
     _same_val_and_partials(ForwardDiff.value(a), ForwardDiff.value(b)) || return false
     pa = ForwardDiff.partials(a).values
     pb = ForwardDiff.partials(b).values
@@ -67,11 +67,11 @@ integrating spheres). `n_scale` scales the outer cuticular refractive index
 internal diffuse exit into the aqueous mesophyll of index ``n_r`` obeys exact
 ``1 / n_r^2`` étendue invariance.
 """
-struct ConeSurface{FT<:Real} <: AbstractLeafSurface{FT}
+struct ConeSurface{FT <: Real} <: AbstractLeafSurface{FT}
     α_deg::FT
     n_scale::FT
 
-    function ConeSurface{FT}(α_deg::FT, n_scale::FT) where {FT<:Real}
+    function ConeSurface{FT}(α_deg::FT, n_scale::FT) where {FT <: Real}
         BFT = _leaf_base_float(FT)
         a_val = prospect_primal(α_deg)
         s_val = prospect_primal(n_scale)
@@ -83,7 +83,7 @@ struct ConeSurface{FT<:Real} <: AbstractLeafSurface{FT}
     end
 end
 
-ConeSurface(α_deg::FT, n_scale::FT = one(FT)) where {FT<:Real} =
+ConeSurface(α_deg::FT, n_scale::FT = one(FT)) where {FT <: Real} =
     ConeSurface{float(FT)}(float(FT)(α_deg), float(FT)(n_scale))
 
 function ConeSurface(α_deg::Real, n_scale::Real)
@@ -95,7 +95,7 @@ function ConeSurface(; α_deg::Real = 40.0, n_scale::Real = one(typeof(α_deg)))
     return ConeSurface(α_deg, n_scale)
 end
 
-function ConeSurface{FT}(; α_deg = FT(40), n_scale = one(FT)) where {FT<:Real}
+function ConeSurface{FT}(; α_deg = FT(40), n_scale = one(FT)) where {FT <: Real}
     return ConeSurface{FT}(FT(α_deg), FT(n_scale))
 end
 
@@ -109,11 +109,11 @@ Rough Beckmann microfacet dielectric leaf surface with RMS facet slope
 strictly) and thermodynamic ``1 / n_r^2`` étendue scaling into the aqueous
 mesophyll of refractive index ``n_r``.
 """
-struct RoughDielectricSurface{FT<:Real} <: AbstractLeafSurface{FT}
+struct RoughDielectricSurface{FT <: Real} <: AbstractLeafSurface{FT}
     σ::FT
     n_scale::FT
 
-    function RoughDielectricSurface{FT}(σ::FT, n_scale::FT) where {FT<:Real}
+    function RoughDielectricSurface{FT}(σ::FT, n_scale::FT) where {FT <: Real}
         BFT = _leaf_base_float(FT)
         sig_val = prospect_primal(σ)
         ns_val = prospect_primal(n_scale)
@@ -125,7 +125,7 @@ struct RoughDielectricSurface{FT<:Real} <: AbstractLeafSurface{FT}
     end
 end
 
-RoughDielectricSurface(σ::FT, n_scale::FT = one(FT)) where {FT<:Real} =
+RoughDielectricSurface(σ::FT, n_scale::FT = one(FT)) where {FT <: Real} =
     RoughDielectricSurface{float(FT)}(float(FT)(σ), float(FT)(n_scale))
 
 function RoughDielectricSurface(σ::Real, n_scale::Real)
@@ -137,7 +137,7 @@ function RoughDielectricSurface(; σ::Real = 0.15, n_scale::Real = one(typeof(σ
     return RoughDielectricSurface(σ, n_scale)
 end
 
-function RoughDielectricSurface{FT}(; σ = FT(0.15), n_scale = one(FT)) where {FT<:Real}
+function RoughDielectricSurface{FT}(; σ = FT(0.15), n_scale = one(FT)) where {FT <: Real}
     return RoughDielectricSurface{FT}(FT(σ), FT(n_scale))
 end
 
@@ -157,7 +157,7 @@ promotion or ``0/0`` singularities at ``\alpha_{\mathrm{deg}} = 0^\circ`` or ``9
   Stern–Allen closed form using ``b_1 = \cos\alpha\sqrt{n_r^2 - \sin^2\alpha}``,
   avoiding ``\sqrt{0}`` derivative singularities at ``\alpha_{\mathrm{deg}} = 90^\circ``.
 """
-@inline function calctav_smooth(α_deg::FTA, nr::FTN) where {FTA<:Real,FTN<:Real}
+@inline function calctav_smooth(α_deg::FTA, nr::FTN) where {FTA <: Real, FTN <: Real}
     FT = float(promote_type(FTA, FTN))
     BFT = _leaf_base_float(FT)
     a_val = prospect_primal(α_deg)
@@ -214,8 +214,9 @@ promotion or ``0/0`` singularities at ``\alpha_{\mathrm{deg}} = 0^\circ`` or ``9
     tp1 = -two * n2 * (b - a) / np2
     tp2 = -two * n2 * np * log(b / a) / nm2
     tp3 = n2 * (inv(b) - inv(a)) * half
-    tp4 = BFT(16) * n4 * (n4 + one(FT)) *
-          log((two * np * b - nm2) / (two * np * a - nm2)) / (np3 * nm2)
+    tp4 =
+        BFT(16) * n4 * (n4 + one(FT)) *
+        log((two * np * b - nm2) / (two * np * a - nm2)) / (np3 * nm2)
     tp5 = BFT(16) * n6 * (inv(two * np * b - nm2) - inv(two * np * a - nm2)) / np3
     tp = tp1 + tp2 + tp3 + tp4 + tp5
     return (ts + tp) / (two * sa2)
@@ -232,7 +233,9 @@ directly from ``\tan^2\theta_h = (H_x^2 + H_y^2) / H_z^2`` and
 ``\cos^2\theta_h = H_z^2 / \|\mathbf{H}\|^2`` without inverse trigonometric
 functions (``C^\infty`` smooth at ``\theta_h = 0``).
 """
-@inline function beckmann_D(tan2_th::FT1, cos2_th::FT2, σ::FT3) where {FT1<:Real,FT2<:Real,FT3<:Real}
+@inline function beckmann_D(
+    tan2_th::FT1, cos2_th::FT2, σ::FT3,
+) where {FT1 <: Real, FT2 <: Real, FT3 <: Real}
     FT = float(promote_type(FT1, FT2, FT3))
     BFT = _leaf_base_float(FT)
     t_val = prospect_primal(tan2_th)
@@ -260,7 +263,7 @@ flat ``C^\infty`` nadir neighborhood ``(1 - \mu^2)\sigma^2 \le \mu^2 / a_{\max}^
 before forming ``\sqrt{1 - \mu^2}``, eliminating ``0/0`` and ``\sqrt{0}``
 `ForwardDiff.Dual` singularities at ``\mu = 1``.
 """
-@inline function smith_beckmann_G1(μ_in::FT1, σ_in::FT2) where {FT1<:Real,FT2<:Real}
+@inline function smith_beckmann_G1(μ_in::FT1, σ_in::FT2) where {FT1 <: Real, FT2 <: Real}
     FT = float(promote_type(FT1, FT2))
     BFT = _leaf_base_float(FT)
     μ = FT(μ_in)
@@ -293,7 +296,7 @@ end
 Algebraic unpolarized Fresnel reflectance `(r_s² + r_p²) / 2` from local
 incidence cosine `c_i = ω_i ⋅ h >= 0` and `s_i² = sin² α_inc` without `acos`/`asin`.
 """
-@inline function fresnel_unpolarized_cos(c_i::FT, s_i2::FT, n_eff::FT) where {FT<:Real}
+@inline function fresnel_unpolarized_cos(c_i::FT, s_i2::FT, n_eff::FT) where {FT <: Real}
     n2 = n_eff * n_eff
     g = sqrt(n2 - s_i2)
     rs = (c_i - g) / (c_i + g)
@@ -307,7 +310,7 @@ end
     sθi::FT,
     n_eff::FT,
     σ::FT,
-) where {FT<:Real}
+) where {FT <: Real}
     BFT = _leaf_base_float(FT)
     g1i = smith_beckmann_G1(μi, σ)
     two = one(FT) + one(FT)
@@ -372,7 +375,7 @@ end
     sθi::FT,
     σ::FT,
     weight_outer::FT,
-) where {FT<:Real}
+) where {FT <: Real}
     BFT = _leaf_base_float(FT)
     g1i = smith_beckmann_G1(μi, σ) * weight_outer
     two = one(FT) + one(FT)
@@ -443,7 +446,7 @@ end
     return moms
 end
 
-@inline function _moments_to_cheb32_weights(moms::Vector{FT}) where {FT<:Real}
+@inline function _moments_to_cheb32_weights(moms::Vector{FT}) where {FT <: Real}
     BFT = _leaf_base_float(FT)
     return ntuple(Val(_CHEB32_M)) do j
         cj = _CHEB32_CT[j]
@@ -455,13 +458,18 @@ end
     end
 end
 
-@inline function _microfacet_dir_cheb32_weights(::Type{FT}, μi::FT, sθi::FT, σ::FT) where {FT<:Real}
+@inline function _microfacet_dir_cheb32_weights(
+    ::Type{FT},
+    μi::FT,
+    sθi::FT,
+    σ::FT,
+) where {FT <: Real}
     moms = zeros(FT, _CHEB32_M)
     _accum_cheb32_moments!(moms, μi, sθi, σ, one(FT))
     return _moments_to_cheb32_weights(moms)
 end
 
-@inline function _eval_cheb32_fresnel(w::NTuple{_CHEB32_M,FT}, n_eff::FT) where {FT<:Real}
+@inline function _eval_cheb32_fresnel(w::NTuple{_CHEB32_M, FT}, n_eff::FT) where {FT <: Real}
     BFT = _leaf_base_float(FT)
     acc = zero(FT)
     @inbounds for j in 1:_CHEB32_M
@@ -471,23 +479,23 @@ end
     return acc
 end
 
-struct _PreparedRoughSurfaceCheb{FT<:Real}
+struct _PreparedRoughSurfaceCheb{FT <: Real}
     σ::FT
     n_scale::FT
     hemispherical::Bool
     fallback_direct::Bool
-    w_hem::NTuple{_CHEB32_M,FT}
-    w_dir::NTuple{_CHEB32_M,FT}
+    w_hem::NTuple{_CHEB32_M, FT}
+    w_dir::NTuple{_CHEB32_M, FT}
 end
 
-@inline _prepare_surface_cheb(::Type{FT}, ::ConeSurface, ::FT, ::Bool) where {FT<:Real} = nothing
+@inline _prepare_surface_cheb(::Type{FT}, ::ConeSurface, ::FT, ::Bool) where {FT <: Real} = nothing
 
 function _prepare_surface_cheb(
     ::Type{FT},
     surface::RoughDielectricSurface,
     μ_in::FT,
     hemispherical::Bool,
-) where {FT<:Real}
+) where {FT <: Real}
     BFT = _leaf_base_float(FT)
     σ = FT(surface.σ)
     n_scale = FT(surface.n_scale)
@@ -525,7 +533,7 @@ end
     nr::FT,
     n_surf::FT,
     hemispherical::Bool,
-) where {FT<:Real}
+) where {FT <: Real}
     return surface_interface_optics(surface, μ_in, nr; hemispherical, n_surface = n_surf)
 end
 
@@ -536,7 +544,7 @@ end
     nr::FT,
     n_surf::FT,
     hemispherical::Bool,
-) where {FT<:Real}
+) where {FT <: Real}
     BFT = _leaf_base_float(FT)
     n_eff = prep.n_scale * n_surf
     (isfinite(prospect_primal(nr)) && prospect_primal(nr) > one(BFT)) ||
@@ -582,7 +590,7 @@ exact `ForwardDiff` tangents at nadir ``\mu_{\mathrm{in}} = 1``.
     μ_in::FT1,
     n_eff_in::FT2,
     σ_in::FT3,
-) where {FT1<:Real,FT2<:Real,FT3<:Real}
+) where {FT1 <: Real, FT2 <: Real, FT3 <: Real}
     FT = float(promote_type(FT1, FT2, FT3))
     BFT = _leaf_base_float(FT)
     μi = FT(μ_in)
@@ -605,7 +613,9 @@ exact `ForwardDiff` tangents at nadir ``\mu_{\mathrm{in}} = 1``.
         if u_sin2 isa ForwardDiff.Dual && !_same_val_and_partials(u_sin2, zero(FT))
             # Smooth dependence on u_sin2 = 1 - μ_in^2 at nadir by azimuthal symmetry;
             # evaluate r_δ on primal (n_p, sig_p) so Dual perturbations in (n_eff, σ) are not divided by δ^2!
-            δ = BFT === Float32 ? min(BFT(5e-2), sig_p * BFT(0.25)) : min(BFT(1e-3), sig_p * BFT(0.05))
+            δ =
+                BFT === Float32 ? min(BFT(5e-2), sig_p * BFT(0.25)) :
+                min(BFT(1e-3), sig_p * BFT(0.05))
             μ_δ = sqrt(one(BFT) - δ * δ)
             r_δ = _microfacet_directional_reflectance_core(μ_δ, δ, n_p, sig_p)
             slope_u = (r_δ - prospect_primal(r0)) / (δ * δ)
@@ -626,7 +636,9 @@ Compute bi-hemispherical single-bounce microfacet reflectance:
 R_{\mathrm{hem}}(n_{\mathrm{eff}}, \sigma) = 2 \int_0^1 R_{\mathrm{surf},1}(\mu, n_{\mathrm{eff}}, \sigma)\,\mu\,\mathrm{d}\mu = \int_0^1 R_{\mathrm{surf},1}(\sqrt{v}, n_{\mathrm{eff}}, \sigma)\,\mathrm{d}v.
 ```
 """
-@inline function microfacet_hemispherical_reflectance(n_eff_in::FT1, σ_in::FT2) where {FT1<:Real,FT2<:Real}
+@inline function microfacet_hemispherical_reflectance(
+    n_eff_in::FT1, σ_in::FT2,
+) where {FT1 <: Real, FT2 <: Real}
     FT = float(promote_type(FT1, FT2))
     BFT = _leaf_base_float(FT)
     n_eff = FT(n_eff_in)
@@ -684,7 +696,7 @@ obeys exact isothermal detailed-balance étendue invariance
     nr_in::FTN;
     hemispherical::Bool = false,
     n_surface::FTW = nr_in,
-) where {FTS<:Real,FTM<:Real,FTN<:Real,FTW<:Real}
+) where {FTS <: Real, FTM <: Real, FTN <: Real, FTW <: Real}
     FT = float(promote_type(FTS, FTM, FTN, FTW))
     BFT = _leaf_base_float(FT)
     nr = FT(nr_in)
@@ -709,7 +721,7 @@ end
     nr_in::FTN;
     hemispherical::Bool = false,
     n_surface::FTW = nr_in,
-) where {FTS<:Real,FTM<:Real,FTN<:Real,FTW<:Real}
+) where {FTS <: Real, FTM <: Real, FTN <: Real, FTW <: Real}
     FT = float(promote_type(FTS, FTM, FTN, FTW))
     BFT = _leaf_base_float(FT)
     nr = FT(nr_in)

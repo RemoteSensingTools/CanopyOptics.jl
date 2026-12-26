@@ -30,17 +30,17 @@ include("test_piecewise_birth.jl")
 end
 include("plate_emission_batches.jl")
 @testset "Regular plate emission CPU batches" begin
-    check_plate_emission_batches(identity,()->nothing)
+    check_plate_emission_batches(identity, ()->nothing)
 end
 
 include("test_pigment_absorption.jl")
 include("pigment_batches.jl")
 @testset "Pigment allocation CPU batches" begin
-    check_pigment_batches(identity,()->nothing)
+    check_pigment_batches(identity, ()->nothing)
 end
 include("pigment_spectral_fixture.jl")
 @testset "Actual PROSPECT pigment spectra CPU" begin
-    check_pigment_spectra(identity,()->nothing)
+    check_pigment_spectra(identity, ()->nothing)
 end
 
 include("test_angular_normalization.jl")
