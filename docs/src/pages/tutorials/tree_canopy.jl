@@ -22,16 +22,16 @@ using CanopyOptics: bulk_G, G, LeafComponent, StemComponent, BranchComponent,
 
 # ## A leaf-only canopy (the default)
 
-# Passing only `LAI` produces a single-component canopy equivalent to
+# Passing only `lai` produces a single-component canopy equivalent to
 # the existing `LeafComponent`-only construction.
 
-leaves_only = TreeCanopy(LAI = 4.0)
+leaves_only = TreeCanopy(lai = 4.0)
 
 #-
 
 length(leaves_only.components)
 
-# `bulk_G` over a μ grid then equals `LAI · G(μ, spherical)`:
+# `bulk_G` over a μ grid then equals `lai · G(μ, spherical)`:
 
 μ_test = [0.1, 0.3, 0.5, 0.7, 1.0]
 bulk_G_leaves = bulk_G(leaves_only, μ_test)
@@ -43,14 +43,14 @@ bulk_G_leaves ≈ analytical
 
 # ## Leaves + stems
 
-# Adding `SAI > 0` (stem area index, m² stem / m² ground) appends a
+# Adding `sai > 0` (stem area index, m² stem / m² ground) appends a
 # `StemComponent` to the canopy.  Stems default to:
 #
 #   - opaque Lambertian scattering (no transmission)
 #   - erectophile angle distribution (mostly vertical)
 #   - broadband bark reflectance R = 0.25 (Bonan 2019, Table 14.1)
 
-leaves_and_stems = TreeCanopy(LAI = 4.0, SAI = 0.9)
+leaves_and_stems = TreeCanopy(lai = 4.0, sai = 0.9)
 
 #-
 
@@ -75,7 +75,7 @@ bulk_G_stems .- bulk_G_leaves
 # slightly higher broadband reflectance (R = 0.30) than mature
 # stems — younger / smoother bark.
 
-full_canopy = TreeCanopy(LAI = 4.0, SAI = 0.9, BAI = 0.1)
+full_canopy = TreeCanopy(lai = 4.0, sai = 0.9, bai = 0.1)
 
 #-
 
@@ -100,7 +100,7 @@ bark_LUT = CanopyOptics.LUTWoodReflectance(
 
 #-
 
-canopy_LUT_bark = TreeCanopy(LAI = 4.0, SAI = 0.9,
+canopy_LUT_bark = TreeCanopy(lai = 4.0, sai = 0.9,
     stem_kwargs = (; R = bark_LUT))
 stem_component = canopy_LUT_bark.components[2]
 CanopyOptics.wood_reflectance(stem_component.scatterer, 800.0)
@@ -115,6 +115,6 @@ CanopyOptics.wood_reflectance(stem_component.scatterer, 800.0)
 #
 # No solver uses a `MixedCanopy` yet. RRTMGP, ClimaLand and CanopyColumn do not
 # read it. vSmartMOM accepts it as `canopy_scattering` but does not treat it
-# correctly: `CanopySurface` computes the intercepting area from its own `LAI` and
+# correctly: `CanopySurface` computes the intercepting area from its own `lai` and
 # single leaf-angle law, and multiplies `Z` by the leaf albedo `R + T`, one number
 # for all directions, instead of `bulk_G` and `bulk_albedo`.

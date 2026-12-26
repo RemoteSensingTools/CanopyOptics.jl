@@ -189,7 +189,7 @@ that intercepts nothing.
 
 # Examples
 ```jldoctest
-julia> canopy = TreeCanopy(LAI = 2.0, SAI = 2.0,
+julia> canopy = TreeCanopy(lai = 2.0, sai = 2.0,
                            stem_kwargs = (; R = 0.1, LAD = spherical_leaves()));
 
 julia> bulk_albedo(canopy, [0.5]) ≈ [(0.4 + 0.1) / 2]
@@ -219,7 +219,7 @@ end
 #####
 
 """
-    LeafComponent(; LAI, scatterer = nothing, LAD = nothing,
+    LeafComponent(; lai, scatterer = nothing, LAD = nothing,
                   clumping = nothing) -> CanopyComponent
 
 Convenience constructor for the **leaf** scattering population of a
@@ -230,34 +230,34 @@ either via kwarg: e.g. `scatterer = some_prospect_driven_scatterer`
 or `LAD = planophile_leaves(FT)`.
 
 When `scatterer` and `LAD` are left at their defaults, they are
-constructed in the float type of `LAI` — so `LeafComponent(LAI = 3.5f0)`
+constructed in the float type of `lai` — so `LeafComponent(lai = 3.5f0)`
 returns a `CanopyComponent{Float32, ...}` end-to-end, with no silent
 Float64 promotion.
 
-`LAI` is the one-sided leaf area index `[m² leaf / m² ground]`.  Must
+`lai` is the one-sided leaf area index `[m² leaf / m² ground]`.  Must
 be non-negative (throws `DomainError` otherwise).
 
 The resulting `CanopyComponent` plugs directly into
 [`MixedCanopy`](@ref) and the existing `compute_Z_matrices`,
 `bulk_G`, `effective_G` paths — no other call sites change.
 """
-function LeafComponent(; LAI::Real,
+function LeafComponent(; lai::Real,
     scatterer::Union{AbstractCanopyScatteringType, Nothing} = nothing,
     LAD::Union{AbstractLeafDistribution, Nothing} = nothing,
     clumping = nothing)
-    LAI ≥ 0 || throw(DomainError(LAI, "LeafComponent: LAI must be non-negative"))
-    FT = float(typeof(LAI))
+    lai ≥ 0 || throw(DomainError(lai, "LeafComponent: LAI must be non-negative"))
+    FT = float(typeof(lai))
     if scatterer === nothing
         scatterer = BiLambertianCanopyScattering{FT}()
     end
     if LAD === nothing
         LAD = spherical_leaves(_canopy_scattering_ft(scatterer))
     end
-    return CanopyComponent(scatterer, LAD, LAI; clumping = clumping)
+    return CanopyComponent(scatterer, LAD, lai; clumping = clumping)
 end
 
 """
-    StemComponent(; SAI, R = 0.25, scatterer = nothing, LAD = nothing,
+    StemComponent(; sai, R = 0.25, scatterer = nothing, LAD = nothing,
                   clumping = nothing) -> CanopyComponent
 
 Convenience constructor for the **stem** scattering population.
@@ -276,19 +276,19 @@ Ecosystem Modeling*, Table 14.1).  Pass `scatterer = ...` to override
 the entire scattering model (rarely needed).
 
 When `scatterer` and `LAD` are left at their defaults, they are
-constructed in the float type of `SAI` — so `StemComponent(SAI = 0.9f0)`
+constructed in the float type of `sai` — so `StemComponent(sai = 0.9f0)`
 returns a `CanopyComponent{Float32, ...}` end-to-end.
 
-`SAI` is the one-sided stem area index `[m² stem / m² ground]`.  Must
+`sai` is the one-sided stem area index `[m² stem / m² ground]`.  Must
 be non-negative (throws `DomainError` otherwise).
 """
-function StemComponent(; SAI::Real,
+function StemComponent(; sai::Real,
     R = 0.25,
     scatterer::Union{AbstractCanopyScatteringType, Nothing} = nothing,
     LAD::Union{AbstractLeafDistribution, Nothing} = nothing,
     clumping = nothing)
-    SAI ≥ 0 || throw(DomainError(SAI, "StemComponent: SAI must be non-negative"))
-    FT = float(typeof(SAI))
+    sai ≥ 0 || throw(DomainError(sai, "StemComponent: SAI must be non-negative"))
+    FT = float(typeof(sai))
     if scatterer === nothing
         reflectance = if R isa AbstractWoodReflectance
             R
@@ -300,11 +300,11 @@ function StemComponent(; SAI::Real,
     if LAD === nothing
         LAD = erectophile_leaves(_canopy_scattering_ft(scatterer))
     end
-    return CanopyComponent(scatterer, LAD, SAI; clumping = clumping)
+    return CanopyComponent(scatterer, LAD, sai; clumping = clumping)
 end
 
 """
-    BranchComponent(; BAI, R = 0.30, scatterer = nothing, LAD = nothing,
+    BranchComponent(; bai, R = 0.30, scatterer = nothing, LAD = nothing,
                     clumping = nothing) -> CanopyComponent
 
 Convenience constructor for the **branch** scattering population.
@@ -318,19 +318,19 @@ reflect smoother branch bark; override with any
 [`AbstractWoodReflectance`](@ref) for band-resolved spectra.
 
 When `scatterer` and `LAD` are left at their defaults, they are
-constructed in the float type of `BAI` — so `BranchComponent(BAI = 0.1f0)`
+constructed in the float type of `bai` — so `BranchComponent(bai = 0.1f0)`
 returns a `CanopyComponent{Float32, ...}` end-to-end.
 
-`BAI` is the one-sided branch area index `[m² branch / m² ground]`.
+`bai` is the one-sided branch area index `[m² branch / m² ground]`.
 Must be non-negative (throws `DomainError` otherwise).
 """
-function BranchComponent(; BAI::Real,
+function BranchComponent(; bai::Real,
     R = 0.30,
     scatterer::Union{AbstractCanopyScatteringType, Nothing} = nothing,
     LAD::Union{AbstractLeafDistribution, Nothing} = nothing,
     clumping = nothing)
-    BAI ≥ 0 || throw(DomainError(BAI, "BranchComponent: BAI must be non-negative"))
-    FT = float(typeof(BAI))
+    bai ≥ 0 || throw(DomainError(bai, "BranchComponent: BAI must be non-negative"))
+    FT = float(typeof(bai))
     if scatterer === nothing
         reflectance = if R isa AbstractWoodReflectance
             R
@@ -342,11 +342,11 @@ function BranchComponent(; BAI::Real,
     if LAD === nothing
         LAD = plagiophile_leaves(_canopy_scattering_ft(scatterer))
     end
-    return CanopyComponent(scatterer, LAD, BAI; clumping = clumping)
+    return CanopyComponent(scatterer, LAD, bai; clumping = clumping)
 end
 
 """
-    TreeCanopy(; LAI, SAI = 0, BAI = 0,
+    TreeCanopy(; lai, sai = 0, bai = 0,
                leaf_kwargs = (;), stem_kwargs = (;), branch_kwargs = (;))
         -> MixedCanopy
 
@@ -354,7 +354,7 @@ One-line constructor for "leaves + stems + branches" tree canopies.
 Returns a [`MixedCanopy`](@ref) with up to three
 [`CanopyComponent`](@ref)s.
 
-A `SAI` or `BAI` of zero **omits the corresponding component
+A `sai` or `bai` of zero **omits the corresponding component
 entirely** — `MixedCanopy` doesn't carry spurious zero-area
 populations in its projected-area weighting.  When SAI = BAI = 0 the
 result is a single-component `MixedCanopy` whose `bulk_G` matches
@@ -368,9 +368,9 @@ example, to use band-resolved bark reflectance:
 ```julia
 using CanopyOptics
 canopy = TreeCanopy(;
-    LAI = 4.0,
-    SAI = 0.9,
-    BAI = 0.1,
+    lai = 4.0,
+    sai = 0.9,
+    bai = 0.1,
     stem_kwargs = (; R = LUTWoodReflectance(
         grid = [400, 800, 2500], R = [0.10, 0.20, 0.45], grid_unit = :nm)),
 )
@@ -379,9 +379,9 @@ canopy = TreeCanopy(;
 The resulting `MixedCanopy` works with `bulk_G`, `compute_Z_matrices` and
 `bulk_albedo`. A solver must take all three from it; none does so yet.
 """
-function TreeCanopy(; LAI::Real,
-    SAI::Real = zero(LAI),
-    BAI::Real = zero(LAI),
+function TreeCanopy(; lai::Real,
+    sai::Real = zero(lai),
+    bai::Real = zero(lai),
     leaf_kwargs::NamedTuple = (;),
     stem_kwargs::NamedTuple = (;),
     branch_kwargs::NamedTuple = (;))
@@ -389,16 +389,16 @@ function TreeCanopy(; LAI::Real,
     # inputs.  Reject up front so a negative SAI / BAI never silently
     # collapses to an LAI-only canopy via the `> zero(...)` gating
     # below.
-    LAI ≥ 0 || throw(DomainError(LAI, "TreeCanopy: LAI must be non-negative"))
-    SAI ≥ 0 || throw(DomainError(SAI, "TreeCanopy: SAI must be non-negative"))
-    BAI ≥ 0 || throw(DomainError(BAI, "TreeCanopy: BAI must be non-negative"))
+    lai ≥ 0 || throw(DomainError(lai, "TreeCanopy: LAI must be non-negative"))
+    sai ≥ 0 || throw(DomainError(sai, "TreeCanopy: SAI must be non-negative"))
+    bai ≥ 0 || throw(DomainError(bai, "TreeCanopy: BAI must be non-negative"))
     components = CanopyComponent[]
-    push!(components, LeafComponent(; LAI = LAI, leaf_kwargs...))
-    if SAI > zero(SAI)
-        push!(components, StemComponent(; SAI = SAI, stem_kwargs...))
+    push!(components, LeafComponent(; lai = lai, leaf_kwargs...))
+    if sai > zero(sai)
+        push!(components, StemComponent(; sai = sai, stem_kwargs...))
     end
-    if BAI > zero(BAI)
-        push!(components, BranchComponent(; BAI = BAI, branch_kwargs...))
+    if bai > zero(bai)
+        push!(components, BranchComponent(; bai = bai, branch_kwargs...))
     end
     return MixedCanopy(Tuple(components))
 end

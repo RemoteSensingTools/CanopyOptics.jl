@@ -353,8 +353,8 @@ using Unitful
         @test G(μ8_vw, lad) ≈ G(μ8, lad)
 
         tree = TreeCanopy(
-            LAI = 3.0,
-            SAI = 0.5,
+            lai = 3.0,
+            sai = 0.5,
             leaf_kwargs = (; clumping = EmpiricalDirectionalClumping(Ω₀ = 0.75)),
         )
         bg_off = bulk_G(tree, μ8_off; clumped = true)

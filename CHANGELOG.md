@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.0
+
+- **Breaking, names only:** `TreeCanopy`, `LeafComponent`, `StemComponent` and `BranchComponent` take `lai`, `sai`
+  and `bai` (were `LAI`, `SAI`, `BAI`).
+
 ## 0.3.1
 
 ### Added

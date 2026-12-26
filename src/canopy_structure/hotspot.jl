@@ -35,7 +35,7 @@ disables the correction and returns the independent-gap probability.
 
 `h` is not the size `hotspot` of [`foursail`](@ref), which is the correlation
 length `s` divided by canopy height. In a uniform canopy of total leaf area index
-`LAI`, the length `s` corresponds to ``h = s\,\mathrm{LAI}``. 4SAIL also multiplies the
+`lai`, the length `s` corresponds to ``h = s\,\mathrm{LAI}``. 4SAIL also multiplies the
 angular distance by ``2/(k_s + k_o)`` to offset longer leaf shadows at large zenith
 angles (Verhoef & Bach 2007, Sect. 2.3.4); the same gap probability follows here with
 

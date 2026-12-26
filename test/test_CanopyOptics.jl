@@ -282,13 +282,13 @@ CanopyOptics.clumping_index(c::LinearTestClumping, μ::Real) = c.overhead + c.sl
         @test near > far > 1
 
         # Same sunlit and visible ground as 4SAIL after the documented conversion of sizes.
-        s, LAI = 0.1, 4.0
+        s, lai = 0.1, 4.0
         g = CanopyOptics.FourSAILGeometry(CanopyOptics.spherical_leaves();
             sza_deg = 50.0, vza_deg = 30.0, raa_deg = 20.0)
-        same_width = CanopyOptics.view_hotspot(CanopyOptics.LeafSizeHotSpot(s), g, LAI)
+        same_width = CanopyOptics.view_hotspot(CanopyOptics.LeafSizeHotSpot(s), g, lai)
         @test CanopyOptics.joint_gap_probability(
-            same_width, g.ks, g.ko, g.μs, g.μo, g.dϕ, LAI) ≈
-              first(CanopyOptics._foursail_hotspot(LAI, s, exp(-g.ks * LAI), g.ks, g.ko, g.dso))
+            same_width, g.ks, g.ko, g.μs, g.μo, g.dϕ, lai) ≈
+              first(CanopyOptics._foursail_hotspot(lai, s, exp(-g.ks * lai), g.ks, g.ko, g.dso))
 
         @test CanopyOptics.canopy_extinction(0.5f0, 0.25f0) === 2.0f0
 
@@ -691,7 +691,7 @@ CanopyOptics.clumping_index(c::LinearTestClumping, μ::Real) = c.overhead + c.sl
         @test isdefined(CanopyOptics, :TreeCanopy)
 
         # ---- LeafComponent defaults ----
-        leaf = CanopyOptics.LeafComponent(LAI = 3.5)
+        leaf = CanopyOptics.LeafComponent(lai = 3.5)
         @test leaf isa CanopyOptics.CanopyComponent
         @test leaf.area_index == 3.5
         @test leaf.scatterer isa CanopyOptics.BiLambertianCanopyScattering
@@ -702,7 +702,7 @@ CanopyOptics.clumping_index(c::LinearTestClumping, μ::Real) = c.overhead + c.sl
         @test all(isapprox.(vec(CanopyOptics.G(μ_test, leaf.LAD)), 0.5; rtol = 1e-2))
 
         # ---- StemComponent defaults ----
-        stem = CanopyOptics.StemComponent(SAI = 0.9)
+        stem = CanopyOptics.StemComponent(sai = 0.9)
         @test stem.area_index == 0.9
         @test stem.scatterer isa CanopyOptics.LambertianWoodCanopyScattering
         @test CanopyOptics.wood_reflectance(stem.scatterer) == 0.25
@@ -714,7 +714,7 @@ CanopyOptics.clumping_index(c::LinearTestClumping, μ::Real) = c.overhead + c.sl
         @test all(0.0 .< G_stem .< 1.0)
 
         # ---- BranchComponent defaults ----
-        branch = CanopyOptics.BranchComponent(BAI = 0.1)
+        branch = CanopyOptics.BranchComponent(bai = 0.1)
         @test branch.area_index == 0.1
         @test branch.scatterer isa CanopyOptics.LambertianWoodCanopyScattering
         @test CanopyOptics.wood_reflectance(branch.scatterer) == 0.30
@@ -726,7 +726,7 @@ CanopyOptics.clumping_index(c::LinearTestClumping, μ::Real) = c.overhead + c.sl
 
         # ---- Scalar vs AbstractWoodReflectance R ----
         stem_lut = CanopyOptics.StemComponent(
-            SAI = 0.9,
+            sai = 0.9,
             R = CanopyOptics.LUTWoodReflectance(
                 grid = [400.0, 800.0, 2500.0],
                 R = [0.10, 0.20, 0.45],
@@ -738,7 +738,7 @@ CanopyOptics.clumping_index(c::LinearTestClumping, μ::Real) = c.overhead + c.sl
         @test CanopyOptics.wood_reflectance(stem_lut.scatterer, 400.0) ≈ 0.10
 
         # ---- TreeCanopy: leaf-only when SAI = BAI = 0 ----
-        canopy_leaves = CanopyOptics.TreeCanopy(LAI = 4.0)
+        canopy_leaves = CanopyOptics.TreeCanopy(lai = 4.0)
         @test canopy_leaves isa CanopyOptics.MixedCanopy
         @test length(canopy_leaves.components) == 1
         # bulk_G must match the analytical leaf-only AI · G(μ).
@@ -747,7 +747,7 @@ CanopyOptics.clumping_index(c::LinearTestClumping, μ::Real) = c.overhead + c.sl
         @test CanopyOptics.bulk_G(canopy_leaves, μ_test) ≈ 4.0 .* G_leaf
 
         # ---- TreeCanopy: full 3-component ----
-        canopy_full = CanopyOptics.TreeCanopy(LAI = 4.0, SAI = 0.9, BAI = 0.1)
+        canopy_full = CanopyOptics.TreeCanopy(lai = 4.0, sai = 0.9, bai = 0.1)
         @test length(canopy_full.components) == 3
         # AI accounting: areas in each component match the constructor inputs.
         @test canopy_full.components[1].area_index == 4.0
@@ -761,7 +761,7 @@ CanopyOptics.clumping_index(c::LinearTestClumping, μ::Real) = c.overhead + c.sl
         @test CanopyOptics.bulk_G(canopy_full, μ_test) ≈ G_full_expected
 
         # ---- TreeCanopy: SAI > 0, BAI = 0 (two-component) ----
-        canopy_stem = CanopyOptics.TreeCanopy(LAI = 4.0, SAI = 0.9)
+        canopy_stem = CanopyOptics.TreeCanopy(lai = 4.0, sai = 0.9)
         @test length(canopy_stem.components) == 2
         @test canopy_stem.components[2].area_index == 0.9
 
@@ -776,8 +776,8 @@ CanopyOptics.clumping_index(c::LinearTestClumping, μ::Real) = c.overhead + c.sl
 
         # ---- Bark spectrum: Z at one wavelength equals Z with that constant bark ----
         bark_lut = CanopyOptics.TreeCanopy(
-            LAI = 4.0,
-            SAI = 0.9,
+            lai = 4.0,
+            sai = 0.9,
             stem_kwargs = (;
                 R =
                 CanopyOptics.LUTWoodReflectance(
@@ -785,7 +785,7 @@ CanopyOptics.clumping_index(c::LinearTestClumping, μ::Real) = c.overhead + c.sl
                     R = [0.10, 0.20, 0.45],
                 )),
         )
-        bark_800 = CanopyOptics.TreeCanopy(LAI = 4.0, SAI = 0.9, stem_kwargs = (; R = 0.20))
+        bark_800 = CanopyOptics.TreeCanopy(lai = 4.0, sai = 0.9, stem_kwargs = (; R = 0.20))
         for m in (0, 0:2)
             @test all(CanopyOptics.compute_Z_matrices(bark_lut, μ_z, m; quadrature,
                 spectral_coordinate = 800.0) .≈
@@ -794,7 +794,7 @@ CanopyOptics.clumping_index(c::LinearTestClumping, μ::Real) = c.overhead + c.sl
 
         # ---- Float32 path with explicit scatterer / LAD ----
         leaf32 = CanopyOptics.LeafComponent(
-            LAI = Float32(3.5),
+            lai = Float32(3.5),
             scatterer = CanopyOptics.BiLambertianCanopyScattering{Float32}(),
             LAD = CanopyOptics.spherical_leaves(Float32),
         )
@@ -806,43 +806,43 @@ CanopyOptics.clumping_index(c::LinearTestClumping, μ::Real) = c.overhead + c.sl
         # Reviewer Finding #1: the convenience defaults must pick up
         # FT from the area-index argument, not silently promote to
         # Float64 via Float64 default literals (R = 0.25, etc.).
-        leaf_default32 = CanopyOptics.LeafComponent(LAI = Float32(4))
+        leaf_default32 = CanopyOptics.LeafComponent(lai = Float32(4))
         @test typeof(leaf_default32.area_index) === Float32
         @test typeof(leaf_default32.scatterer.R) === Float32
         @test typeof(leaf_default32.scatterer.T) === Float32
         @test leaf_default32.clumping isa CanopyOptics.NoClumping{Float32}
 
-        stem_default32 = CanopyOptics.StemComponent(SAI = Float32(0.9))
+        stem_default32 = CanopyOptics.StemComponent(sai = Float32(0.9))
         @test typeof(stem_default32.area_index) === Float32
         @test typeof(CanopyOptics.wood_reflectance(stem_default32.scatterer)) === Float32
         @test stem_default32.clumping isa CanopyOptics.NoClumping{Float32}
 
-        branch_default32 = CanopyOptics.BranchComponent(BAI = Float32(0.1))
+        branch_default32 = CanopyOptics.BranchComponent(bai = Float32(0.1))
         @test typeof(branch_default32.area_index) === Float32
         @test typeof(CanopyOptics.wood_reflectance(branch_default32.scatterer)) === Float32
 
         # TreeCanopy at Float32 must produce Float32 components for
         # every population.
-        tree32 = CanopyOptics.TreeCanopy(LAI = Float32(4),
-            SAI = Float32(0.9),
-            BAI = Float32(0.1))
+        tree32 = CanopyOptics.TreeCanopy(lai = Float32(4),
+            sai = Float32(0.9),
+            bai = Float32(0.1))
         for c in tree32.components
             @test typeof(c.area_index) === Float32
             @test c.clumping isa CanopyOptics.NoClumping{Float32}
         end
 
         # ---- Negative-area validation (Finding #3) ----
-        @test_throws DomainError CanopyOptics.LeafComponent(LAI = -1.0)
-        @test_throws DomainError CanopyOptics.StemComponent(SAI = -0.1)
-        @test_throws DomainError CanopyOptics.BranchComponent(BAI = -0.05)
-        @test_throws DomainError CanopyOptics.TreeCanopy(LAI = -1.0)
-        @test_throws DomainError CanopyOptics.TreeCanopy(LAI = 4.0, SAI = -0.1)
-        @test_throws DomainError CanopyOptics.TreeCanopy(LAI = 4.0, BAI = -0.05)
+        @test_throws DomainError CanopyOptics.LeafComponent(lai = -1.0)
+        @test_throws DomainError CanopyOptics.StemComponent(sai = -0.1)
+        @test_throws DomainError CanopyOptics.BranchComponent(bai = -0.05)
+        @test_throws DomainError CanopyOptics.TreeCanopy(lai = -1.0)
+        @test_throws DomainError CanopyOptics.TreeCanopy(lai = 4.0, sai = -0.1)
+        @test_throws DomainError CanopyOptics.TreeCanopy(lai = 4.0, bai = -0.05)
         # Zero is allowed (LAI = 0 for a bare canopy, SAI / BAI = 0 to
         # omit those populations).
-        bare = CanopyOptics.TreeCanopy(LAI = 0.0)
+        bare = CanopyOptics.TreeCanopy(lai = 0.0)
         @test all(iszero, CanopyOptics.bulk_albedo(bare, μ_z))
-        @test length(CanopyOptics.TreeCanopy(LAI = 4.0, SAI = 0.0).components) == 1
+        @test length(CanopyOptics.TreeCanopy(lai = 4.0, sai = 0.0).components) == 1
     end
 
     @testset "Canopy Z supports ForwardDiff parameters" begin
@@ -870,7 +870,7 @@ CanopyOptics.clumping_index(c::LinearTestClumping, μ::Real) = c.overhead + c.sl
         # Bark reflectance changes both the mixed Z and its factor; their product is linear in it.
         scattered(R) = begin
             canopy = CanopyOptics.MixedCanopy(
-                CanopyOptics.LeafComponent(LAI = 2.0),
+                CanopyOptics.LeafComponent(lai = 2.0),
                 CanopyOptics.CanopyComponent(
                     CanopyOptics.LambertianWoodCanopyScattering(R = R),
                     CanopyOptics.erectophile_leaves(), 1.0))

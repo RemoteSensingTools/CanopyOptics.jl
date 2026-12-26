@@ -862,9 +862,9 @@ end
 
 """
     foursail(leaf_reflectance, leaf_transmittance, soil_reflectance,
-             geometry, LAI; hotspot=0)
+             geometry, lai; hotspot=0)
     foursail(leaf_reflectance, leaf_transmittance, soil_reflectance,
-             geometry_set, LAI; hotspot=0, mode=:full)
+             geometry_set, lai; hotspot=0, mode=:full)
 
 Allocate outputs and evaluate 4SAIL over all wavelengths. For array inputs the
 batched kernel path is used; for scalar inputs this returns a scalar
