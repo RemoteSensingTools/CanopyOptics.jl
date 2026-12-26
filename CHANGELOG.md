@@ -7,6 +7,7 @@
   older versions. The Gauss nodes and weights used at load time (5, 12, 16, 20 and 24 points) are the same bits.
 
 ### Added
+- `LeafSizeHotSpot(size)` and `view_hotspot`: the hot spot of leaves of a size relative to canopy height, as in 4SAIL.
 - `clump_scattering(ρ, τ, Ω_d)` and `CanopyOptics.recollision_denominator(x[, complement], Ω)`
   for within-clump recollision scattering (`ω_e`, `δ_e`) and emission escape (`Ω_d f`).
 - `hemispheric_clumping(model, projection)`: the mean of a clumping model over the

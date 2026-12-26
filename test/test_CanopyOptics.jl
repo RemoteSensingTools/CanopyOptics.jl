@@ -278,7 +278,7 @@ CanopyOptics.clumping_index(c::LinearTestClumping, μ::Real) = c.overhead + c.sl
         s, LAI = 0.1, 4.0
         g = CanopyOptics.FourSAILGeometry(CanopyOptics.spherical_leaves();
                                           sza_deg = 50.0, vza_deg = 30.0, raa_deg = 20.0)
-        same_width = CanopyOptics.KuuskHotSpot(h = s * LAI * (g.ks + g.ko) / 2)
+        same_width = CanopyOptics.view_hotspot(CanopyOptics.LeafSizeHotSpot(s), g, LAI)
         @test CanopyOptics.joint_gap_probability(
             same_width, g.ks, g.ko, g.μs, g.μo, g.dϕ, LAI) ≈
               first(CanopyOptics._foursail_hotspot(LAI, s, exp(-g.ks * LAI), g.ks, g.ko, g.dso))

@@ -145,6 +145,26 @@ end
 FourSAILGeometry(; LAD=spherical_leaves(), kwargs...) =
     FourSAILGeometry(LAD; kwargs...)
 
+"""
+    view_hotspot(model::AbstractHotSpot, g::FourSAILGeometry, lai)
+
+The hot-spot model for [`hotspot_correction`](@ref) at the sun and view of `g` in a canopy of leaf area `lai`: `model`
+itself, or for a [`LeafSizeHotSpot`](@ref) the [`KuuskHotSpot`](@ref) of the same width.
+
+# Examples
+```jldoctest
+julia> g = FourSAILGeometry(spherical_leaves(); sza_deg = 60.0, vza_deg = 60.0, raa_deg = 0.0);
+
+julia> view_hotspot(LeafSizeHotSpot(0.05), g, 4.0).h ≈ 0.05 * 4 * g.ks
+true
+```
+"""
+@inline view_hotspot(model::AbstractHotSpot, g::FourSAILGeometry, lai) = model
+@inline function view_hotspot(model::LeafSizeHotSpot, g::FourSAILGeometry, lai)
+    h = model.size * lai * (g.ks + g.ko) / 2
+    return KuuskHotSpot{typeof(h)}(h)
+end
+
 Base.length(geoms::FourSAILGeometrySet) = length(geoms.ks)
 
 @inline function Base.getindex(geoms::FourSAILGeometrySet, i::Integer)
