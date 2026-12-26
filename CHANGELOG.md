@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.0
 
 ### Changed
 - Version bounds: FastGaussQuadrature 1, CUDA 6 and KernelAbstractions 0.10 are allowed beside the
