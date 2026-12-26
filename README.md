@@ -97,6 +97,8 @@ converts regular `nm` point grids (including the `|dλ / dν|` bin-averaged Jaco
 
 ## Conventions
 
+Code follows [docs/STYLE.md](docs/STYLE.md), the style page of all canopy packages, and `.JuliaFormatter.toml` (JuliaFormatter 2.10.1).
+
 Canopy Z matrices use `Z[i_out, j_in]` and normalize BiLambertian
 leaves by `G(μ_in) * (R + T)`, matching the vSmartMOM phase-matrix
 convention. Use `compute_Z_matrices(model, μ, LD, 0:m_max)` to build a

@@ -1,0 +1,13 @@
+# One setting for all canopy packages (JuliaFormatter 2.10.1, the version ClimaLand's CI uses).
+# CliMA's settings, except where a comment gives the reason.
+margin = 100                             # CliMA 80 to 92: our names are full words
+indent = 4
+always_for_in = true
+whitespace_typedefs = true
+whitespace_ops_in_indices = true
+remove_extra_newlines = false
+join_lines_based_on_source = true        # keeps line breaks that already fit, as ClimaCore does
+disallow_single_arg_nesting = true       # throw(ArgumentError("…")) stays together
+align_matrix = true                      # keeps the columns of tables of numbers
+max_iterations = 3                       # a second pass changed 3 of 446 files
+annotate_untyped_fields_with_any = false # the default would change the code
