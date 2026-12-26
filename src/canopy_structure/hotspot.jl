@@ -59,8 +59,9 @@ KuuskHotSpot{FT}(; h = FT(0.1)) where {FT<:Real} =
     LeafSizeHotSpot(size)
 
 Hot spot of leaves whose horizontal correlation length is `size` times the canopy height, as in [`foursail`](@ref). It
-becomes a [`KuuskHotSpot`](@ref) for one sun, view and leaf area with [`view_hotspot`](@ref). For round leaves of diameter
-`D` in a canopy of height `H` the overlap of two circles is met within about 10 % by `size = 4 D / (3π H)`.
+does not know the leaf area and has no [`hotspot_correction`](@ref) of its own: pass it through [`view_hotspot`](@ref), which
+gives the [`KuuskHotSpot`](@ref) for one sun, view and leaf area. For round leaves of diameter `D` in a canopy of height `H`
+the overlap of two circles is met within about 10 % by `size = 4 D / (3π H)`.
 """
 struct LeafSizeHotSpot{FT<:Real} <: AbstractHotSpot{FT}
     size::FT
