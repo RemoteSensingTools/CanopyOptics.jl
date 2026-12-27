@@ -7,6 +7,8 @@ Hotspot terms are propagation corrections, not leaf scattering matrices: they
 modify the joint probability that the solar and viewing paths see the same
 canopy gaps.  They should therefore be applied where direct-beam source terms
 are assembled, not inside `compute_Z_matrices`.
+
+A model implements [`hotspot_exponent`](@ref); [`hotspot_correction`](@ref) follows from it.
 """
 abstract type AbstractHotSpot{FT <: Real} end
 
@@ -114,8 +116,8 @@ hotspot_correction(model::AbstractHotSpot, k_s, k_o, μ_s, μ_o, dϕ, L) =
 """
     hotspot_exponent(model, k_s, k_o, μ_s, μ_o, dϕ, L)
 
-Return the logarithm of [`hotspot_correction`](@ref), which stays finite where a low sun makes the correction
-itself overflow. A hot-spot model implements this method.
+Return the logarithm [1] of [`hotspot_correction`](@ref), for the same arguments. It stays finite
+where a low sun makes the correction itself overflow.
 """
 function hotspot_exponent(::NoHotSpot, k_s, k_o, μ_s, μ_o, dϕ, L)
     FT = _hotspot_parameter_type(k_s, k_o, μ_s, μ_o, dϕ, L)

@@ -1,10 +1,14 @@
 # Changelog
 
-## Unreleased
+## 0.4.1
 
 ### Added
-- `SmallClumps`, `IndependentLeaves` and `own_crown_gain`: how much more often a leaf in a clump is lit and seen at once.
-- `hotspot_exponent`: the logarithm of `hotspot_correction`. A hot-spot model of your own implements this one now.
+- `AbstractCrownSize` with `SmallClumps`, `IndependentLeaves` and `own_crown_gain`: how much more
+  often a leaf in a clump is lit and seen at once than if both were independent.
+- `hotspot_exponent`: the logarithm of `hotspot_correction`, finite where a low sun makes the
+  correction itself overflow. `hotspot_correction` follows from it with the same bits. A hot-spot
+  model of your own should implement `hotspot_exponent`; one that has only `hotspot_correction`
+  still works here, but not in the views of CanopyColumn.
 
 ## 0.4.0
 

@@ -3,7 +3,8 @@
     clumps, sun = SmallClumps(), 0.6
     gain(Ω, view, azimuth) = own_crown_gain(clumps, Ω, sun, view, azimuth)
     @testset "Without clumps, or with independent leaves, there is no gain" begin
-        @test gain(1.0, 0.3, 0.2) === 0.0 && own_crown_gain(IndependentLeaves(), 0.4, sun, 0.3, 0.2) === 0.0
+        @test gain(1.0, 0.3, 0.2) === 0.0 &&
+              own_crown_gain(IndependentLeaves(), 0.4, sun, 0.3, 0.2) === 0.0
         @test ForwardDiff.derivative(Ω -> gain(Ω, 0.3, 0.2), 1.0) == 0
     end
     @testset "It falls with the angle between both ways, by hand" begin
@@ -13,7 +14,8 @@
     end
     @testset "However dense the clump, the gain is finite and no more is free to both than to one" begin
         for Ω in (1e-4, 0.05, 0.3), view in (0.05, 0.6, 1.0), azimuth in (0.0, 1.5, π)
-            @test isfinite(gain(Ω, view, azimuth)) && isfinite(ForwardDiff.derivative(x -> gain(x, view, azimuth), Ω))
+            @test isfinite(gain(Ω, view, azimuth)) &&
+                  isfinite(ForwardDiff.derivative(x -> gain(x, view, azimuth), Ω))
             @test Ω^2 * exp(gain(Ω, view, azimuth)) <= Ω
         end
     end
