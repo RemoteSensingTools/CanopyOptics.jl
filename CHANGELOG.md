@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.2
+
+### Added
+- `CrownSize` with `clumping_towards`, `crown_top_gain` and `other_crowns_gain`: how often leaves in
+  crowns of a known size are lit and seen at once, and the clumping index by direction. Its limits,
+  against computed crowns, stand in its docstring.
+
 ## 0.4.1
 
 ### Added

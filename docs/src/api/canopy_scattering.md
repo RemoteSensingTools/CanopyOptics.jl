@@ -82,7 +82,11 @@ joint_gap_probability
 AbstractCrownSize
 IndependentLeaves
 SmallClumps
+CrownSize
+clumping_towards
 own_crown_gain
+crown_top_gain
+other_crowns_gain
 ```
 
 ## Multi-Component Canopies & Wood Reflectance

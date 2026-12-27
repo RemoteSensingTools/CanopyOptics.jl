@@ -161,7 +161,8 @@ export AbstractClumping, NoClumping, ConstantClumping,
     clumping_index, effective_G, hemispheric_clumping, clump_scattering
 export AbstractHotSpot, NoHotSpot, KuuskHotSpot, LeafSizeHotSpot, view_hotspot, canopy_extinction,
     hotspot_separation, hotspot_correction, hotspot_exponent, joint_gap_probability
-export AbstractCrownSize, IndependentLeaves, SmallClumps, own_crown_gain
+export AbstractCrownSize, IndependentLeaves, SmallClumps, CrownSize, clumping_towards,
+    own_crown_gain, crown_top_gain, other_crowns_gain
 export CanopyComponent, MixedCanopy, component_G, bulk_G, bulk_albedo
 export LeafComponent, StemComponent, BranchComponent, TreeCanopy
 export FourSAILGeometry, FourSAILGeometrySet, FourSAILResult, foursail, foursail!
