@@ -108,15 +108,24 @@ gap probability. `k_s` and `k_o` are directional extinction coefficients,
 `μ_s` and `μ_o` are positive cosines for sun and view paths, `dϕ` is relative
 azimuth in radians, and `L` is cumulative LAI or area index.
 """
-function hotspot_correction(::NoHotSpot, k_s, k_o, μ_s, μ_o, dϕ, L)
+hotspot_correction(model::AbstractHotSpot, k_s, k_o, μ_s, μ_o, dϕ, L) =
+    exp(hotspot_exponent(model, k_s, k_o, μ_s, μ_o, dϕ, L))
+
+"""
+    hotspot_exponent(model, k_s, k_o, μ_s, μ_o, dϕ, L)
+
+Return the logarithm of [`hotspot_correction`](@ref), which stays finite where a low sun makes the correction
+itself overflow. A hot-spot model implements this method.
+"""
+function hotspot_exponent(::NoHotSpot, k_s, k_o, μ_s, μ_o, dϕ, L)
     FT = _hotspot_parameter_type(k_s, k_o, μ_s, μ_o, dϕ, L)
-    return one(FT)
+    return zero(FT)
 end
 
-function hotspot_correction(model::KuuskHotSpot, k_s, k_o, μ_s, μ_o, dϕ, L)
+function hotspot_exponent(model::KuuskHotSpot, k_s, k_o, μ_s, μ_o, dϕ, L)
     FT = _hotspot_parameter_type(model.h, k_s, k_o, μ_s, μ_o, dϕ, L)
     h = FT(model.h)
-    _hotspot_value(h) <= 0 && return one(FT)
+    _hotspot_value(h) <= 0 && return zero(FT)
 
     ks = FT(k_s)
     ko = FT(k_o)
@@ -125,12 +134,11 @@ function hotspot_correction(model::KuuskHotSpot, k_s, k_o, μ_s, μ_o, dϕ, L)
     αL = α * L′
     root_ksko = sqrt(ks * ko)
 
-    exponent = if _hotspot_value(abs(αL)) < 1e-8
+    return if _hotspot_value(abs(αL)) < 1e-8
         root_ksko * L′
     else
         root_ksko / α * (one(FT) - exp(-αL))
     end
-    return exp(exponent)
 end
 
 """

@@ -95,6 +95,7 @@ include("leaf_optics/emission_operators.jl")
 include("wood_optics/reflectance.jl")
 include("canopy_structure/clumping.jl")
 include("canopy_structure/hotspot.jl")
+include("canopy_structure/crown_size.jl")
 
 include("canopy_scattering/projection_geometry.jl")
 include("canopy_structure/components.jl")
@@ -159,7 +160,8 @@ export AbstractClumping, NoClumping, ConstantClumping,
     EmpiricalDirectionalClumping, ChenLeblancClumping,
     clumping_index, effective_G, hemispheric_clumping, clump_scattering
 export AbstractHotSpot, NoHotSpot, KuuskHotSpot, LeafSizeHotSpot, view_hotspot, canopy_extinction,
-    hotspot_separation, hotspot_correction, joint_gap_probability
+    hotspot_separation, hotspot_correction, hotspot_exponent, joint_gap_probability
+export AbstractCrownSize, IndependentLeaves, SmallClumps, own_crown_gain
 export CanopyComponent, MixedCanopy, component_G, bulk_G, bulk_albedo
 export LeafComponent, StemComponent, BranchComponent, TreeCanopy
 export FourSAILGeometry, FourSAILGeometrySet, FourSAILResult, foursail, foursail!

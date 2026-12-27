@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Added
+- `SmallClumps`, `IndependentLeaves` and `own_crown_gain`: how much more often a leaf in a clump is lit and seen at once.
+- `hotspot_exponent`: the logarithm of `hotspot_correction`. A hot-spot model of your own implements this one now.
+
 ## 0.4.0
 
 - **Breaking, names only:** `TreeCanopy`, `LeafComponent`, `StemComponent` and `BranchComponent` take `lai`, `sai`

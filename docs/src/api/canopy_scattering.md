@@ -77,7 +77,12 @@ view_hotspot
 canopy_extinction
 hotspot_separation
 hotspot_correction
+hotspot_exponent
 joint_gap_probability
+AbstractCrownSize
+IndependentLeaves
+SmallClumps
+own_crown_gain
 ```
 
 ## Multi-Component Canopies & Wood Reflectance
