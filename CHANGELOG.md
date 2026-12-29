@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.4.3
+
+### Fixed
+- `joint_gap_probability` near the horizon: the product of a gap probability and a hot-spot gain that both left the range
+  of numbers was zero or NaN (single precision from 88°, double from 89.9°). It is now one exponential of their sum.
+
+### Changed
+- A hot-spot model of your own must implement `hotspot_exponent`; `hotspot_correction` alone no longer does.
+
 ## 0.4.2
 
 ### Added

@@ -177,6 +177,6 @@ function joint_gap_probability(model::AbstractHotSpot, k_s, k_o,
     ks = FT(k_s)
     ko = FT(k_o)
     L′ = FT(L)
-    base = exp(-(ks + ko) * L′)
-    return base * hotspot_correction(model, ks, ko, FT(μ_s), FT(μ_o), FT(dϕ), L′)
+    # One exponential of the sum: near the horizon each factor alone leaves the range of numbers.
+    return exp(hotspot_exponent(model, ks, ko, FT(μ_s), FT(μ_o), FT(dϕ), L′) - (ks + ko) * L′)
 end

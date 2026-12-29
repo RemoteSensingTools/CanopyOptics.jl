@@ -290,6 +290,17 @@ CanopyOptics.clumping_index(c::LinearTestClumping, μ::Real) = c.overhead + c.sl
             same_width, g.ks, g.ko, g.μs, g.μo, g.dϕ, lai) ≈
               first(CanopyOptics._foursail_hotspot(lai, s, exp(-g.ks * lai), g.ks, g.ko, g.dso))
 
+        # Seen from the sun, near the horizon too, the joint gap is that of one way.
+        for T in (Float32, Float64), degrees in (40, 80, 88, 89, 89.9)
+            low = CanopyOptics.FourSAILGeometry(CanopyOptics.spherical_leaves();
+                sza_deg = T(degrees), vza_deg = T(degrees), raa_deg = zero(T))
+            model = CanopyOptics.view_hotspot(CanopyOptics.LeafSizeHotSpot(T(s)), low, T(lai))
+            # The exponent counts in units of the last place, so its exponential in as many times it.
+            @test CanopyOptics.joint_gap_probability(
+                model, low.ks, low.ko, low.μs, low.μo, low.dϕ, T(lai)) ≈
+                  exp(-low.ks * T(lai)) rtol = 8 * eps(T) * (1 + low.ks * T(lai)) atol = floatmin(T)
+        end
+
         @test CanopyOptics.canopy_extinction(0.5f0, 0.25f0) === 2.0f0
 
         hs_sum(x) = begin
