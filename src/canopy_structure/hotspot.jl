@@ -139,7 +139,7 @@ function hotspot_exponent(model::KuuskHotSpot, k_s, k_o, μ_s, μ_o, dϕ, L)
     return if _hotspot_value(abs(αL)) < 1e-8
         root_ksko * L′
     else
-        root_ksko / α * (one(FT) - exp(-αL))
+        root_ksko / α * -expm1(-αL)
     end
 end
 

@@ -291,7 +291,7 @@ CanopyOptics.clumping_index(c::LinearTestClumping, μ::Real) = c.overhead + c.sl
               first(CanopyOptics._foursail_hotspot(lai, s, exp(-g.ks * lai), g.ks, g.ko, g.dso))
 
         # Seen from the sun, near the horizon too, the joint gap is that of one way.
-        for T in (Float32, Float64), degrees in (40, 80, 88, 89, 89.9)
+        for T in (Float32, Float64), degrees in (40, 80, 88, 89, 89.9), lai in (0.1, 4)
             low = CanopyOptics.FourSAILGeometry(CanopyOptics.spherical_leaves();
                 sza_deg = T(degrees), vza_deg = T(degrees), raa_deg = zero(T))
             model = CanopyOptics.view_hotspot(CanopyOptics.LeafSizeHotSpot(T(s)), low, T(lai))
