@@ -1,49 +1,44 @@
-# PROSPECT-PRO leaf from 300 to 2500 nm behind two flavonoid-bearing epidermal skins.
+# PROSPECT-PRO leaf from 300 to 2500 nm behind two ultraviolet-screening outer skins.
 # Skin transmittance attenuates light entering and leaving the mesophyll without altering
 # air-cuticle surface reflection.
 
-const SCREENED_MIN_NM = 300
-const SCREENED_PROSPECT_MIN_NM = 400
-const SCREENED_PHENOLIC_NM = 450
-const SCREENED_MAX_NM = 2500
-const SCREENED_MIN_NM_EDGE = 299.5
-const SCREENED_MAX_NM_EDGE = 2500.5
-const SCREENED_MIN_NU_CM = 1.0e7 / SCREENED_MAX_NM_EDGE
-const SCREENED_MAX_NU_CM = 1.0e7 / SCREENED_MIN_NM_EDGE
+const SCREENED_MIN_NM, SCREENED_PROSPECT_MIN_NM = 300, 400
+const SCREENED_PHENOLIC_NM, SCREENED_MAX_NM = 450, 2500
+const SCREENED_MIN_NU_CM, SCREENED_MAX_NU_CM = 1.0e7 / 2500.5, 1.0e7 / 299.5
 const SCREENED_SURFACE_ANGLE_DEG = 40
 const ULTRAVIOLET_PIGMENTS_CSV = joinpath(_PACKAGE_DATA_DIR, "leaf_ultraviolet_pigments.csv")
-include_dependency(ULTRAVIOLET_PIGMENTS_CSV)
-"Rows from 300 to 449 nm: wavelength [nm], absorption by chlorophyll, by carotenoids (both empty from
-400 nm on) and by flavonoids [cm² µg⁻¹]."
-const ULTRAVIOLET_PIGMENTS =
-    readdlm(ULTRAVIOLET_PIGMENTS_CSV, ','; comments = true, comment_char = '#')
 
 """
-    ScreenedLeaf(leaf::LeafProspectProProperties; flavonoids)
-    ScreenedLeaf{FT}(leaf::LeafProspectProProperties; flavonoids)
+    ScreenedLeaf(leaf::LeafProspectProProperties; skin_transmittance)
+    ScreenedLeaf{FT}(leaf::LeafProspectProProperties; skin_transmittance)
 
-A PROSPECT-PRO leaf from `300` to `2500 nm` with `flavonoids` [µg cm⁻²] in each of its two outer
-skins.
+A PROSPECT-PRO leaf from `300` to `2500 nm` behind two outer skins that each pass
+`skin_transmittance` [1] in `(0, 1]` at `375 nm` at normal incidence (no default).
 
-Chlorophyll and carotenoid specific absorption below `400 nm` and rutin flavonoid specific
-absorption from `300` to `449 nm` come from `data/leaf_ultraviolet_pigments.csv`; the refractive
-index and all other constituents below `400 nm` take their `400 nm` values. Below `450 nm`, bulk
-dry matter (`Km`) and carbon-based constituents (`Kcbc`) take their `450 nm` values because what
-PROSPECT adds there to them are the phenolics that this leaf holds in its skin. Beyond `450 nm`
-the leaf is identical to the PROSPECT-PRO leaf.
+Each skin has optical depth `-log(skin_transmittance) * s(λ)`: `s` is the shape of rutin over its
+value at `375 nm` above its peak at `359 nm`, constant below `359 nm` (cinnamic acids fill the
+trough; skins pass less UV-B than UV-A), and `0` from `450 nm` on
+(`data/leaf_ultraviolet_pigments.csv`, which also holds chlorophyll and carotenoid absorption
+below `400 nm`). Refractive index and other inner constituents keep their `400 nm` values below
+`400 nm`. Below `450 nm`, bulk dry matter (`Km`) and carbon-based constituents (`Kcbc`) keep their
+`450 nm` values because what PROSPECT adds there are the phenolics placed in the skins; beyond
+`450 nm` the leaf matches `leaf`.
 
-`flavonoids` has no default and must be finite and at least `0`. A skin with `27 µg cm⁻²` lets a
-quarter of the light at `375 nm` pass; the leaf then uses light of `365 nm` 0.2 times as well as that
-of `450 nm`, as measured in woody plants. About `10 µg cm⁻²` agree with the action spectra of oats
-and lettuce. Both follow from uptake, not from flavonoids measured in those leaves.
+Limits: light in the skin is counted along the normal (diffuse light passes less: at `0.25`, about
+`0.16`); reflections between leaf and skin are counted once only (under 2 % of light absorbed
+inside for a green leaf, 20 % for a pale one); wavelengths of flavonoids in the leaf are not known
+(mean use from `300` to `400 nm` is `0.22` to `0.34` of that at `450 nm` at the same use at
+`365 nm`). Values: `0.25` gives `0.20` at `365` over `450 nm` as measured in woody plants; `0.05`
+to `0.25` were measured in 37 species; `0.56` and `0.63` agree with the action spectra of oats and
+lettuce.
 
 # Fields
 - `leaf::LeafProspectProProperties{FT}`: inner PROSPECT-PRO leaf properties.
-- `flavonoids::FT`: flavonoid content in each of the two skins [µg cm⁻²].
+- `skin_transmittance::FT`: transmittance of one skin at `375 nm` at normal incidence [1].
 
 # Examples
 ```jldoctest
-julia> leaf = ScreenedLeaf(LeafProspectProProperties(); flavonoids = 25.0);
+julia> leaf = ScreenedLeaf(LeafProspectProProperties(); skin_transmittance = 0.25);
 
 julia> budget = screened_budget(leaf);
 
@@ -54,56 +49,44 @@ true
 """
 struct ScreenedLeaf{FT <: Real} <: AbstractLeafProperties
     leaf::LeafProspectProProperties{FT}
-    flavonoids::FT
+    skin_transmittance::FT
 
-    function ScreenedLeaf{FT}(
-        leaf::LeafProspectProProperties,
-        flavonoids::Real,
-    ) where {FT <: Real}
-        f = FT(flavonoids)
-        p = prospect_primal(f)
-        !(flavonoids isa Bool) && isfinite(p) && p >= zero(p) ||
-            throw(ArgumentError("flavonoids must be finite and at least 0, got $flavonoids"))
-        inner = leaf isa LeafProspectProProperties{FT} ? leaf :
-            LeafProspectProProperties{FT}(
-                leaf.N, leaf.Ccab, leaf.Ccar, leaf.Canth, leaf.Cbrown,
-                leaf.Cw, leaf.Cm, leaf.Cprot, leaf.Ccbc,
-            )
-        return new{FT}(inner, f)
+    function ScreenedLeaf{FT}(leaf::LeafProspectProProperties, skin_transmittance::Real) where {
+        FT <: Real,
+    }
+        t = FT(skin_transmittance)
+        p = prospect_primal(t)
+        !(skin_transmittance isa Bool) && isfinite(p) && zero(p) < p <= one(p) ||
+            throw(ArgumentError("skin_transmittance must be in (0, 1], got $skin_transmittance"))
+        inner = leaf isa LeafProspectProProperties{FT} ? leaf : LeafProspectProProperties{FT}(
+            leaf.N, leaf.Ccab, leaf.Ccar, leaf.Canth, leaf.Cbrown,
+            leaf.Cw, leaf.Cm, leaf.Cprot, leaf.Ccbc,
+        )
+        return new{FT}(inner, t)
     end
 end
 
-function ScreenedLeaf(leaf::LeafProspectProProperties{FT_L}; flavonoids::Real) where {FT_L}
-    FT = float(promote_type(FT_L, typeof(flavonoids)))
-    return ScreenedLeaf{FT}(leaf, flavonoids)
-end
-
-function ScreenedLeaf{FT}(leaf::LeafProspectProProperties; flavonoids::Real) where {FT <: Real}
-    return ScreenedLeaf{FT}(leaf, flavonoids)
-end
+ScreenedLeaf(leaf::LeafProspectProProperties{FT_L}; skin_transmittance::Real) where {FT_L} =
+    ScreenedLeaf{float(promote_type(FT_L, typeof(skin_transmittance)))}(leaf, skin_transmittance)
+ScreenedLeaf{FT}(leaf::LeafProspectProProperties; skin_transmittance::Real) where {FT <: Real} =
+    ScreenedLeaf{FT}(leaf, skin_transmittance)
 
 Base.:(==)(a::ScreenedLeaf, b::ScreenedLeaf) =
-    a.leaf == b.leaf && a.flavonoids == b.flavonoids
-
+    a.leaf == b.leaf && a.skin_transmittance == b.skin_transmittance
 Base.hash(a::ScreenedLeaf, h::UInt) =
-    hash(_canon_zero(a.flavonoids), hash(a.leaf, hash(:ScreenedLeaf, h)))
+    hash(a.skin_transmittance, hash(a.leaf, hash(:ScreenedLeaf, h)))
 
 _leaf_model_eltype(::ScreenedLeaf{FT}) where {FT} = FT
-
 spectral_domain(::ScreenedLeaf) = (SCREENED_MIN_NU_CM, SCREENED_MAX_NU_CM)
 
 @doc raw"""
     screened_budget(leaf::ScreenedLeaf)
-    screened_budget(leaf::ScreenedLeaf, optics::LeafOpticalProperties, flavonoid_absorption)
+    screened_budget(leaf::ScreenedLeaf, optics::LeafOpticalProperties, skin_shape)
 
-Compute the spectral radiative budget of a [`ScreenedLeaf`](@ref), returning
-`(; transmission, reflectance, absorptance, inside, skin)` [1], where `inside + skin == absorptance`
-and `reflectance + transmission + inside + skin == 1`.
-
-With the inner leaf solved by [`prospect_budget`](@ref) (``R_0, T_0, A_0``), surface reflectance
-``R_s = 1 - t_{\mathrm{alf}}`` (`40°` Stern–Allen cone transmittance), and skin transmittance
-``\tau = \exp(-K C)`` for flavonoid specific absorption ``K`` [cm² µg⁻¹] and per-skin content ``C``
-[µg cm⁻²]:
+Compute `(; transmission, reflectance, absorptance, inside, skin)` [1] for a [`ScreenedLeaf`](@ref),
+with inner [`prospect_budget`](@ref) ``R_0, T_0, A_0``, surface reflectance
+``R_s = 1 - t_{\mathrm{alf}}``, and ``\tau = \exp(\ln(\tau_{375})\,s)`` for `skin_transmittance`
+``\tau_{375}`` and relative optical depth ``s`` [1] (`skin_shape`):
 
 ```math
 R = R_s + (R_0 - R_s)\,\tau^2, \qquad T = T_0\,\tau^2, \qquad
@@ -111,129 +94,144 @@ A_{\mathrm{inside}} = A_0\,\tau, \qquad
 A_{\mathrm{skin}} = (1 - \tau)\bigl(t_{\mathrm{alf}} + (R_0 - R_s + T_0)\,\tau\bigr).
 ```
 
-The one-argument method evaluates on the bundled `1 nm` table (`300` to `2500 nm`), where bulk dry
-matter (`Km`) and carbon-based constituents (`Kcbc`) below `450 nm` take their `450 nm` values
-because what PROSPECT adds there to them are the phenolics that this leaf holds in its skin.
-Supports `Float32`, `Float64`, and first-order `ForwardDiff.Dual` inputs in `leaf` and `flavonoids`.
+The one-argument method uses the cached `1 nm` table (`300` to `2500 nm`). Supports `Float32`,
+`Float64`, and first-order `ForwardDiff.Dual` inputs.
 """
 function screened_budget(leaf::ScreenedLeaf{FT}) where {FT}
     table = screened_optics(_leaf_base_float(FT))
-    return screened_budget(leaf, table.optics, table.flavonoids)
+    return screened_budget_core(leaf, table.optics, table.skin, table.talf)
 end
 
-function screened_budget(
-    leaf::ScreenedLeaf{FT},
-    optics::LeafOpticalProperties,
-    flavonoid_absorption::AbstractVector{<:Real},
-) where {FT}
-    n = length(optics.nᵣ)
-    length(flavonoid_absorption) == n || throw(DimensionMismatch(
-        "flavonoid_absorption length ($(length(flavonoid_absorption))) " *
-        "must match optics length ($n)",
-    ))
-    nonnegative(x) = isfinite(prospect_primal(x)) && prospect_primal(x) >= zero(prospect_primal(x))
-    all(nonnegative, flavonoid_absorption) ||
-        throw(ArgumentError("flavonoid absorption coefficients must be finite and nonnegative"))
-    inner = prospect_budget(leaf.leaf, optics)
-    BFT = _leaf_base_float(FT)
-    talf = calctav.(BFT(SCREENED_SURFACE_ANGLE_DEG), optics.nᵣ)
-    OutFT = promote_type(
-        eltype(inner.reflectance),
-        eltype(talf),
-        typeof(leaf.flavonoids * zero(eltype(flavonoid_absorption))),
-    )
-    transmission = Vector{OutFT}(undef, n)
-    reflectance = Vector{OutFT}(undef, n)
-    absorptance = Vector{OutFT}(undef, n)
-    inside = Vector{OutFT}(undef, n)
-    skin = Vector{OutFT}(undef, n)
-    i0_f = firstindex(flavonoid_absorption)
-    @inbounds for i in 1:n
-        layer = screened_layer(
-            inner.reflectance[i],
-            inner.transmission[i],
-            inner.absorptance[i],
-            talf[i],
-            leaf.flavonoids * flavonoid_absorption[i0_f + i - 1],
-        )
-        transmission[i] = layer.transmission
-        reflectance[i] = layer.reflectance
-        absorptance[i] = layer.absorptance
-        inside[i] = layer.inside
-        skin[i] = layer.skin
-    end
-    return (; transmission, reflectance, absorptance, inside, skin)
-end
+screened_budget(
+    leaf::ScreenedLeaf, optics::LeafOpticalProperties, skin_shape::AbstractVector{<:Real},
+) = screened_budget_core(leaf, optics, skin_shape, nothing)
 
 function leaf_spectrum(leaf::ScreenedLeaf{FT_L}, edges::AbstractVector{<:Real}) where {FT_L}
     _validate_wavenumber_edges(edges)
     OutFT = float(promote_type(FT_L, eltype(edges)))
-    BFT = _leaf_base_float(OutFT)
-    table, ν_native = prepare_screened_grid(edges, BFT)
-    budget = screened_budget(leaf, table.optics, table.flavonoids)
+    table, ν_native = prepare_screened_grid(edges, _leaf_base_float(OutFT))
+    budget = screened_budget_core(leaf, table.optics, table.skin, table.talf)
     return _resample_leaf_rt(budget.reflectance, budget.transmission, ν_native, edges, OutFT)
 end
 
 function leaf_pigment_shares(leaf::ScreenedLeaf{FT_L}, edges::AbstractVector{<:Real}) where {FT_L}
     _validate_wavenumber_edges(edges)
     OutFT = float(promote_type(FT_L, eltype(edges)))
-    BFT = _leaf_base_float(OutFT)
-    table, ν_native = prepare_screened_grid(edges, BFT)
-    budget = screened_budget(leaf, table.optics, table.flavonoids)
+    table, ν_native = prepare_screened_grid(edges, _leaf_base_float(OutFT))
+    budget = screened_budget_core(leaf, table.optics, table.skin, table.talf)
     products = prospect_constituent_coefficients(leaf.leaf, table.optics)
     return _resample_constituent_pigment_shares(
         budget.absorptance, budget.inside, products, ν_native, edges, OutFT,
     )
 end
 
-"Apply two flavonoid-bearing skins of optical depth `k_skin` [1] to an inner PROSPECT budget."
+"Evaluate `screened_budget` using cached surface transmittance `talf` when given."
+function screened_budget_core(
+    leaf::ScreenedLeaf{FT}, optics::LeafOpticalProperties,
+    skin_shape::AbstractVector{<:Real}, talf::Union{Nothing, AbstractVector},
+) where {FT}
+    n = length(optics.nᵣ)
+    length(skin_shape) == n || throw(DimensionMismatch(
+        "skin_shape length ($(length(skin_shape))) must match optics length ($n)",
+    ))
+    nonnegative(x) = isfinite(prospect_primal(x)) && prospect_primal(x) >= zero(prospect_primal(x))
+    all(nonnegative, skin_shape) ||
+        throw(ArgumentError("skin_shape values must be finite and nonnegative"))
+    inner = prospect_budget(leaf.leaf, optics)
+    BFT = _leaf_base_float(FT)
+    depth = zero(leaf.skin_transmittance) - log(leaf.skin_transmittance)
+    OutFT = promote_type(eltype(inner.reflectance), typeof(depth * zero(eltype(skin_shape))))
+    transmission, reflectance, absorptance, inside, skin = ntuple(_ -> Vector{OutFT}(undef, n), 5)
+    i0_s = firstindex(skin_shape)
+    @inbounds for i in 1:n
+        talf_i = talf === nothing ? calctav(BFT(SCREENED_SURFACE_ANGLE_DEG), optics.nᵣ[i]) : talf[i]
+        layer = screened_layer(
+            inner.reflectance[i], inner.transmission[i], inner.absorptance[i],
+            talf_i, depth * skin_shape[i0_s + i - 1],
+        )
+        transmission[i], reflectance[i] = layer.transmission, layer.reflectance
+        absorptance[i], inside[i], skin[i] = layer.absorptance, layer.inside, layer.skin
+    end
+    return (; transmission, reflectance, absorptance, inside, skin)
+end
+
+"Apply two skins of optical depth `k_skin` [1] to an inner PROSPECT budget."
 @inline function screened_layer(R0, T0, A0, talf, k_skin)
     τ = exp(-k_skin)
     τ2 = τ * τ
     Rs = one(talf) - talf
     R_inner = R0 - Rs
-    reflectance = Rs + R_inner * τ2
-    transmission = T0 * τ2
     inside = A0 * τ
     skin = -expm1(-k_skin) * (talf + (R_inner + T0) * τ)
-    absorptance = inside + skin
-    return (; transmission, reflectance, absorptance, inside, skin)
+    return (; transmission = T0 * τ2, reflectance = Rs + R_inner * τ2,
+        absorptance = inside + skin, inside, skin)
 end
 
 "Validate `edges` [cm⁻¹] against the 300–2500 nm domain and return the native table and grid."
 function prepare_screened_grid(edges::AbstractVector, ::Type{BFT}) where {BFT <: AbstractFloat}
-    e_lo = prospect_primal(first(edges))
-    e_hi = prospect_primal(last(edges))
+    e_lo, e_hi = prospect_primal(first(edges)), prospect_primal(last(edges))
     (e_lo >= SCREENED_MIN_NU_CM && e_hi <= SCREENED_MAX_NU_CM) ||
         _throw_uncovered_grid(e_lo, e_hi, SCREENED_MIN_NU_CM, SCREENED_MAX_NU_CM)
-    table = screened_optics(BFT)
     ν_native = wavelength_to_wavenumber(BFT(SCREENED_MIN_NM):one(BFT):BFT(SCREENED_MAX_NM))
-    if BFT(e_lo) < ν_native[1]
-        ν_native[1] = BFT(e_lo)
-    end
-    if BFT(e_hi) > ν_native[end]
-        ν_native[end] = BFT(e_hi)
-    end
-    return table, ν_native
+    BFT(e_lo) < ν_native[1] && (ν_native[1] = BFT(e_lo))
+    BFT(e_hi) > ν_native[end] && (ν_native[end] = BFT(e_hi))
+    return screened_optics(BFT), ν_native
 end
 
-"Return the optics of the inner leaf from 300 to 2500 nm, every nm, and the absorption by the
-flavonoids of a skin [cm² µg⁻¹]."
+const SCREENED_LOCK = ReentrantLock()
+screened_slot(::Type{FT}) where {FT <: AbstractFloat} = Ref{Union{Nothing, NamedTuple{
+    (:optics, :skin, :talf),
+    Tuple{LeafOpticalProperties{FT, Vector{typeof(one(FT) * u"nm")}}, Vector{FT}, Vector{FT}},
+}}}(nothing)
+const SCREENED_CACHE = (Float64 = screened_slot(Float64), Float32 = screened_slot(Float32))
+screened_cache(::Type{Float64}) = SCREENED_CACHE.Float64
+screened_cache(::Type{Float32}) = SCREENED_CACHE.Float32
+screened_cache(::Type{<:AbstractFloat}) = nothing
+
+"Return the cached 300 to 2500 nm inner-leaf optics, relative skin shape [1] and `talf`."
 function screened_optics(::Type{FT}) where {FT <: AbstractFloat}
-    pro = _native_prospect_optics(FT)
-    below_prospect = SCREENED_PROSPECT_MIN_NM - SCREENED_MIN_NM
-    with_phenolics = SCREENED_PHENOLIC_NM - SCREENED_PROSPECT_MIN_NM
-    pigment(column, rows) = FT[ULTRAVIOLET_PIGMENTS[row, column] for row in rows]
-    held(v) = vcat(fill(v[1], below_prospect), v)
-    function without_phenolics(v)
-        kept = v[(with_phenolics + 1):end]
-        return vcat(fill(kept[1], below_prospect + with_phenolics), kept)
+    slot = screened_cache(FT)
+    slot === nothing && return build_screened_optics(FT)
+    return @lock SCREENED_LOCK begin
+        table = slot[]
+        if table === nothing
+            table = build_screened_optics(FT)
+            slot[] = table
+        end
+        table
     end
+end
+
+"Build the 300 to 2500 nm inner-leaf optics, relative skin shape [1] and surface transmittance."
+function build_screened_optics(::Type{FT}) where {FT <: AbstractFloat}
+    pro = _native_prospect_optics(FT)
+    below = SCREENED_PROSPECT_MIN_NM - SCREENED_MIN_NM
+    phenolic = SCREENED_PHENOLIC_NM - SCREENED_PROSPECT_MIN_NM
+    n_uv = below + phenolic
+    chl, car, skin_uv = Vector{FT}(undef, below), Vector{FT}(undef, below), Vector{FT}(undef, n_uv)
+    row = 0
+    for line in eachline(ULTRAVIOLET_PIGMENTS_CSV)
+        s = strip(line)
+        (isempty(s) || startswith(s, '#')) && continue
+        row += 1
+        cols = split(s, ',')
+        row <= n_uv && length(cols) == 4 && parse(Int, cols[1]) == SCREENED_MIN_NM + row - 1 ||
+            throw(ArgumentError("invalid row $row in $ULTRAVIOLET_PIGMENTS_CSV"))
+        if row <= below
+            chl[row], car[row] = parse(FT, cols[2]), parse(FT, cols[3])
+        end
+        skin_uv[row] = parse(FT, cols[4])
+    end
+    row == n_uv || throw(DimensionMismatch("expected $n_uv rows in $ULTRAVIOLET_PIGMENTS_CSV"))
+    held(v) = vcat(fill(v[1], below), v)
+    without_phenolics(v) = vcat(fill(v[phenolic + 1], n_uv), v[(phenolic + 1):end])
     λ = collect(FT(SCREENED_MIN_NM):one(FT):FT(SCREENED_MAX_NM)) .* u"nm"
-    optics = LeafOpticalProperties{FT, typeof(λ)}(λ, held(pro.nᵣ), [pigment(2, 1:below_prospect); pro.Kcab],
-        [pigment(3, 1:below_prospect); pro.Kcar], held(pro.Kant), held(pro.Kb), held(pro.Kw),
-        without_phenolics(pro.Km), held(pro.Kp), without_phenolics(pro.Kcbc))
-    skin = pigment(4, axes(ULTRAVIOLET_PIGMENTS, 1))
-    flavonoids = [skin; zeros(FT, length(λ) - length(skin))]
-    return (; optics, flavonoids)
+    optics = LeafOpticalProperties{FT, typeof(λ)}(
+        λ, held(pro.nᵣ), [chl; pro.Kcab], [car; pro.Kcar],
+        held(pro.Kant), held(pro.Kb), held(pro.Kw),
+        without_phenolics(pro.Km), held(pro.Kp), without_phenolics(pro.Kcbc),
+    )
+    skin = [skin_uv; zeros(FT, length(λ) - n_uv)]
+    talf = FT[calctav(FT(SCREENED_SURFACE_ANGLE_DEG), nr) for nr in optics.nᵣ]
+    return (; optics, skin, talf)
 end

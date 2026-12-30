@@ -3,17 +3,15 @@
 ## 0.4.4
 
 ### Added
-- `ScreenedLeaf(leaf::LeafProspectProProperties; flavonoids)` and `screened_budget(leaf[, optics, flavonoid_absorption])`:
-  a PROSPECT-PRO leaf from 300 to 2500 nm behind two flavonoid-bearing outer skins (`flavonoids` in
-  `µg cm⁻²` per skin, finite and nonnegative, no default). Uses `data/leaf_ultraviolet_pigments.csv`
-  for chlorophyll and carotenoids below 400 nm and rutin flavonoids from 300 to 449 nm, holds
-  refractive index and other inner constituents below 400 nm at their 400 nm values, and holds bulk
-  dry matter (`Km`) and carbon constituents (`Kcbc`) below 450 nm at their 450 nm values because
-  what PROSPECT adds there to them are the phenolics placed in the skins. `screened_budget` returns
-  `transmission`, `reflectance`, `absorptance`, `inside` and `skin` (`inside + skin == absorptance`).
+- `ScreenedLeaf(leaf::LeafProspectProProperties; skin_transmittance)` and
+  `screened_budget(leaf[, optics, skin_shape])`: PROSPECT-PRO leaf from 300 to 2500 nm behind two
+  outer skins passing `skin_transmittance` [1] in `(0, 1]` at 375 nm at normal incidence (no
+  default). Uses `data/leaf_ultraviolet_pigments.csv` (chlorophyll, carotenoids below 400 nm; skin
+  shape `s` constant below 359 nm, rutin over 375 nm above, zero from 450 nm on), holds `Km`/`Kcbc`
+  below 450 nm at their 450 nm values (phenolics in the skins), and caches the table per float type.
 - `CanopyOptics.spectral_domain`, `leaf_spectrum`, `leaf_pigment_shares` (shares of all absorbed
-  light, skins included) and `CompositeLeaf` support for `ScreenedLeaf`, with `Float32`, `Float64`
-  and `ForwardDiff` support. Existing PROSPECT leaves keep every bit and all defaults are unchanged.
+  light, skins included) and `CompositeLeaf` (`leaf_spectrum`) for `ScreenedLeaf`, with `Float32`,
+  `Float64` and `ForwardDiff` support. Existing leaves and defaults keep every bit.
 
 ## 0.4.3
 

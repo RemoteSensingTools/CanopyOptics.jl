@@ -97,34 +97,30 @@ absorptance and absolute closure of ``R+T+A``. Requiring a relatively accurate
 
 ## Ultraviolet screening (`ScreenedLeaf`)
 
-[`ScreenedLeaf(leaf; flavonoids)`](@ref) extends a [`LeafProspectProProperties`](@ref)
-leaf from `400–2500 nm` down to `300 nm` behind two outer epidermal skins that each hold
-`flavonoids` in ``\mathrm{\mu g\,cm^{-2}}`` (no default; finite and nonnegative):
+[`ScreenedLeaf(leaf; skin_transmittance)`](@ref) extends [`LeafProspectProProperties`](@ref) to
+`300–2500 nm` behind two skins passing `skin_transmittance` [1] in `(0, 1]` at `375 nm` at normal
+incidence (no default). Optical depth is ``-\ln(\tau_{375})\,s(\lambda)``: ``s`` is rutin over its
+`375 nm` value above `359 nm`, constant below `359 nm` (cinnamic acids fill the trough; skins pass
+less UV-B than UV-A), and `0` from `450 nm` on (`data/leaf_ultraviolet_pigments.csv`, which also
+holds chlorophyll and carotenoid absorption below `400 nm`). Below `450 nm`, `Km` and `Kcbc` keep
+their `450 nm` values (phenolics placed in the skins); beyond `450 nm` the leaf matches `leaf`.
 
-- Below `400 nm`, chlorophyll and carotenoid specific absorption coefficients come from
-  `data/leaf_ultraviolet_pigments.csv`, while the refractive index and all other inner
-  constituents take their `400 nm` values.
-- Below `450 nm`, bulk dry matter (`Km`) and carbon-based constituents (`Kcbc`) take
-  their `450 nm` values because what PROSPECT adds there to them are the phenolics that
-  this leaf holds in its skin. Beyond `450 nm` the leaf matches the PROSPECT-PRO leaf to
-  rounding.
-- With the inner leaf solved by [`prospect_budget`](@ref) (``R_0, T_0, A_0``), first-surface
-  reflectance ``R_s = 1 - t_{\mathrm{alf}}``, and one-skin transmittance
-  ``\tau = \exp(-K C)`` from rutin specific absorption ``K`` in
-  `data/leaf_ultraviolet_pigments.csv` (`300–449 nm`; zero beyond),
-  [`screened_budget`](@ref) returns `(; transmission, reflectance, absorptance, inside, skin)`:
+With inner [`prospect_budget`](@ref) (``R_0, T_0, A_0``), ``R_s = 1 - t_{\mathrm{alf}}``, and
+``\tau = \exp(\ln(\tau_{375})\,s)``, [`screened_budget`](@ref) returns:
 
 ```math
 R = R_s + (R_0 - R_s)\,\tau^2, \qquad T = T_0\,\tau^2, \qquad
 A_{\mathrm{inside}} = A_0\,\tau, \qquad
-A_{\mathrm{skin}} = (1 - \tau)\bigl(t_{\mathrm{alf}} + (R_0 - R_s + T_0)\,\tau\bigr),
+A_{\mathrm{skin}} = (1 - \tau)\bigl(t_{\mathrm{alf}} + (R_0 - R_s + T_0)\,\tau\bigr).
 ```
 
-  so ``A_{\mathrm{inside}} + A_{\mathrm{skin}} = A`` and
-  ``R + T + A_{\mathrm{inside}} + A_{\mathrm{skin}} = 1``.
+Limits: skin path is normal (diffuse light passes less: at `0.25`, about `0.16`); reflections
+between leaf and skin are counted once only (under 2 % of light absorbed inside for a green leaf,
+20 % for a pale one); wavelengths of flavonoids in the leaf are not known (mean use from `300` to
+`400 nm` is `0.22` to `0.34` of that at `450 nm` at the same use at `365 nm`). Values: `0.25` gives
+`0.20` at `365` over `450 nm` in woody plants; `0.05` to `0.25` in 37 species; `0.56` and `0.63`
+agree with the action spectra of oats and lettuce.
 
-`ScreenedLeaf` implements [`CanopyOptics.spectral_domain`](@ref), [`leaf_spectrum`](@ref),
-[`leaf_pigment_shares`](@ref) (chlorophyll and carotenoid shares of *all* light absorbed
-by the leaf, including the skins), and composes inside [`CompositeLeaf`](@ref). Both
-`screened_budget` and band-aggregation calls support `Float32`, `Float64`, and
-`ForwardDiff.Dual` derivatives in `flavonoids` and inner leaf contents.
+Implements [`CanopyOptics.spectral_domain`](@ref), [`leaf_spectrum`](@ref),
+[`leaf_pigment_shares`](@ref) (shares of all absorbed light, skins included), and
+[`CompositeLeaf`](@ref) (`leaf_spectrum`) in `Float32`, `Float64`, and `ForwardDiff.Dual`.

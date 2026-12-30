@@ -1862,7 +1862,7 @@ thrown (never returning silent zeros). Built-in methods support:
   (accepting an optional `optics` keyword to supply a custom regular-nm
   [`LeafOpticalProperties`](@ref) table).
 - [`ScreenedLeaf`](@ref): evaluates [`screened_budget`](@ref) on the `300–2500 nm`
-  (`299.5–2500.5 nm`, `3999.20–33388.98 cm⁻¹`) table with flavonoid-bearing skins.
+  (`299.5–2500.5 nm`, `3999.20–33388.98 cm⁻¹`) table with outer skins.
 - [`TabulatedLeaf`](@ref): resamples measured `(rho, tau)` spectra onto `edges` by
   exact wavenumber overlap.
 - [`ConstantLeaf`](@ref): fills `(rho, tau)` across `[ν_min, ν_max]`.
@@ -1890,9 +1890,9 @@ function _resample_leaf_rt(
     ::Type{OutFT},
 ) where {OutFT}
     n_bins = length(edges) - 1
-    # Reverse native 1-nm wavelength arrays into ascending wavenumber order.
-    r_nat = reverse(reflectance)
-    t_nat = reverse(transmission)
+    # View native 1-nm wavelength arrays in ascending wavenumber order without copying.
+    r_nat = @view reflectance[lastindex(reflectance):-1:firstindex(reflectance)]
+    t_nat = @view transmission[lastindex(transmission):-1:firstindex(transmission)]
     rho = Vector{OutFT}(undef, n_bins)
     tau = Vector{OutFT}(undef, n_bins)
     if !(eltype(edges) <: ForwardDiff.Dual) && length(edges) == length(ν_native) &&
@@ -2105,58 +2105,34 @@ function _resample_constituent_pigment_shares(
     edges::AbstractVector,
     ::Type{OutFT},
 ) where {OutFT}
-    n_bins = length(edges) - 1
-    n_nat = length(absorptance)
-    PartFT = eltype(absorptance)
-    f_chl_nat = Vector{PartFT}(undef, n_nat)
-    f_car_nat = Vector{PartFT}(undef, n_nat)
-    α_nat = Vector{PartFT}(undef, n_nat)
-    α_chl_nat = Vector{PartFT}(undef, n_nat)
-    α_car_nat = Vector{PartFT}(undef, n_nat)
-
-    @inbounds for k in 1:n_nat
-        rev_k = n_nat + 1 - k
+    n_bins, n_nat, PartFT = length(edges) - 1, length(absorptance), eltype(absorptance)
+    chl_out, car_out = Vector{OutFT}(undef, n_bins), Vector{OutFT}(undef, n_bins)
+    @inline function bin_partition(rev_k)
         q_abs = absorptance[rev_k]
         q_in = inside === nothing ? q_abs : inside[rev_k]
-        coeffs_k = (
-            chlorophyll = PartFT(products.chlorophyll[rev_k]),
-            carotenoids = PartFT(products.carotenoids[rev_k]),
-            anthocyanins = PartFT(products.anthocyanins[rev_k]),
-            brown_material = PartFT(products.brown_material[rev_k]),
-            water = PartFT(products.water[rev_k]),
-            dry_matter = PartFT(products.dry_matter[rev_k]),
-            protein = PartFT(products.protein[rev_k]),
-            carbon_constituents = PartFT(products.carbon_constituents[rev_k]),
-        )
+        coeffs_k = map(v -> @inbounds(PartFT(v[rev_k])), products)
         f_chl_in, f_car_in, q_chl, q_car = _native_pigment_partition(q_in, coeffs_k)
-        if inside === nothing
-            f_chl = f_chl_in
-            f_car = f_car_in
-        else
-            inside_share = iszero(prospect_primal(q_abs)) ? one(q_abs) : q_in / q_abs
-            f_chl = f_chl_in * inside_share
-            f_car = f_car_in * inside_share
-        end
-        f_chl_nat[k] = f_chl
-        f_car_nat[k] = f_car
-        α_nat[k] = q_abs
-        α_chl_nat[k] = q_chl
-        α_car_nat[k] = q_car
+        return q_abs, q_chl, q_car, f_chl_in, f_car_in
     end
-
-    chl_out = Vector{OutFT}(undef, n_bins)
-    car_out = Vector{OutFT}(undef, n_bins)
     if !(eltype(edges) <: ForwardDiff.Dual) && length(edges) == length(ν_native) &&
        edges == ν_native
-        copyto!(chl_out, f_chl_nat)
-        copyto!(car_out, f_car_nat)
-    else
-        _resample_absorption_shares!(
-            chl_out, car_out,
-            α_nat, α_chl_nat, α_car_nat, f_chl_nat, f_car_nat,
-            ν_native, edges,
-        )
+        @inbounds for k in 1:n_nat
+            q_abs, q_chl, q_car, f_chl_in, f_car_in = bin_partition(n_nat + 1 - k)
+            use_ratio = inside !== nothing && !iszero(prospect_primal(q_abs))
+            chl_out[k] = OutFT(use_ratio ? q_chl / q_abs : f_chl_in)
+            car_out[k] = OutFT(use_ratio ? q_car / q_abs : f_car_in)
+        end
+        return (chlorophyll = chl_out, carotenoids = car_out)
     end
+    α_nat, α_chl_nat, α_car_nat, f_chl_nat, f_car_nat =
+        ntuple(_ -> Vector{PartFT}(undef, n_nat), 5)
+    @inbounds for k in 1:n_nat
+        α_nat[k], α_chl_nat[k], α_car_nat[k], f_chl_nat[k], f_car_nat[k] =
+            bin_partition(n_nat + 1 - k)
+    end
+    _resample_absorption_shares!(
+        chl_out, car_out, α_nat, α_chl_nat, α_car_nat, f_chl_nat, f_car_nat, ν_native, edges,
+    )
     return (chlorophyll = chl_out, carotenoids = car_out)
 end
 
