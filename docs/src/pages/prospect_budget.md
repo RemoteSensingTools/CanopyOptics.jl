@@ -101,7 +101,7 @@ absorptance and absolute closure of ``R+T+A``. Requiring a relatively accurate
 `300–2500 nm` behind two skins passing `skin_transmittance` [1] in `(0, 1]` at `375 nm` at normal
 incidence (no default). Optical depth is ``-\ln(\tau_{375})\,s(\lambda)``: ``s`` is rutin over its
 `375 nm` value above `359 nm`, constant below `359 nm` (cinnamic acids fill the trough; skins pass
-less UV-B than UV-A), and `0` from `450 nm` on (`data/leaf_ultraviolet_pigments.csv`, which also
+less UV-B than UV-A), and `0` from `431 nm` on (`data/leaf_ultraviolet_pigments.csv`, which also
 holds chlorophyll and carotenoid absorption below `400 nm`). Below `450 nm`, `Km` and `Kcbc` keep
 their `450 nm` values (phenolics placed in the skins); beyond `450 nm` the leaf matches `leaf`.
 
@@ -114,12 +114,7 @@ A_{\mathrm{inside}} = A_0\,\tau, \qquad
 A_{\mathrm{skin}} = (1 - \tau)\bigl(t_{\mathrm{alf}} + (R_0 - R_s + T_0)\,\tau\bigr).
 ```
 
-Limits: skin path is normal (diffuse light passes less: at `0.25`, about `0.16`); reflections
-between leaf and skin are counted once only (under 2 % of light absorbed inside for a green leaf,
-20 % for a pale one); wavelengths of flavonoids in the leaf are not known (mean use from `300` to
-`400 nm` is `0.22` to `0.34` of that at `450 nm` at the same use at `365 nm`). Values: `0.25` gives
-`0.20` at `365` over `450 nm` in woody plants; `0.05` to `0.25` in 37 species; `0.56` and `0.63`
-agree with the action spectra of oats and lettuce.
+Its limits, and how it compares with measured leaves, stand in the docstring of [`ScreenedLeaf`](@ref).
 
 Implements [`CanopyOptics.spectral_domain`](@ref), [`leaf_spectrum`](@ref),
 [`leaf_pigment_shares`](@ref) (shares of all absorbed light, skins included), and

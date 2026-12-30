@@ -7,7 +7,7 @@
   `screened_budget(leaf[, optics, skin_shape])`: PROSPECT-PRO leaf from 300 to 2500 nm behind two
   outer skins passing `skin_transmittance` [1] in `(0, 1]` at 375 nm at normal incidence (no
   default). Uses `data/leaf_ultraviolet_pigments.csv` (chlorophyll, carotenoids below 400 nm; skin
-  shape `s` constant below 359 nm, rutin over 375 nm above, zero from 450 nm on), holds `Km`/`Kcbc`
+  shape `s` constant below 359 nm, rutin over 375 nm above, zero from 431 nm on), holds `Km`/`Kcbc`
   below 450 nm at their 450 nm values (phenolics in the skins), and caches the table per float type.
 - `CanopyOptics.spectral_domain`, `leaf_spectrum`, `leaf_pigment_shares` (shares of all absorbed
   light, skins included) and `CompositeLeaf` (`leaf_spectrum`) for `ScreenedLeaf`, with `Float32`,

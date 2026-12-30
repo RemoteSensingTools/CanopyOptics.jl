@@ -17,20 +17,29 @@ A PROSPECT-PRO leaf from `300` to `2500 nm` behind two outer skins that each pas
 
 Each skin has optical depth `-log(skin_transmittance) * s(λ)`: `s` is the shape of rutin over its
 value at `375 nm` above its peak at `359 nm`, constant below `359 nm` (cinnamic acids fill the
-trough; skins pass less UV-B than UV-A), and `0` from `450 nm` on
+trough; skins pass less UV-B than UV-A), and `0` from `431 nm` on
 (`data/leaf_ultraviolet_pigments.csv`, which also holds chlorophyll and carotenoid absorption
 below `400 nm`). Refractive index and other inner constituents keep their `400 nm` values below
 `400 nm`. Below `450 nm`, bulk dry matter (`Km`) and carbon-based constituents (`Kcbc`) keep their
 `450 nm` values because what PROSPECT adds there are the phenolics placed in the skins; beyond
 `450 nm` the leaf matches `leaf`.
 
-Limits: light in the skin is counted along the normal (diffuse light passes less: at `0.25`, about
-`0.16`); reflections between leaf and skin are counted once only (under 2 % of light absorbed
-inside for a green leaf, 20 % for a pale one); wavelengths of flavonoids in the leaf are not known
-(mean use from `300` to `400 nm` is `0.22` to `0.34` of that at `450 nm` at the same use at
-`365 nm`). Values: `0.25` gives `0.20` at `365` over `450 nm` as measured in woody plants; `0.05`
-to `0.25` were measured in 37 species; `0.56` and `0.63` agree with the action spectra of oats and
-lettuce.
+Limits:
+- Light in the skin is counted along the normal. Diffuse light passes less: at `0.25` about `0.21`.
+- Reflections between leaf and skin are left out. The light absorbed inside is then 2 % too much for
+  a green leaf and 45 % for one with `5 µg cm⁻²` of chlorophyll.
+- The wavelengths of flavonoids inside a leaf are not known. At the use of `0.20` at `365 nm` the
+  mean from `300` to `400 nm` is `0.31` here and `0.20` to `0.34` with other shapes, over that at
+  `450 nm`.
+- Skins screened by cinnamic acids alone, as in grasses, are darker below `359 nm` than this shape.
+- With the lower dry matter visible light is used up to 1 % better, more in pale or thick leaves.
+- A [`CompositeLeaf`](@ref) keeps no pigment shares, as with every other leaf.
+
+Tried against measurements: `0.25` gives the use of `0.20` at `365` over `450 nm` of woody plants;
+`0.05` to `0.25` were measured in 37 other species. `0.56` fits the action spectrum of oats within
+0.06, `0.63` that of lettuce only beyond `366 nm` (0.15 off at `362 nm`); these two are fits, not
+measured skins. Without a skin the use is `1.05`. Birch leaves absorb as measured from `350` to
+`400 nm`, goldenrod 0.05 more than the leaf without a skin.
 
 # Fields
 - `leaf::LeafProspectProProperties{FT}`: inner PROSPECT-PRO leaf properties.

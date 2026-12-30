@@ -7,7 +7,8 @@
 #   From 400 nm on they are those of OPTI_2021 and not repeated here (empty).
 # skin [1]: relative optical depth of one outer skin, normalised to 1 at 375 nm; shape of rutin in
 #   methanol above its peak at 359 nm (Taniguchi et al. 2023, J. Nat. Prod. 86, 1087), held constant
-#   below 359 nm (cinnamic acids fill the trough of rutin); zero from 450 nm on.
+#   below 359 nm (cinnamic acids fill the trough of rutin); zero from 431 nm on, where the measured
+#   spectrum is only its baseline.
 # wavelength_nm,chlorophyll,carotenoids,skin
 300,0.03842,0.03108,1.23874
 301,0.03842,0.03011,1.23874
@@ -140,22 +141,22 @@
 428,,,0.01003
 429,,,0.00944
 430,,,0.00826
-431,,,0.00865
-432,,,0.00767
-433,,,0.00669
-434,,,0.00669
-435,,,0.00688
-436,,,0.00610
-437,,,0.00492
-438,,,0.00433
-439,,,0.00393
-440,,,0.00452
-441,,,0.00492
-442,,,0.00433
-443,,,0.00315
-444,,,0.00374
-445,,,0.00374
-446,,,0.00452
-447,,,0.00393
-448,,,0.00354
-449,,,0.00413
+431,,,0.00000
+432,,,0.00000
+433,,,0.00000
+434,,,0.00000
+435,,,0.00000
+436,,,0.00000
+437,,,0.00000
+438,,,0.00000
+439,,,0.00000
+440,,,0.00000
+441,,,0.00000
+442,,,0.00000
+443,,,0.00000
+444,,,0.00000
+445,,,0.00000
+446,,,0.00000
+447,,,0.00000
+448,,,0.00000
+449,,,0.00000
