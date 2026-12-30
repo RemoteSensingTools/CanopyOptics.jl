@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.4.4
+
+### Added
+- `ScreenedLeaf(leaf::LeafProspectProProperties; flavonoids)` and `screened_budget(leaf[, optics, flavonoid_absorption])`:
+  a PROSPECT-PRO leaf from 300 to 2500 nm behind two flavonoid-bearing outer skins (`flavonoids` in
+  `µg cm⁻²` per skin, finite and nonnegative, no default). Uses `data/leaf_ultraviolet_pigments.csv`
+  for chlorophyll and carotenoids below 400 nm and rutin flavonoids from 300 to 449 nm, holds
+  refractive index and other inner constituents below 400 nm at their 400 nm values, and holds bulk
+  dry matter (`Km`) and carbon constituents (`Kcbc`) below 450 nm at their 450 nm values because
+  what PROSPECT adds there to them are the phenolics placed in the skins. `screened_budget` returns
+  `transmission`, `reflectance`, `absorptance`, `inside` and `skin` (`inside + skin == absorptance`).
+- `CanopyOptics.spectral_domain`, `leaf_spectrum`, `leaf_pigment_shares` (shares of all absorbed
+  light, skins included) and `CompositeLeaf` support for `ScreenedLeaf`, with `Float32`, `Float64`
+  and `ForwardDiff` support. Existing PROSPECT leaves keep every bit and all defaults are unchanged.
+
 ## 0.4.3
 
 ### Fixed

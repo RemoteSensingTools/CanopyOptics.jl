@@ -1813,8 +1813,9 @@ Base.hash(a::CompositeLeaf, h::UInt) = hash(a.models, hash(:CompositeLeaf, h))
     CanopyOptics.spectral_domain(model) -> (ν_min, ν_max)
 
 Return the contiguous wavenumber coverage interval `[ν_min, ν_max]` in `cm⁻¹` of an
-interval-domain leaf model (`LeafProspectProProperties`, [`TabulatedLeaf`](@ref), or
-[`ConstantLeaf`](@ref)), or `nothing` when coverage must be probed per bin.
+interval-domain leaf model ([`LeafProspectProProperties`](@ref), [`ScreenedLeaf`](@ref),
+[`TabulatedLeaf`](@ref), or [`ConstantLeaf`](@ref)), or `nothing` when coverage must be
+probed per bin.
 
 This qualified extension hook is not exported. Custom leaf models with a contiguous
 wavenumber domain can specialize `CanopyOptics.spectral_domain(model)` so
@@ -1860,6 +1861,8 @@ thrown (never returning silent zeros). Built-in methods support:
   `3999.20–25031.29 cm⁻¹`) and averages onto `edges` by exact wavenumber overlap
   (accepting an optional `optics` keyword to supply a custom regular-nm
   [`LeafOpticalProperties`](@ref) table).
+- [`ScreenedLeaf`](@ref): evaluates [`screened_budget`](@ref) on the `300–2500 nm`
+  (`299.5–2500.5 nm`, `3999.20–33388.98 cm⁻¹`) table with flavonoid-bearing skins.
 - [`TabulatedLeaf`](@ref): resamples measured `(rho, tau)` spectra onto `edges` by
   exact wavenumber overlap.
 - [`ConstantLeaf`](@ref): fills `(rho, tau)` across `[ν_min, ν_max]`.
@@ -1879,22 +1882,17 @@ true
 """
 function leaf_spectrum end
 
-function leaf_spectrum(
-    leaf::LeafProspectProProperties{FT_L},
-    edges::AbstractVector{<:Real};
-    optics::Union{Nothing, LeafOpticalProperties} = nothing,
-) where {FT_L}
-    n_bins = _validate_wavenumber_edges(edges)
-    OutFT = float(promote_type(FT_L, eltype(edges)))
-    BFT = _leaf_base_float(OutFT)
-
-    opt, ν_native = _prepare_prospect_grid_and_optics(edges, optics, BFT)
-    budget = prospect_budget(leaf, opt)
-
+function _resample_leaf_rt(
+    reflectance::AbstractVector,
+    transmission::AbstractVector,
+    ν_native::AbstractVector,
+    edges::AbstractVector,
+    ::Type{OutFT},
+) where {OutFT}
+    n_bins = length(edges) - 1
     # Reverse native 1-nm wavelength arrays into ascending wavenumber order.
-    r_nat = reverse(budget.reflectance)
-    t_nat = reverse(budget.transmission)
-
+    r_nat = reverse(reflectance)
+    t_nat = reverse(transmission)
     rho = Vector{OutFT}(undef, n_bins)
     tau = Vector{OutFT}(undef, n_bins)
     if !(eltype(edges) <: ForwardDiff.Dual) && length(edges) == length(ν_native) &&
@@ -1906,6 +1904,20 @@ function leaf_spectrum(
         _resample_wavenumber_bins!(tau, t_nat, ν_native, edges)
     end
     return rho, tau
+end
+
+function leaf_spectrum(
+    leaf::LeafProspectProProperties{FT_L},
+    edges::AbstractVector{<:Real};
+    optics::Union{Nothing, LeafOpticalProperties} = nothing,
+) where {FT_L}
+    _validate_wavenumber_edges(edges)
+    OutFT = float(promote_type(FT_L, eltype(edges)))
+    BFT = _leaf_base_float(OutFT)
+
+    opt, ν_native = _prepare_prospect_grid_and_optics(edges, optics, BFT)
+    budget = prospect_budget(leaf, opt)
+    return _resample_leaf_rt(budget.reflectance, budget.transmission, ν_native, edges, OutFT)
 end
 
 function _prepare_prospect_grid_and_optics(
@@ -2085,21 +2097,88 @@ function _try_single_bin_spectrum(model, bin_edges, ::Type{OutFT}) where {OutFT}
     end
 end
 
+function _resample_constituent_pigment_shares(
+    absorptance::AbstractVector,
+    inside::Union{Nothing, AbstractVector},
+    products::NamedTuple,
+    ν_native::AbstractVector,
+    edges::AbstractVector,
+    ::Type{OutFT},
+) where {OutFT}
+    n_bins = length(edges) - 1
+    n_nat = length(absorptance)
+    PartFT = eltype(absorptance)
+    f_chl_nat = Vector{PartFT}(undef, n_nat)
+    f_car_nat = Vector{PartFT}(undef, n_nat)
+    α_nat = Vector{PartFT}(undef, n_nat)
+    α_chl_nat = Vector{PartFT}(undef, n_nat)
+    α_car_nat = Vector{PartFT}(undef, n_nat)
+
+    @inbounds for k in 1:n_nat
+        rev_k = n_nat + 1 - k
+        q_abs = absorptance[rev_k]
+        q_in = inside === nothing ? q_abs : inside[rev_k]
+        coeffs_k = (
+            chlorophyll = PartFT(products.chlorophyll[rev_k]),
+            carotenoids = PartFT(products.carotenoids[rev_k]),
+            anthocyanins = PartFT(products.anthocyanins[rev_k]),
+            brown_material = PartFT(products.brown_material[rev_k]),
+            water = PartFT(products.water[rev_k]),
+            dry_matter = PartFT(products.dry_matter[rev_k]),
+            protein = PartFT(products.protein[rev_k]),
+            carbon_constituents = PartFT(products.carbon_constituents[rev_k]),
+        )
+        f_chl_in, f_car_in, q_chl, q_car = _native_pigment_partition(q_in, coeffs_k)
+        if inside === nothing
+            f_chl = f_chl_in
+            f_car = f_car_in
+        else
+            inside_share = iszero(prospect_primal(q_abs)) ? one(q_abs) : q_in / q_abs
+            f_chl = f_chl_in * inside_share
+            f_car = f_car_in * inside_share
+        end
+        f_chl_nat[k] = f_chl
+        f_car_nat[k] = f_car
+        α_nat[k] = q_abs
+        α_chl_nat[k] = q_chl
+        α_car_nat[k] = q_car
+    end
+
+    chl_out = Vector{OutFT}(undef, n_bins)
+    car_out = Vector{OutFT}(undef, n_bins)
+    if !(eltype(edges) <: ForwardDiff.Dual) && length(edges) == length(ν_native) &&
+       edges == ν_native
+        copyto!(chl_out, f_chl_nat)
+        copyto!(car_out, f_car_nat)
+    else
+        _resample_absorption_shares!(
+            chl_out, car_out,
+            α_nat, α_chl_nat, α_car_nat, f_chl_nat, f_car_nat,
+            ν_native, edges,
+        )
+    end
+    return (chlorophyll = chl_out, carotenoids = car_out)
+end
+
 @doc raw"""
     leaf_pigment_shares(leaf::LeafProspectProProperties, edges; optics = nothing) -> (; chlorophyll, carotenoids)
+    leaf_pigment_shares(leaf::ScreenedLeaf, edges) -> (; chlorophyll, carotenoids)
 
 Compute per-bin chlorophyll and carotenoid shares of absorbed light on ascending
-wavenumber bin edges `edges` in `cm⁻¹` for a [`LeafProspectProProperties`](@ref)
-leaf, returning `(; chlorophyll, carotenoids)` with `length(edges) - 1` elements
-each.
+wavenumber bin edges `edges` in `cm⁻¹` for a [`LeafProspectProProperties`](@ref) or
+[`ScreenedLeaf`](@ref) leaf, returning `(; chlorophyll, carotenoids)` with
+`length(edges) - 1` elements each.
 
-`edges` must be fully covered by the PROSPECT-PRO domain (`399.5–2500.5 nm`,
-`3999.20–25031.29 cm⁻¹`), or an `ArgumentError` is thrown. At each native `1 nm`
-PROSPECT bin, directly computed material absorptance ``\alpha`` from
-[`prospect_budget`](@ref) is partitioned across [`prospect_constituent_coefficients`](@ref)
-using [`HomogeneousAbsorption`](@ref) and [`partition_absorption`](@ref), with
-chlorophyll, carotenoids, anthocyanins, brown material, water, bulk dry matter, protein,
-and carbon constituents included in the denominator ``\sum_j C_j K_j(\lambda)``.
+`edges` must be fully covered by the leaf domain (`399.5–2500.5 nm`,
+`3999.20–25031.29 cm⁻¹` for `LeafProspectProProperties`, or `299.5–2500.5 nm`,
+`3999.20–33388.98 cm⁻¹` for `ScreenedLeaf`), or an `ArgumentError` is thrown. At each
+native `1 nm` bin, directly computed material absorptance ``\alpha`` is partitioned
+across [`prospect_constituent_coefficients`](@ref) using [`HomogeneousAbsorption`](@ref)
+and [`partition_absorption`](@ref), with chlorophyll, carotenoids, anthocyanins, brown
+material, water, bulk dry matter, protein, and carbon constituents included in the
+denominator ``\sum_j C_j K_j(\lambda)``. For [`ScreenedLeaf`](@ref), shares are
+fractions of all light absorbed by the leaf (inner leaf plus both skins), so skin
+absorption lowers the pigment shares.
 
 # Zero-Absorption and Coarse-Band Aggregation Conventions
 - Native `1 nm` bins with zero total absorption coefficient (`AbsorptionNoMaterial`)
@@ -2130,57 +2209,16 @@ function leaf_pigment_shares(
     edges::AbstractVector{<:Real};
     optics::Union{Nothing, LeafOpticalProperties} = nothing,
 ) where {FT_L}
-    n_bins = _validate_wavenumber_edges(edges)
+    _validate_wavenumber_edges(edges)
     OutFT = float(promote_type(FT_L, eltype(edges)))
     BFT = _leaf_base_float(OutFT)
 
     opt, ν_native = _prepare_prospect_grid_and_optics(edges, optics, BFT)
     budget = prospect_budget(leaf, opt)
     products = prospect_constituent_coefficients(leaf, opt)
-
-    n_nat = length(budget.absorptance)
-    PartFT = eltype(budget.absorptance)
-    f_chl_nat = Vector{PartFT}(undef, n_nat)
-    f_car_nat = Vector{PartFT}(undef, n_nat)
-    α_nat = Vector{PartFT}(undef, n_nat)
-    α_chl_nat = Vector{PartFT}(undef, n_nat)
-    α_car_nat = Vector{PartFT}(undef, n_nat)
-
-    @inbounds for k in 1:n_nat
-        rev_k = n_nat + 1 - k
-        q_abs = budget.absorptance[rev_k]
-        coeffs_k = (
-            chlorophyll = PartFT(products.chlorophyll[rev_k]),
-            carotenoids = PartFT(products.carotenoids[rev_k]),
-            anthocyanins = PartFT(products.anthocyanins[rev_k]),
-            brown_material = PartFT(products.brown_material[rev_k]),
-            water = PartFT(products.water[rev_k]),
-            dry_matter = PartFT(products.dry_matter[rev_k]),
-            protein = PartFT(products.protein[rev_k]),
-            carbon_constituents = PartFT(products.carbon_constituents[rev_k]),
-        )
-        f_chl, f_car, q_chl, q_car = _native_pigment_partition(q_abs, coeffs_k)
-        f_chl_nat[k] = f_chl
-        f_car_nat[k] = f_car
-        α_nat[k] = q_abs
-        α_chl_nat[k] = q_chl
-        α_car_nat[k] = q_car
-    end
-
-    chl_out = Vector{OutFT}(undef, n_bins)
-    car_out = Vector{OutFT}(undef, n_bins)
-    if !(eltype(edges) <: ForwardDiff.Dual) && length(edges) == length(ν_native) &&
-       edges == ν_native
-        copyto!(chl_out, f_chl_nat)
-        copyto!(car_out, f_car_nat)
-    else
-        _resample_absorption_shares!(
-            chl_out, car_out,
-            α_nat, α_chl_nat, α_car_nat, f_chl_nat, f_car_nat,
-            ν_native, edges,
-        )
-    end
-    return (chlorophyll = chl_out, carotenoids = car_out)
+    return _resample_constituent_pigment_shares(
+        budget.absorptance, nothing, products, ν_native, edges, OutFT,
+    )
 end
 
 @inline function _native_pigment_partition(

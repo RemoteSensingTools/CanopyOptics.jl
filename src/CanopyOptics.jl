@@ -112,6 +112,7 @@ include("initialization/loadProspect.jl")
 include("initialization/default_constructors.jl")
 
 include("spectral/band_average.jl")
+include("leaf_optics/screened_leaf.jl")
 
 include("utils/dielectric.jl")
 
@@ -181,7 +182,7 @@ export AbstractSpectralWeight, FlatWeight, PlanckWeight, TabulatedWeight,
     band_average, band_average!,
     subband_weights, subband_weights!,
     wavelength_to_wavenumber, wavenumber_to_wavelength,
-    TabulatedLeaf, ConstantLeaf, CompositeLeaf,
-    leaf_spectrum, leaf_pigment_shares
+    TabulatedLeaf, ConstantLeaf, CompositeLeaf, ScreenedLeaf,
+    leaf_spectrum, leaf_pigment_shares, screened_budget
 
 end # module

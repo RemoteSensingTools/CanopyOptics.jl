@@ -26,8 +26,10 @@ load_wax_refractive_index
 
 ```@docs
 LeafProspectProProperties
+ScreenedLeaf
 prospect
 prospect_budget
+screened_budget
 prospect_constituent_coefficients
 constituent_optical_depths
 LeafMultiPigmentProperties

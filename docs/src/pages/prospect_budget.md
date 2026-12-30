@@ -94,3 +94,37 @@ references cover ordinary leaf plate counts and additional switch checks up to
 At very weak absorption the meaningful checks are relative accuracy of the direct
 absorptance and absolute closure of ``R+T+A``. Requiring a relatively accurate
 ``1-R-T`` would instead demand information the rounded fluxes cannot represent.
+
+## Ultraviolet screening (`ScreenedLeaf`)
+
+[`ScreenedLeaf(leaf; flavonoids)`](@ref) extends a [`LeafProspectProProperties`](@ref)
+leaf from `400–2500 nm` down to `300 nm` behind two outer epidermal skins that each hold
+`flavonoids` in ``\mathrm{\mu g\,cm^{-2}}`` (no default; finite and nonnegative):
+
+- Below `400 nm`, chlorophyll and carotenoid specific absorption coefficients come from
+  `data/leaf_ultraviolet_pigments.csv`, while the refractive index and all other inner
+  constituents take their `400 nm` values.
+- Below `450 nm`, bulk dry matter (`Km`) and carbon-based constituents (`Kcbc`) take
+  their `450 nm` values because what PROSPECT adds there to them are the phenolics that
+  this leaf holds in its skin. Beyond `450 nm` the leaf matches the PROSPECT-PRO leaf to
+  rounding.
+- With the inner leaf solved by [`prospect_budget`](@ref) (``R_0, T_0, A_0``), first-surface
+  reflectance ``R_s = 1 - t_{\mathrm{alf}}``, and one-skin transmittance
+  ``\tau = \exp(-K C)`` from rutin specific absorption ``K`` in
+  `data/leaf_ultraviolet_pigments.csv` (`300–449 nm`; zero beyond),
+  [`screened_budget`](@ref) returns `(; transmission, reflectance, absorptance, inside, skin)`:
+
+```math
+R = R_s + (R_0 - R_s)\,\tau^2, \qquad T = T_0\,\tau^2, \qquad
+A_{\mathrm{inside}} = A_0\,\tau, \qquad
+A_{\mathrm{skin}} = (1 - \tau)\bigl(t_{\mathrm{alf}} + (R_0 - R_s + T_0)\,\tau\bigr),
+```
+
+  so ``A_{\mathrm{inside}} + A_{\mathrm{skin}} = A`` and
+  ``R + T + A_{\mathrm{inside}} + A_{\mathrm{skin}} = 1``.
+
+`ScreenedLeaf` implements [`CanopyOptics.spectral_domain`](@ref), [`leaf_spectrum`](@ref),
+[`leaf_pigment_shares`](@ref) (chlorophyll and carotenoid shares of *all* light absorbed
+by the leaf, including the skins), and composes inside [`CompositeLeaf`](@ref). Both
+`screened_budget` and band-aggregation calls support `Float32`, `Float64`, and
+`ForwardDiff.Dual` derivatives in `flavonoids` and inner leaf contents.
